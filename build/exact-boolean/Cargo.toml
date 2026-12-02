@@ -1,0 +1,17 @@
+[package]
+name = "scholasticad-exact-boolean"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "AGPL-3.0-or-later"
+[lib]
+crate-type = ["cdylib", "rlib"]
+[dependencies]
+hypermesh = { path = "vendor/hypermesh", default-features = false }
+hyperreal = { path = "vendor/hyperreal", default-features = false }
+hyperlattice = { path = "vendor/hyperlattice", default-features = false }
+[patch.crates-io]
+hyperreal = { path = "vendor/hyperreal" }
+hyperlimit = { path = "vendor/hyperlimit" }
+[profile.release]
+opt-level = 3

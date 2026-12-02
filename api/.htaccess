@@ -1,0 +1,38 @@
+# Protezione API ScholastiCAD
+
+# Blocca accesso diretto a file sensibili
+<FilesMatch "^(config\.php|db\.php)$">
+    Require all denied
+</FilesMatch>
+
+# Blocca accesso a file di esempio
+<FilesMatch "\.example$">
+    Require all denied
+</FilesMatch>
+
+# Permetti solo POST e GET per share.php
+<FilesMatch "^(share\.php|share-file\.php)$">
+    <LimitExcept GET POST OPTIONS>
+        Require all denied
+    </LimitExcept>
+</FilesMatch>
+
+# Limita il corpo richiesta per il solo share.php
+<Files "share.php">
+    LimitRequestBody 201326592
+</Files>
+
+# Headers CORS (se necessario, altrimenti rimuovi)
+<IfModule mod_headers.c>
+    Header set Access-Control-Allow-Origin "*"
+    Header set Access-Control-Allow-Methods "GET, POST, OPTIONS"
+    Header set Access-Control-Allow-Headers "Content-Type"
+</IfModule>
+
+# Disabilita listing directory
+Options -Indexes
+
+# Previeni accesso a file di backup
+<FilesMatch "\.(bak|backup|old|tmp|swp)$">
+    Require all denied
+</FilesMatch>

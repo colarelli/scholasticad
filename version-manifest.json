@@ -1,0 +1,36 @@
+{
+    "version": "2.4.3",
+    "hash": "6d962213",
+    "date": "20261202",
+    "timestamp": 1796169600,
+    "generated": 1796232710,
+    "generated_iso": "2026-12-02T17:31:50+00:00",
+    "setsquareDefault": {
+        "sha256": "157698fdf4e9029257759ba3fa663a1e0bb6bf13a64bfa9ace9b87fe19b3932d",
+        "files": [
+            "setsquare-default.php",
+            "includes/setsquare-package.php",
+            "assets/setsquare/default.json",
+            "assets/setsquare/default.bin",
+            "index.php",
+            "css/style.css",
+            "js/meshproperties-controllers.js",
+            "js/inspector-thumb-value.js",
+            "js/i18n/locales/catalogs/it.js",
+            "js/i18n/locales/catalogs/en.js",
+            "js/helpers/setsquare-beta/SetSquareWorkerClient.js",
+            "js/helpers/setsquare-beta/SetSquareReference.js",
+            "js/helpers/setsquare-beta/CanonicalSetSquareRuntime.js",
+            "fonts/modeler/lato/lato-regular.json",
+            "js/helpers/setsquare-beta/SetSquareCSGRecipes.js",
+            "js/helpers/setsquare-beta/SetSquareCSGGeometry.js",
+            "js/helpers/SetSquareGeometry.js",
+            "js/helpers/booleans/boolean-output-safety.js",
+            "lib/threejs/three.js",
+            "lib/manifold/manifold.js",
+            "lib/manifold/manifold.wasm",
+            "fonts/modeler/lato/lato-bold.json",
+            "js/helpers/setsquare-beta/SetSquareBuildWorker.js"
+        ]
+    }
+}

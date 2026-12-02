@@ -1,0 +1,6 @@
+# Source/artifact inventory uses the byte-identical qualified LF build inputs.
+/build/exact-export/** text eol=lf
+/js/helpers/export/exact/ExactExport.js text eol=lf
+/js/workers/exact-export-worker.js text eol=lf
+/assets/wasm/scholasticad-exact-export.manifest.json text eol=lf
+/assets/setsquare/default.bin -text

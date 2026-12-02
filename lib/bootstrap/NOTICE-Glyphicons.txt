@@ -1,0 +1,5 @@
+Glyphicons Halflings by Jan Kovarik, https://www.glyphicons.com/
+
+The four font files here match the corresponding files bundled in Bootstrap 3.3.4. They are distributed here as part of Bootstrap. The upstream Bootstrap documentation describes the permission and asks for a link to Glyphicons.
+
+https://getbootstrap.com/docs/3.3/components/#glyphicons

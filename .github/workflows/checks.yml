@@ -1,0 +1,26 @@
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate PHP syntax
+        run: git ls-files -z '*.php' '*.php.example' | xargs -0 -n 1 php -l
+      - name: Run geometry and release smoke tests
+        run: |
+          node --test \
+            tests/regression/settings/box-lesson.test.cjs \
+            tests/regression/settings/sphere-lesson.test.cjs \
+            tests/regression/settings/setsquare-reference.test.cjs \
+            tests/regression/settings/setsquare-release.test.cjs

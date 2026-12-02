@@ -1,0 +1,238 @@
+{
+  "protocol": 1,
+  "kernel": "hypermesh/0.1.0@55cc20ada8bc502f1b3c1651b422f0a040239060;STRICT;HYPER-RATIONAL-001;abi1",
+  "toolchain": {
+    "rustc": "rustc 1.90.0 (1159e78c4 2025-09-14)",
+    "cargo": "cargo 1.90.0 (840b83a10 2025-07-30)",
+    "target": "wasm32-unknown-unknown",
+    "cfg": [
+      "debug_assertions",
+      "panic=\"abort\"",
+      "target_abi=\"\"",
+      "target_arch=\"wasm32\"",
+      "target_endian=\"little\"",
+      "target_env=\"\"",
+      "target_family=\"wasm\"",
+      "target_feature=\"bulk-memory\"",
+      "target_feature=\"multivalue\"",
+      "target_feature=\"mutable-globals\"",
+      "target_feature=\"nontrapping-fptoint\"",
+      "target_feature=\"reference-types\"",
+      "target_feature=\"sign-ext\"",
+      "target_has_atomic=\"16\"",
+      "target_has_atomic=\"32\"",
+      "target_has_atomic=\"64\"",
+      "target_has_atomic=\"8\"",
+      "target_has_atomic=\"ptr\"",
+      "target_os=\"unknown\"",
+      "target_pointer_width=\"32\"",
+      "target_vendor=\"unknown\""
+    ]
+  },
+  "build": {
+    "command": "cargo +1.90.0 build --offline --locked --release --lib --target wasm32-unknown-unknown",
+    "optLevel": 3,
+    "features": "default-features=false for Hyper stack; no optional features",
+    "rustflags": "none",
+    "threads": "single",
+    "fastMath": false
+  },
+  "crates": [
+    {
+      "name": "hypermesh",
+      "version": "0.1.0",
+      "license": "MIT",
+      "revision": "55cc20ada8bc502f1b3c1651b422f0a040239060",
+      "source": "Engineering qualified vendor/hypermesh",
+      "licenseFiles": [
+        {
+          "file": "LICENSE",
+          "sha256": "193faa82d1673f43366620c347bcd69efeedeea5942dd591b06275af9b0e9fbd"
+        }
+      ]
+    },
+    {
+      "name": "hyperreal",
+      "version": "0.13.1",
+      "license": "Apache-2.0",
+      "revision": "697091e202bfd1b403b14ff439a1b708a03ff82a",
+      "source": "Engineering qualified vendor/hyperreal",
+      "licenseFiles": [
+        {
+          "file": "LICENSE-MIT",
+          "sha256": "1d0f58034c0061fdfc4432d1f428295ddd22e1329e78c9182b7398590b2da87a"
+        },
+        {
+          "file": "LICENSE.txt",
+          "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5"
+        }
+      ]
+    },
+    {
+      "name": "hyperlimit",
+      "version": "0.4.1",
+      "license": "MIT OR Apache-2.0",
+      "revision": "112615603750313ffa31b17504d38895fd49b401",
+      "source": "Engineering qualified vendor/hyperlimit",
+      "licenseFiles": [
+        {
+          "file": "LICENSE",
+          "sha256": "1d0f58034c0061fdfc4432d1f428295ddd22e1329e78c9182b7398590b2da87a"
+        }
+      ]
+    },
+    {
+      "name": "hyperlattice",
+      "version": "0.6.1",
+      "license": "MIT",
+      "revision": "035a8c822ca60e30daf0e3143843a65be0e6aedb",
+      "source": "Engineering qualified vendor/hyperlattice",
+      "licenseFiles": [
+        {
+          "file": "LICENSE",
+          "sha256": "1d0f58034c0061fdfc4432d1f428295ddd22e1329e78c9182b7398590b2da87a"
+        }
+      ]
+    },
+    {
+      "name": "hypertri",
+      "version": "0.4.1",
+      "license": "MIT OR Apache-2.0",
+      "revision": "d707e1bcb95d9c521ef64f8fde01e75df40cd33a",
+      "source": "Engineering qualified vendor/hypertri",
+      "licenseFiles": [
+        {
+          "file": "LICENSE",
+          "sha256": "1d0f58034c0061fdfc4432d1f428295ddd22e1329e78c9182b7398590b2da87a"
+        }
+      ]
+    },
+    {
+      "name": "autocfg",
+      "version": "1.5.1",
+      "license": "Apache-2.0 OR MIT",
+      "scope": "build-only",
+      "checksum": "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+    },
+    {
+      "name": "num",
+      "version": "0.4.3",
+      "license": "MIT OR Apache-2.0",
+      "scope": "production",
+      "checksum": "35bd024e8b2ff75562e5f34e7f4905839deb4b22955ef5e73d2fea1b9813cb23"
+    },
+    {
+      "name": "num-bigint",
+      "version": "0.4.8",
+      "license": "MIT OR Apache-2.0",
+      "scope": "production",
+      "checksum": "c89e69e7e0f03bea5ef08013795c25018e101932225a656383bd384495ecc367"
+    },
+    {
+      "name": "num-complex",
+      "version": "0.4.6",
+      "license": "MIT OR Apache-2.0",
+      "scope": "production",
+      "checksum": "73f88a1307638156682bada9d7604135552957b7818057dcef22705b4d509495"
+    },
+    {
+      "name": "num-integer",
+      "version": "0.1.47",
+      "license": "MIT OR Apache-2.0",
+      "scope": "production",
+      "checksum": "7ce2d95d4b3734dc35aa2f45e1aa22cd416814592a4f9d9205e11affd5b8e10b"
+    },
+    {
+      "name": "num-iter",
+      "version": "0.1.46",
+      "license": "MIT OR Apache-2.0",
+      "scope": "production",
+      "checksum": "c92800bd69a1eac91786bcfe9da64a897eb72911b8dc3095decbd07429e8048b"
+    },
+    {
+      "name": "num-rational",
+      "version": "0.4.2",
+      "license": "MIT OR Apache-2.0",
+      "scope": "production",
+      "checksum": "f83d14da390562dca69fc84082e73e548e1ad308d24accdedd2720017cb37824"
+    },
+    {
+      "name": "num-traits",
+      "version": "0.2.19",
+      "license": "MIT OR Apache-2.0",
+      "scope": "production",
+      "checksum": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
+    }
+  ],
+  "assets": [
+    {
+      "file": "assets/wasm/scholasticad-hypermesh.wasm",
+      "bytes": 2484199,
+      "sha256": "a39b2a9347c66cf6ffeace7161e7b04729d341289e279ea948c18a230f305025"
+    },
+    {
+      "file": "js/workers/exact-boolean-worker.js",
+      "bytes": 4912,
+      "sha256": "e2442af13a1039a00fbc06c0b78b484278a8c777f1f28f2397b27d61cac02d6d"
+    },
+    {
+      "file": "js/helpers/booleans/exact/ExactBooleanClient.js",
+      "bytes": 6209,
+      "sha256": "acee01bf06a971eb3ee8502a4625fb618e96b36912fc3adaaefb0f691fce064e"
+    },
+    {
+      "file": "js/helpers/booleans/exact/ExactBooleanPilot.js",
+      "bytes": 3622,
+      "sha256": "62c44ff7fd17245fd7a3903aca8d416979fdbbf00998346cfafc9c1562549042"
+    },
+    {
+      "file": "js/helpers/booleans/exact/ExactBooleanPublication.js",
+      "bytes": 10994,
+      "sha256": "9a3fe5ec11afd7525427fd76b6de5f715161b83f51d2e79774359418a17eee60"
+    },
+    {
+      "file": "js/helpers/booleans/exact/ExactPoseCheckpoint.js",
+      "bytes": 8682,
+      "sha256": "226a8773acf7a0555a05cbfa1390ba8b4bc068bf072bceeb8e7608e94d45a541"
+    },
+    {
+      "file": "js/helpers/booleans/exact/LegacyExactPromotion.js",
+      "bytes": 9399,
+      "sha256": "4874703bf15b479b9f2096127432c9440cae213c0b6e9c00ca4b52a22053910b"
+    },
+    {
+      "file": "js/helpers/GeometryAuthority.js",
+      "bytes": 10739,
+      "sha256": "6cd1a97291410eb28bbf817dba5e1d471b63d53f8d3cda8e69c8cbc350a0093f"
+    }
+  ],
+  "imports": [
+    {
+      "module": "env",
+      "name": "now",
+      "kind": "function"
+    }
+  ],
+  "engineeringOnly": [
+    "CGAL",
+    "independent exact auditor",
+    "all frozen fixtures",
+    "failed Boolean candidates",
+    "browser drivers"
+  ],
+  "sourceBuild": "build/exact-boolean/{Cargo.toml,Cargo.lock,src/lib.rs,build.ps1}",
+  "distribution": "Include upstream licenses/notices and corresponding pinned sources/build evidence; project-owner compliance review required, not legal clearance.",
+  "rustRuntime": {
+    "standardLibraryLicense": "MIT OR Apache-2.0",
+    "allocator": {
+      "name": "dlmalloc",
+      "version": "0.2.10",
+      "license": "MIT OR Apache-2.0"
+    },
+    "noticeInventory": {
+      "file": "D:\\webforge\\scholasticadWS\\scholasticad-engineering\\.rust-robust001\\rustup\\toolchains\\1.90.0-x86_64-pc-windows-msvc\\share\\doc\\rust\\COPYRIGHT-library.html",
+      "sha256": "025c0dd1236493fcd5b6386b68453852e6528722bd5f8dce5949e94d225e7a60"
+    },
+    "note": "Toolchain standard-library notice inventory covers multiple targets; not every inventory dependency is linked into this wasm32 artifact. Retain standard-library and allocator notices in release packaging."
+  }
+}

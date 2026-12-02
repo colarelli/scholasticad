@@ -1,0 +1,239 @@
+{
+  "protocol": 1,
+  "kernel": "coordinated-conflict-directed/realizer003;finite-dyadic-global-v1;export-abi2-pilot",
+  "basis": "HYPERMESH-EXPORT-REALIZER-002B LIGHTWEIGHT WASM REALIZER USABLE",
+  "qualifiedEngineeringWasm": "0e12e11357de38db53fb9697d48c01dba4c2424d97f7f81cbcb70b440f3b718b",
+  "productionDelta": [
+    "exact dyadic supported pose before projection",
+    "local topology source include",
+    "structural input limits",
+    "per-component positive signed volume check",
+    "explicit certificate fields and matrix ABI",
+    "cold deterministic bounded adjacent-binary64 representatives after certified local dead end without contractions",
+    "exact rational source-normal fallback for moved representatives; unchanged global validator",
+    "identity-tagged search phase diagnostics; Worker termination remains cancellation",
+    "oriented-shell-forest-v1 replaces per-component-positive policy; strict source/finite forest correspondence",
+    "unchanged global finite embedding validator precedes shell acceptance",
+    "conservative rational volume filters and ray broad phase; exact fallback; no repair",
+    "opt-in lazy exact finite-CSP pilot; default OFF; adjacent nextDown/nearest/nextUp only; unchanged global validator",
+    "compact exact pair relations with intermediate Boolean-DAG reclamation; bounded relation build remains fail-closed",
+    "opt-in adaptive fallback to exact factored sign/Boolean constraints only after deterministic projected-relation build exhaustion; default path unchanged"
+  ],
+  "toolchain": {
+    "rust": "rustc 1.90.0 (1159e78c4 2025-09-14)",
+    "cargo": "cargo 1.90.0 (840b83a10 2025-07-30)",
+    "target": "wasm32-unknown-unknown"
+  },
+  "build": {
+    "command": "cargo +1.90.0 build --offline --locked --release --lib --target wasm32-unknown-unknown",
+    "optLevel": 3,
+    "lto": true,
+    "codegenUnits": 1,
+    "panic": "abort",
+    "fastMath": false,
+    "threads": "single"
+  },
+  "toleranceMM": 0.0001,
+  "scope": "one selected exact leaf; positive persistable TRS; no mixed/whole-scene exact export",
+  "formats": {
+    "obj": "binary64 round-trippable indexed text",
+    "stl": "binary64 round-trippable ASCII only",
+    "binarySTL": "NOT QUALIFIED; refused"
+  },
+  "dependencies": [
+    {
+      "name": "autocfg",
+      "version": "1.5.1",
+      "license": "Apache-2.0 OR MIT",
+      "scope": "build-only",
+      "checksum": "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+    },
+    {
+      "name": "num",
+      "version": "0.4.3",
+      "license": "MIT OR Apache-2.0",
+      "scope": "production",
+      "checksum": "35bd024e8b2ff75562e5f34e7f4905839deb4b22955ef5e73d2fea1b9813cb23"
+    },
+    {
+      "name": "num-bigint",
+      "version": "0.4.8",
+      "license": "MIT OR Apache-2.0",
+      "scope": "production",
+      "checksum": "c89e69e7e0f03bea5ef08013795c25018e101932225a656383bd384495ecc367"
+    },
+    {
+      "name": "num-complex",
+      "version": "0.4.6",
+      "license": "MIT OR Apache-2.0",
+      "scope": "production",
+      "checksum": "73f88a1307638156682bada9d7604135552957b7818057dcef22705b4d509495"
+    },
+    {
+      "name": "num-integer",
+      "version": "0.1.47",
+      "license": "MIT OR Apache-2.0",
+      "scope": "production",
+      "checksum": "7ce2d95d4b3734dc35aa2f45e1aa22cd416814592a4f9d9205e11affd5b8e10b"
+    },
+    {
+      "name": "num-iter",
+      "version": "0.1.46",
+      "license": "MIT OR Apache-2.0",
+      "scope": "production",
+      "checksum": "c92800bd69a1eac91786bcfe9da64a897eb72911b8dc3095decbd07429e8048b"
+    },
+    {
+      "name": "num-rational",
+      "version": "0.4.2",
+      "license": "MIT OR Apache-2.0",
+      "scope": "production",
+      "checksum": "f83d14da390562dca69fc84082e73e548e1ad308d24accdedd2720017cb37824"
+    },
+    {
+      "name": "num-traits",
+      "version": "0.2.19",
+      "license": "MIT OR Apache-2.0",
+      "scope": "production",
+      "checksum": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
+    }
+  ],
+  "rustRuntime": {
+    "standardLibraryLicense": "MIT OR Apache-2.0",
+    "allocator": {
+      "name": "dlmalloc",
+      "version": "0.2.10",
+      "license": "MIT OR Apache-2.0"
+    },
+    "noticeInventory": {
+      "file": "D:\\webforge\\scholasticadWS\\scholasticad-engineering\\.rust-robust001\\rustup\\toolchains\\1.90.0-x86_64-pc-windows-msvc\\share\\doc\\rust\\COPYRIGHT-library.html",
+      "sha256": "025c0dd1236493fcd5b6386b68453852e6528722bd5f8dce5949e94d225e7a60"
+    },
+    "note": "Toolchain standard-library notice inventory covers multiple targets; not every inventory dependency is linked into this wasm32 artifact. Retain standard-library and allocator notices in release packaging."
+  },
+  "applicationSourceLicense": "AGPL-3.0-or-later",
+  "redistribution": "Retain applicable num/Rust/allocator notices and pinned source/build evidence; project-owner compliance validation required, not legal clearance.",
+  "imports": [
+    {
+      "module": "env",
+      "name": "clock_ms",
+      "kind": "function"
+    }
+  ],
+  "assets": [
+    {
+      "file": "assets/wasm/scholasticad-exact-export.wasm",
+      "bytes": 730269,
+      "sha256": "9105aca5833dc82efb1a0923d9ee361b0c436756f13752ccecf27c4d5ca1ecbc"
+    },
+    {
+      "file": "js/workers/exact-export-worker.js",
+      "bytes": 4012,
+      "sha256": "42a40f5d5d4667025f3035108ea2b17a0679afc6ba5b9f6587491df4e47c7c3a"
+    },
+    {
+      "file": "js/helpers/export/exact/ExactExport.js",
+      "bytes": 13810,
+      "sha256": "ea963cd707f0418c6cf4efcffd8dc37871141cc1576f52670d12a302444b55b6"
+    },
+    {
+      "file": "build/exact-export/Cargo.toml",
+      "bytes": 276,
+      "sha256": "cb946af9fafd8ba0368cc24db7f855d9ac881f404dbd9a5035d75abc70dbd532"
+    },
+    {
+      "file": "build/exact-export/Cargo.lock",
+      "bytes": 2123,
+      "sha256": "847c4f4ca6e7411eab24d3adb5152e91263d7d40d4bbf839a89381b4bada79a7"
+    },
+    {
+      "file": "build/exact-export/build.ps1",
+      "bytes": 1209,
+      "sha256": "17b79d39a4cdf83b28c78ad4c59ef69f67509cba1b35792326f1579332f7554c"
+    },
+    {
+      "file": "build/exact-export/README.md",
+      "bytes": 10490,
+      "sha256": "2e174508e16c36de7400c8878c21561365377fedbc46d56cfc85e4984bf539fd"
+    },
+    {
+      "file": "build/exact-export/NOTICES.md",
+      "bytes": 9188,
+      "sha256": "f37b0b432057cdd9a010dbb95b4f489a0587e20e81d2996c10047f584b3b3faf"
+    },
+    {
+      "file": "build/exact-export/src/lib.rs",
+      "bytes": 26023,
+      "sha256": "94829bc2cc4f082c7cb53b0f312d27777b862071f8ab829e51da051f31c605c5"
+    },
+    {
+      "file": "build/exact-export/src/predicates.rs",
+      "bytes": 7367,
+      "sha256": "7f5e08f1826a51254b7044f8f5f29589900374484e6196135b2fadb1ed9d633b"
+    },
+    {
+      "file": "build/exact-export/src/bvh.rs",
+      "bytes": 3881,
+      "sha256": "04dd937fc725dbed103c89eb8a74c21825490a54b6ccc18ed12aa5e045cd780c"
+    },
+    {
+      "file": "build/exact-export/src/topology.rs",
+      "bytes": 4834,
+      "sha256": "ae8c0958b49333828bb8e402d564629cdd704a04141af67d817777ffc8d02333"
+    },
+    {
+      "file": "build/exact-export/src/representatives.rs",
+      "bytes": 34966,
+      "sha256": "a1bbea9ed37f05f7c82f104bb78177762bf2f3fd49f088f7083af002dad94632"
+    },
+    {
+      "file": "build/exact-export/src/lazy_csp.rs",
+      "bytes": 21215,
+      "sha256": "1582fef6c39b9ffcf3cc5c90d088e77ee5e11c63f2aadc448cf93f426abd0a48"
+    },
+    {
+      "file": "build/exact-export/src/atom_compact.rs",
+      "bytes": 19345,
+      "sha256": "dfe73741a22d4386598bd0ea3096769b1ebfce54462614dbec942fdf000ce0f9"
+    },
+    {
+      "file": "build/exact-export/src/compact_relation.rs",
+      "bytes": 11690,
+      "sha256": "394eba19fcecfc9a7385d252f128aa003d657a2306d46350b2af2516acb36368"
+    },
+    {
+      "file": "build/exact-export/src/shells.rs",
+      "bytes": 15303,
+      "sha256": "615ba1e3c328fae06967aad8063fa06f87616a707ca4d2e2b5a35cda8e6cef17"
+    }
+  ],
+  "representativeSearch": {
+    "depth": 16,
+    "visitedStates": 128,
+    "candidateAttempts": 1024,
+    "toleranceChanged": false,
+    "topologyChanges": false,
+    "coordinatedPilot": {
+      "default": false,
+      "maxLazyIterations": 2000,
+      "visitedStates": 100000,
+      "relationNodeLimit": 200000,
+      "atomBoxLimit": 4000000,
+      "atomLeafLimit": 2000000,
+      "knownFactors": 2000,
+      "domain": ["nextDown(nearest)", "nearest", "nextUp(nearest)"],
+      "topologyChanges": false,
+      "globalValidatorRequired": true
+    }
+  },
+  "shellContract": {
+    "id": "oriented-shell-forest-v1",
+    "orientation": "positive at even depth, negative at odd depth",
+    "strict": true,
+    "sourceFiniteCorrespondence": "original-face lineage",
+    "materialVolume": "strictly positive signed sum for every root",
+    "sourceVolume": "outward rational bounds; exact fallback",
+    "finiteVolume": "exact dyadic",
+    "rayDirections": 64
+  }
+}

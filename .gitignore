@@ -1,0 +1,45 @@
+# ScholastiCAD .gitignore
+
+# IDE e AI
+.vscode/
+.idea/
+.claude/
+.continue/
+*.swp
+*.swo
+
+# Cartella per file temporanei (analisi AI, test, debug)
+.debug/
+.temp/
+.test/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+logs/
+
+# Configurazione locale (se esiste)
+config.local.php
+api/config.php
+
+# File temporanei
+*.tmp
+*.bak
+*~
+
+# Upload utenti (se applicabile)
+uploads/
+
+# File riservati Windows
+nul
+con
+prn
+aux
+
+# Local Rust builds
+/build/exact-boolean/target/
+/build/exact-export/target/

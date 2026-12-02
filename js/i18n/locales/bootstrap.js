@@ -1,0 +1,1 @@
+window.ScholastiCADBootstrapLocales = window.ScholastiCADBootstrapLocales || {};

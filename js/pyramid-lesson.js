@@ -1,0 +1,98 @@
+/* Mount the lesson on an inherited Inspector V2 scope. Only Apply edits the construction form. */
+sugarcadApp.directive('pyramidLesson', function(){
+    return {scope:true, link:function(scope){
+        const api=window.ScholastiCADPyramidLesson;
+        const locale=window.ScholastiCADI18n.getLocale;
+        const edit=scope.pyramidLessonEdit={mode:'l',text:'',highlight:null,error:null};
+        const empty=[];
+        let previousMesh, previousFrame, rows=empty;
+        scope.getPyramidLesson=function(){
+            const mesh=scope.actualObject;
+            const type=mesh?.geometry?.type, prism=type==='PrismapoligonaleGeometry';
+            const circular=type==='CylinderGeometry'||type==='ConeGeometry';
+            if(!prism&&!circular&&type!=='PyramidGeometry')return empty;
+            const g=mesh.geometry,p=g.parameters;
+            const baked=mesh.transformations||[], world=mesh.matrixWorld;
+            const modifier=!!(g.twist||g.bend||g.taper||g.roundSize>0);
+            const key=[g.uuid,p.width,p.height,p.depth,p.baseSides,p.regularBase,p.radius,p.radiusTop,p.radiusBottom,p.radialSegments,p.openEnded,p.thetaStart,p.thetaLength,modifier,
+                ...world.elements,...baked.flatMap(matrix=>matrix.elements)].join('|');
+            if(mesh===previousMesh && key===previousFrame && rows.length)return rows;
+            if(mesh!==previousMesh){
+                edit.mode=circular?'R':'l';
+                edit.highlight=null;
+            }
+            previousMesh=mesh;
+            previousFrame=key;
+            const frame=new THREE.Matrix4();
+            baked.forEach(matrix=>frame.premultiply(matrix));
+            frame.premultiply(world);
+            const axes=[0,4,8].map(i=>frame.elements.slice(i,i+3));
+            const m=modifier?{state:'modified'}:circular?api.measureCircular(p,axes,type==='ConeGeometry'):prism?api.measurePrism(p,axes):
+                api.measure(p,THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides),axes);
+            m.prism=prism;
+            m.circular=circular;
+            if(m.state==='regular'||m.state==='nominal'){
+                m.diagram=circular?api.circularDiagram(m):prism?api.prismDiagrams(m,api.prismProfile(p)):
+                    api.diagrams(m,THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides));
+                m.canBuild=!baked.length && [0,4,8].every(i=>Math.abs(Math.hypot(...world.elements.slice(i,i+3))-1)<1e-8);
+            }
+            return rows=[m];
+        };
+        function sync(){
+            const m=scope.getPyramidLesson()[0],value=m?.[edit.mode];
+            edit.initial=Number.isFinite(value)?scope.formatLessonInput(value):'';
+            edit.text=edit.initial;
+            edit.error=null;
+        }
+        scope.$watchGroup(['getPyramidLesson()[0]',locale],sync);
+        scope.selectPyramidLessonMode=function(){
+            edit.highlight=edit.mode;
+            sync();
+        };
+        scope.highlightPyramidMeasure=function(symbol){
+            edit.highlight=edit.highlight===symbol?null:symbol;
+        };
+        scope.pyramidLessonKey=function(event,symbol){
+            if(!symbol)return scope.submitLessonOnEnter(event,scope.applyPyramidLesson);
+            const enter=event.key==='Enter'||event.which===13;
+            const space=event.key===' '||event.which===32;
+            if(!enter&&!space)return;
+            event.preventDefault();
+            event.stopPropagation();
+            scope.highlightPyramidMeasure(symbol);
+        };
+        scope.applyPyramidLesson=function(){
+            const m=scope.getPyramidLesson()[0],text=(edit.text||'').trim();
+            if(!m?.canBuild || text===edit.initial)return;
+            const value=scope.parseLessonNumber(text);
+            const p=scope.meshProperties.parameters;
+            if(m.circular){
+                const R=api.circularRadius(edit.mode,value);
+                if(!Number.isFinite(R)||R<0.1||R>scope.getMaxRadiusLimit()){
+                    edit.error='meshProperties.circularLesson.invalidBase';
+                    return;
+                }
+                if(scope.actualObject.geometry.type==='ConeGeometry')p.radius=R;
+                else angular.extend(p,{radiusTop:p.radiusTop===0?0:R,radiusBottom:p.radiusBottom===0?0:R});
+                return;
+            }
+            if(m.prism){
+                const R=api.radius(m.sides,edit.mode,value);
+                if(!Number.isFinite(R)||R<0.1||R>scope.getMaxRadiusLimit()){
+                    edit.error='meshProperties.prismLesson.invalidBase';
+                    return;
+                }
+                angular.extend(p,{radiusTop:R,radiusBottom:R});
+                return;
+            }
+            const profile=THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides);
+            const sizes=api.dimensions(profile,edit.mode,value);
+            const grid=scope.modelerSettings.gridSize;
+            if(!Number.isFinite(value)||sizes.width<0.1||sizes.depth<0.1||sizes.width>grid.w||sizes.depth>grid.h){
+                edit.error='meshProperties.pyramidLesson.invalidBase';
+                return;
+            }
+            angular.extend(p,sizes,{regularBase:true});
+        };
+    }};
+});

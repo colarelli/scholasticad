@@ -1,0 +1,16 @@
+# ScholastiCAD and Schola Fabra identity
+
+The maintainer confirmed control of the rights to the listed project marks and authorized their inclusion and redistribution in the public ScholastiCAD repository. This scope also covers the inline Schola Fabra symbol in the welcome screen in `index.php`.
+
+The application code license does not grant permission to use these marks to identify, endorse or represent other products. This notice records authorization to redistribute the listed artwork with this repository. It does not declare the artwork AGPL-licensed or extend to third-party assets. The original SugarCAD, Alessandro Ferrini and INDIRE credits remain in the application and source notices.
+
+| Authorized file | SHA-256 |
+| --- | --- |
+| `logo-schad.png` | `545ccca902844114c2b40261942ae8b2471897c6344c181133683fb039f44ce5` |
+| `logo-schad-color.png` | `85d72aeaa35394104a9cb1b2f181b766e3886f908168325b111e7a3265c0e3de` |
+| `scholafabra.png` | `c4d97544b09f9870b6e1f3472c13cc9fc4c1eb7bba3ddf21bee7f9c0ffd73f63` |
+| `logo.png` | `467a5906f830a82047b2cbecf83208bec6515f2f8ad74448d6084d57a604267c` |
+| `logo2x.png` | `dfca033dda0ad24ade54584efd81f355c5d97b67321c4af17fb9a25565bd4eab` |
+| `logo-small.png` | `92afa9a9e00d2979c8cc5bc7872ef88368f0ea1681191a588e7e0179ea33d88c` |
+
+The other sidebar, tool, text-script and decorative SVGs in this directory were drawn for ScholastiCAD 2.4.3 as replacements for images whose permissions could not be established. They are distributed under the project license. The separate permission above applies to the listed marks.

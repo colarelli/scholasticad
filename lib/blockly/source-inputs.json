@@ -1,0 +1,10 @@
+{
+  "pxt-v203.zip": {
+    "url": "https://codeload.github.com/microsoft/pxt-blockly/zip/refs/tags/v2.0.3",
+    "sha256": "cf8806a876168e14362f0f7420ad2aadd17bb2f1f2b2b2ebe06fc8c825817580"
+  },
+  "google-blockly.tgz": {
+    "url": "https://registry.npmjs.org/blockly/-/blockly-3.20200924.0.tgz",
+    "sha256": "5087e5209bf9157f8760d7d99fc1187e929586b6fa36d1955719de036b5c1247"
+  }
+}

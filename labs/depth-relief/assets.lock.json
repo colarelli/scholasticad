@@ -1,0 +1,177 @@
+{
+  "packages": [
+    {
+      "name": "@huggingface/transformers",
+      "version": "3.8.1",
+      "license": "Apache-2.0",
+      "repository": "https://github.com/huggingface/transformers.js",
+      "url": "https://registry.npmjs.org/@huggingface/transformers/-/transformers-3.8.1.tgz",
+      "bytes": 10482401,
+      "sha256": "207714c36765b87accfd9b7b0672c3505805af97140990e0d9f8ac6e3cd5471e",
+      "files": [
+        {
+          "member": "package/dist/transformers.min.js",
+          "path": "assets/runtime/transformers.min.js",
+          "bytes": 888173,
+          "sha256": "aa5002b70e789798da263f5f99c62bd3e8fcd0c119258a493c40c180648365fa"
+        },
+        {
+          "member": "package/dist/ort-wasm-simd-threaded.jsep.mjs",
+          "path": "assets/runtime/ort-wasm-simd-threaded.jsep.mjs",
+          "bytes": 44484,
+          "sha256": "08fb86ec433c78bfb032c5d84a68b8e8e5a8d81268fa39e24314179a5767a5b9"
+        },
+        {
+          "member": "package/dist/ort-wasm-simd-threaded.jsep.wasm",
+          "path": "assets/runtime/ort-wasm-simd-threaded.jsep.wasm",
+          "bytes": 21596019,
+          "sha256": "c46655e8a94afc45338d4cb2b840475f88e5012d524509916e505079c00bfa39"
+        },
+        {
+          "member": "package/LICENSE",
+          "path": "assets/licenses/Transformers-LICENSE",
+          "bytes": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "name": "onnxruntime-web",
+      "version": "1.22.0-dev.20250409-89f8206ba4",
+      "license": "MIT",
+      "repository": "https://github.com/microsoft/onnxruntime",
+      "url": "https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.22.0-dev.20250409-89f8206ba4.tgz",
+      "bytes": 20239097,
+      "sha256": "9758fa28ba1acc1b5c9ffef8d60c97b56fd2105a9476a690ed4db16a5588ae10",
+      "files": []
+    }
+  ],
+  "downloads": [
+    {
+      "repository": "https://huggingface.co/onnx-community/depth-anything-v2-small",
+      "revision": "4472b7362082ad9968fee890ca0f1e5aca36b93d",
+      "license": "apache-2.0",
+      "url": "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/config.json",
+      "path": "assets/models/onnx-community/depth-anything-v2-small/config.json",
+      "bytes": 38,
+      "sha256": "3aee5b9bc4f711ee885c2526d871f0c8c6c8c4b26b8e04253d0167f6a83264f5"
+    },
+    {
+      "repository": "https://huggingface.co/onnx-community/depth-anything-v2-small",
+      "revision": "4472b7362082ad9968fee890ca0f1e5aca36b93d",
+      "license": "apache-2.0",
+      "url": "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/preprocessor_config.json",
+      "path": "assets/models/onnx-community/depth-anything-v2-small/preprocessor_config.json",
+      "bytes": 461,
+      "sha256": "03576db3c13dd0471fdf5f5e1428befcb95de063fe699879150b293dc9e0a2c6"
+    },
+    {
+      "repository": "https://huggingface.co/onnx-community/depth-anything-v2-small",
+      "revision": "4472b7362082ad9968fee890ca0f1e5aca36b93d",
+      "license": "apache-2.0",
+      "url": "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/README.md",
+      "path": "assets/models/onnx-community/depth-anything-v2-small/README.md",
+      "bytes": 1578,
+      "sha256": "2fdd0db4eb5d7725fe0f1522e03a63f0b3c7dc93c805669f3322f665fb3b4c86"
+    },
+    {
+      "repository": "https://huggingface.co/onnx-community/depth-anything-v2-small",
+      "revision": "4472b7362082ad9968fee890ca0f1e5aca36b93d",
+      "license": "apache-2.0",
+      "url": "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model.onnx",
+      "path": "assets/models/onnx-community/depth-anything-v2-small/onnx/model.onnx",
+      "bytes": 99060839,
+      "sha256": "afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c"
+    },
+    {
+      "repository": "https://huggingface.co/onnx-community/depth-anything-v2-small",
+      "revision": "4472b7362082ad9968fee890ca0f1e5aca36b93d",
+      "license": "apache-2.0",
+      "url": "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model_quantized.onnx",
+      "path": "assets/models/onnx-community/depth-anything-v2-small/onnx/model_quantized.onnx",
+      "bytes": 27258801,
+      "sha256": "fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d"
+    },
+    {
+      "repository": "https://huggingface.co/Xenova/slimsam-77-uniform",
+      "revision": "5850ab45f587c112167512ffef949107115e26a0",
+      "license": "apache-2.0",
+      "url": "https://huggingface.co/Xenova/slimsam-77-uniform/resolve/5850ab45f587c112167512ffef949107115e26a0/config.json",
+      "path": "assets/models/Xenova/slimsam-77-uniform/config.json",
+      "bytes": 379,
+      "sha256": "6339884f168658d3ca6473b486973913fb33e84e625e06ae2dd7b4a808187419"
+    },
+    {
+      "repository": "https://huggingface.co/Xenova/slimsam-77-uniform",
+      "revision": "5850ab45f587c112167512ffef949107115e26a0",
+      "license": "apache-2.0",
+      "url": "https://huggingface.co/Xenova/slimsam-77-uniform/resolve/5850ab45f587c112167512ffef949107115e26a0/preprocessor_config.json",
+      "path": "assets/models/Xenova/slimsam-77-uniform/preprocessor_config.json",
+      "bytes": 466,
+      "sha256": "225545a743c654e3c495ec6f545a0eaba57c8ba3fbbd8483b3cb1c0fc58db517"
+    },
+    {
+      "repository": "https://huggingface.co/Xenova/slimsam-77-uniform",
+      "revision": "5850ab45f587c112167512ffef949107115e26a0",
+      "license": "apache-2.0",
+      "url": "https://huggingface.co/Xenova/slimsam-77-uniform/resolve/5850ab45f587c112167512ffef949107115e26a0/README.md",
+      "path": "assets/models/Xenova/slimsam-77-uniform/README.md",
+      "bytes": 2987,
+      "sha256": "93ae9259be974a58bee5e16bb68c42dcf511ea829f58aa405694af04d0296773"
+    },
+    {
+      "repository": "https://huggingface.co/Xenova/slimsam-77-uniform",
+      "revision": "5850ab45f587c112167512ffef949107115e26a0",
+      "license": "apache-2.0",
+      "url": "https://huggingface.co/Xenova/slimsam-77-uniform/resolve/5850ab45f587c112167512ffef949107115e26a0/onnx/vision_encoder.onnx",
+      "path": "assets/models/Xenova/slimsam-77-uniform/onnx/vision_encoder.onnx",
+      "bytes": 23276014,
+      "sha256": "9f8433273a6750b587779baa0cf5508111001bf7e7acfcf585d370139fd366d0"
+    },
+    {
+      "repository": "https://huggingface.co/Xenova/slimsam-77-uniform",
+      "revision": "5850ab45f587c112167512ffef949107115e26a0",
+      "license": "apache-2.0",
+      "url": "https://huggingface.co/Xenova/slimsam-77-uniform/resolve/5850ab45f587c112167512ffef949107115e26a0/onnx/vision_encoder_fp16.onnx",
+      "path": "assets/models/Xenova/slimsam-77-uniform/onnx/vision_encoder_fp16.onnx",
+      "bytes": 12170657,
+      "sha256": "11aaeb49c75e7b3f4cbf8a32c2c819406520c6b3affb4068ff474b2240c8aa38"
+    },
+    {
+      "repository": "https://huggingface.co/Xenova/slimsam-77-uniform",
+      "revision": "5850ab45f587c112167512ffef949107115e26a0",
+      "license": "apache-2.0",
+      "url": "https://huggingface.co/Xenova/slimsam-77-uniform/resolve/5850ab45f587c112167512ffef949107115e26a0/onnx/prompt_encoder_mask_decoder.onnx",
+      "path": "assets/models/Xenova/slimsam-77-uniform/onnx/prompt_encoder_mask_decoder.onnx",
+      "bytes": 16557892,
+      "sha256": "f4514391764fbd56e08e119060d874ecd7d52994bfb1968af159e12d4943b5bb"
+    },
+    {
+      "repository": "https://huggingface.co/Xenova/slimsam-77-uniform",
+      "revision": "5850ab45f587c112167512ffef949107115e26a0",
+      "license": "apache-2.0",
+      "url": "https://huggingface.co/Xenova/slimsam-77-uniform/resolve/5850ab45f587c112167512ffef949107115e26a0/onnx/prompt_encoder_mask_decoder_fp16.onnx",
+      "path": "assets/models/Xenova/slimsam-77-uniform/onnx/prompt_encoder_mask_decoder_fp16.onnx",
+      "bytes": 8550118,
+      "sha256": "df24d49a6f1a5dc0dbbecd84ca0fff9f14c76e63b81fd35c2b92c1321b007f71"
+    },
+    {
+      "repository": "https://github.com/microsoft/onnxruntime",
+      "revision": "v1.22.0",
+      "license": "MIT",
+      "url": "https://cdn.jsdelivr.net/gh/microsoft/onnxruntime@v1.22.0/LICENSE",
+      "path": "assets/licenses/ONNXRuntime-LICENSE",
+      "bytes": 1073,
+      "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+    },
+    {
+      "repository": "https://github.com/microsoft/onnxruntime",
+      "revision": "v1.22.0",
+      "license": "Third-party notices",
+      "url": "https://cdn.jsdelivr.net/gh/microsoft/onnxruntime@v1.22.0/ThirdPartyNotices.txt",
+      "path": "assets/licenses/ONNXRuntime-ThirdPartyNotices.txt",
+      "bytes": 326866,
+      "sha256": "e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc"
+    }
+  ]
+}

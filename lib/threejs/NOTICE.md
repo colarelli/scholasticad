@@ -1,0 +1,11 @@
+# Three.js r98 and convex hull helpers
+
+Three.js r98 by the Three.js authors. The original source, build inputs and examples are available in [r98](https://github.com/mrdoob/three.js/tree/r98) and [three@0.98.0](https://registry.npmjs.org/three/-/three-0.98.0.tgz). See LICENSE.
+
+The local minified renderer matches that distribution with two source-level differences. The WebGLRenderer constructor log is suppressed. SphereGeometry clamps both segment counts to at least 3. The editable counterparts are `src/renderers/WebGLRenderer.js` and `src/geometries/SphereGeometry.js` in r98.
+
+The convex geometry helper is based on the r98 example by Mugen87. The local file adds type labels, and its QuickHull counterpart changes the tolerance, maximum-distance initializer and loop declarations. The included QuickHull source identifies Mugen87's port of Mauricio Poppe's [quickhull3d](https://github.com/maurizzzio/quickhull3d). See LICENSE.quickhull for the underlying project's MIT text.
+
+The shader helpers in `js/helpers/shaders/` derive from the Three.js examples. CopyShader matches r98. LuminosityHighPassShader retains the upstream shader implementation with uniform declarations and the luminance expression adjusted. Its upstream credit includes Ben Houston (bhouston), and the local header credits alteredq. Both are distributed under the Three.js MIT text.
+
+The imported EffectComposer, ShaderPass and RenderPass match r98. OutlinePass has a local camera type check and target resize additions. The UnrealBloomPass implementation is derived from the [Three.js r87 example](https://github.com/mrdoob/three.js/blob/r87/examples/js/postprocessing/UnrealBloomPass.js). Both implementations have the same multi-mip render pipeline, separable Gaussian blur shader, bloom composite shader and Three.js pass interface. The local variant changes render-target handling, blending, uniforms and shader formatting. Retain the upstream spidersharma credit and the local bhouston and alteredq credits. The upstream example credits Unreal Engine as inspiration and the inspected JavaScript and GLSL derive from the Three.js example. The exact intermediate fork remains unidentified. See the Three.js MIT text.

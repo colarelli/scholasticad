@@ -1,0 +1,51 @@
+(function(root){
+    'use strict';
+    const lengths = ['width', 'depth', 'height'];
+    function measure(parameters, axes, modified, rounded){
+        if (modified) return {state:'modified'};
+        const scales = axes.map(axis => Math.hypot(...axis));
+        const [a,b,h] = lengths.map((name,i) => parameters[name] * scales[[0,2,1][i]]);
+        if (![a,b,h].every(value => Number.isFinite(value) && value > 0)) return {state:'deformed'};
+        for (const [i,j] of [[0,1],[0,2],[1,2]]) {
+            const dot = axes[i].reduce((sum,value,k) => sum + value * axes[j][k],0);
+            if (Math.abs(dot) > 1e-8 * scales[i] * scales[j]) return {state:'deformed'};
+        }
+        const cube = Math.max(a,b,h) - Math.min(a,b,h) <= Math.max(a,b,h) * 1e-8;
+        const B = a*b, L = 2*(a+b)*h;
+        return {state:rounded?'ideal':'regular',cube,a,b,h,l:a,B,L,S:2*B+L,V:B*h,
+            d:Math.hypot(a,b),D:Math.hypot(a,b,h),dh:Math.hypot(a,h),bh:Math.hypot(b,h)};
+    }
+
+    const toEdge = {l:v=>v,d:v=>v/Math.SQRT2,D:v=>v/Math.sqrt(3),B:Math.sqrt,S:v=>Math.sqrt(v/6),V:Math.cbrt};
+    function edge(mode,value){
+        return value > 0 ? toEdge[mode]?.(value) : NaN;
+    }
+
+    function diagram({a,b,h}){
+        const scale = Math.min(115/(a+.65*b),82/(h+.48*b));
+        const x=a*scale, y=h*scale, dx=.65*b*scale, dy=.48*b*scale;
+        const left=(156-x-dx)/2, bottom=(116+y+dy)/2;
+        const point=(i,j,k)=>[left+i*x+j*dx,bottom-j*dy-k*y];
+        const p=point(0,0,0), q=point(1,0,0), r=point(1,1,0), s=point(0,1,0);
+        const t=point(0,0,1), u=point(1,0,1), v=point(1,1,1), w=point(0,1,1);
+        const path=(...points)=>'M'+points.join('L');
+        return {outline:path(p,q,r,v,w,t,p)+' '+path(t,u,v)+' '+path(q,u),
+            hidden:path(p,s,r)+' '+path(s,w), base:path(p,r), diagonal:path(p,v), rise:path(r,v),
+            labels:[{x:(p[0]+q[0])/2,y:p[1]+12,symbol:'a'},{x:(q[0]+r[0])/2+8,y:(q[1]+r[1])/2+7,symbol:'b'},
+                {x:v[0]+9,y:(v[1]+r[1])/2,symbol:'h'}]};
+    }
+
+    function net({a,b,h}){
+        const scale=Math.min(132/(2*(a+b)),88/(2*b+h));
+        const x=a*scale, y=b*scale, z=h*scale;
+        const left=(156-2*(x+y))/2, top=(108-2*y-z)/2;
+        return [
+            [left,top,x,y,0], [left,top+y+z,x,y,0],
+            [left,top+y,x,z,1], [left+x+y,top+y,x,z,1],
+            [left+x,top+y,y,z,2], [left+2*x+y,top+y,y,z,2]
+        ];
+    }
+    const api={measure,edge,diagram,net};
+    if(typeof module==='object' && module.exports) module.exports=api;
+    else root.ScholastiCADBoxLesson=api;
+})(typeof window==='object'?window:globalThis);

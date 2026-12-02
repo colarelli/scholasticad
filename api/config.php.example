@@ -1,0 +1,50 @@
+<?php
+/**
+ * Configurazione database e sicurezza
+ * 
+ * ISTRUZIONI:
+ * 1. Copia questo file come config.php
+ * 2. Inserisci le tue credenziali database
+ * 3. NON committare config.php nel repository
+ */
+
+// Database
+define('DB_HOST', 'localhost');
+define('DB_USER', 'scholasticad_user');
+define('DB_PASS', 'INSERISCI_LA_TUA_PASSWORD_QUI');
+define('DB_NAME', 'scholasticad');
+define('DB_CHARSET', 'utf8mb4');
+
+// Limiti sicurezza
+define('MAX_PROJECT_SIZE', 100 * 1024 * 1024); // 100 MiB ciphertext progetto Share, inclusi Diario e stato incorporati
+define('MAX_FILE_SIZE', 40 * 1024 * 1024);     // 40 MiB per asset Share cifrato separato (attualmente uno sfondo esterno)
+// Max 2 asset separati: sfondi orizzontale e verticale; aumentarlo richiede limiti deployment max_file_uploads/risorse allineati
+define('MAX_FILES_PER_PROJECT', 2);
+define('MAX_SHARE_TOTAL_SIZE', 180 * 1024 * 1024); // 180 MiB: ciphertext progetto + ciphertext di tutti gli sfondi separati
+define('SHARE_API_PASSWORD', '');              // Vuota = creazione Share disabilitata; impostare una password robusta per abilitarla
+define('SHARE_AUTH_MAX_FAILED_ATTEMPTS', 8);   // Tentativi errati per caller/IP consentiti nella finestra
+define('SHARE_AUTH_WINDOW_SECONDS', 300);      // Finestra di conteggio per caller/IP (5 minuti)
+define('SHARE_AUTH_LOCK_SECONDS', 600);        // Lock temporaneo del caller/IP (10 minuti)
+define('SHARE_AUTH_GUARD_FILE', '');           // Stato condiviso partizionato per caller; vuoto = file in sys_get_temp_dir()
+
+// Scadenza link (NULL = mai)
+define('DEFAULT_EXPIRY_DAYS', 30);             // Link scadono dopo 30 giorni (1 mese)
+
+// Rate limit minimale per IP
+define('RATE_LIMIT_ENABLED', true);            // Default ON anche se assente; false = opt-out esplicito del deployment
+define('RATE_LIMIT_SHARE_POST_MAX', 20);       // POST /api/share.php in finestra
+define('RATE_LIMIT_SHARE_POST_WINDOW', 600);   // Finestra in secondi (10 min)
+define('RATE_LIMIT_SHARE_GET_MAX', 120);       // GET /api/share.php in finestra
+define('RATE_LIMIT_SHARE_GET_WINDOW', 600);    // Finestra in secondi (10 min)
+define('RATE_LIMIT_SHARE_FILE_GET_MAX', 300);  // GET /api/share-file.php in finestra
+define('RATE_LIMIT_SHARE_FILE_GET_WINDOW', 600); // Finestra in secondi (10 min)
+define('RATE_LIMIT_STORAGE_PATH', '');         // Vuoto = sys_get_temp_dir()
+
+// Timezone
+date_default_timezone_set('Europe/Rome');
+
+// Error handling (produzione)
+error_reporting(E_ALL);
+ini_set('display_errors', 0); // Non mostrare errori all'utente
+ini_set('log_errors', 1);
+ini_set('error_log', __DIR__ . '/../logs/php_errors.log');

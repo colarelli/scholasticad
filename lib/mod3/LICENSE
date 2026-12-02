@@ -1,0 +1,30 @@
+MOD3 0.6.0 and Classy 0.9.3
+Upstream: Nikos M. (foo123), MOD3 and Classy contributors.
+MOD3 is a port of the AS3DMod 3D Modifier Library.
+The bundled portions match the licensed 2016 MOD3 distribution.
+Modified Three.js adapter credits Morgan Villedieu in the source.
+The corresponding 2016 source is https://github.com/foo123/MOD3/tree/1ae9d0edbe4179fea01fae2884898380eed1e8f8 .
+The Classy segment is also present at https://github.com/foo123/classy.js/tree/9ee57ef7b79525cda0f6fb2b4f1501f868d10907 .
+The Three.js adapter derives from src/plugins/Three/Three.js in that MOD3 snapshot.
+Its substantive change is to retain verticesNeedUpdate and remove the other update flags.
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.

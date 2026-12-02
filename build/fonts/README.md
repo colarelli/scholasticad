@@ -1,0 +1,7 @@
+# Rebuilding the replacement text outlines
+
+Install `fonttools==4.61.0` in a build environment, then run `python build/fonts/build-typefaces.py` from the application checkout. No font compiler is required for CAD runtime. The script downloads the inputs in `sources.json`, checks each hash and converts the best Unicode cmap into Three.js typeface JSON. The variable Bengali font is instantiated at width 100 and weights 400 and 700. Curves and metrics are quantized to a 1,000-unit grid.
+
+CAD Script is derived from Lobster with a distinct family name to respect the Lobster Reserved Font Name. CAD Bengali Serif is derived from Noto Serif Bengali. Both are distributed under their respective OFL-1.1 terms. Keep the OFL and copyright statements beside the generated files. The conversion retains character outlines and advances. Three.js typeface JSON does not implement full OpenType shaping.
+
+For the publication catalog, additional OFL derivatives cover Latin, Cyrillic, Greek, Bengali, Arabic and Simplified Chinese. The download lock lists each original binary, the family name used for the derivative, and any historical filenames retained for compatibility. `--family` can be repeated to rebuild a subset. CAD Interface Sans uses the nearest available upstream Lato weights for the historical medium and extra-bold IDs. Removed families use explicit aliases in `js/helpers/LegacyTextFonts.js`. Mesh snapshots remain usable, while regenerated outlines can have different proportions.

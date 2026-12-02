@@ -1,0 +1,311 @@
+/* Opt-in controls for the CAD. Native form semantics stay in the templates. */
+#vector-relief-panel,
+.cad-select,
+.cad-field,
+.cad-choice,
+.inspector-thumb-value {
+    --cad-surface: #eff7f9;
+    --cad-context: #e6f0f3;
+    --cad-active: #bfe7ee;
+    --cad-ink: #304f5b;
+    --cad-divider: #bccfd9;
+    --cad-paper: #fff;
+    --cad-edge: #69808b;
+    --cad-focus: #326a7a;
+}
+
+select.cad-select,
+input:is(.cad-field, .form-control.cad-field) {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 28px;
+    height: auto;
+    padding: 4px 8px;
+    border: 1px solid var(--cad-edge);
+    border-radius: 4px;
+    background: var(--cad-paper);
+    color: var(--cad-ink);
+    box-shadow: none;
+    font: inherit;
+    line-height: 1.25;
+    color-scheme: light;
+}
+
+select.cad-select {
+    appearance: auto;
+    text-overflow: ellipsis;
+}
+
+select.cad-select:enabled:hover,
+input.cad-field:enabled:hover {
+    background: var(--cad-surface);
+    border-color: var(--cad-focus);
+}
+
+select.cad-select:focus,
+input.cad-field:focus {
+    background: var(--cad-paper);
+    color: var(--cad-ink);
+    border-color: var(--cad-focus);
+    box-shadow: none;
+}
+
+select.cad-select:focus-visible,
+input.cad-field:focus-visible,
+input.cad-choice:focus-visible {
+    outline: 2px solid var(--cad-focus) !important;
+    outline-offset: 1px;
+}
+
+select.cad-select:disabled,
+input.cad-field:disabled {
+    background: var(--cad-context);
+    color: #5c7078;
+    border-color: var(--cad-divider);
+    cursor: default;
+}
+
+select.cad-select option {
+    background: var(--cad-paper);
+    color: var(--cad-ink);
+}
+
+select.cad-select::selection,
+select.cad-select option::selection {
+    background: var(--cad-active);
+    color: var(--cad-ink);
+}
+
+@supports (appearance: base-select) and selector(select::picker(select)) {
+    select.cad-select,
+    select.cad-select::picker(select) {
+        appearance: base-select;
+    }
+    select.cad-select {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+    }
+    select.cad-select::picker-icon {
+        margin-inline-start: auto;
+        align-self: center;
+    }
+    select.cad-select::picker(select) {
+        background: var(--cad-paper);
+        color: var(--cad-ink);
+        border: 1px solid var(--cad-focus);
+        border-radius: 4px;
+    }
+    select.cad-select:open {
+        background: var(--cad-surface);
+        border-color: var(--cad-focus);
+    }
+    select.cad-select option {
+        min-height: 32px;
+        padding: 4px 8px;
+    }
+    select.cad-select option:is(:checked, :hover, :focus-visible) {
+        background: var(--cad-active);
+    }
+    select.cad-select option:focus-visible {
+        outline: 2px solid var(--cad-focus) !important;
+        outline-offset: -2px;
+    }
+}
+
+/* Keep the native track interactive across 24px while painting a 3px rail. */
+.inspector-thumb-value {
+    flex: 0 0 auto;
+    width: 100%;
+    height: 28px;
+}
+
+.inspector-thumb-value > .range-slider__range,
+.inspector-thumb-value > .inspector-thumb-value-box {
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.inspector-thumb-value > .range-slider__range {
+    height: 24px;
+    border-radius: 2px;
+    background: linear-gradient(var(--cad-edge), var(--cad-edge)) center / 100% 3px no-repeat;
+}
+
+.inspector-thumb-value > .range-slider__range::-webkit-slider-thumb { opacity: 0; }
+.inspector-thumb-value > .range-slider__range::-moz-range-thumb { opacity: 0; }
+
+.inspector-thumb-value > .range-slider__range:focus-visible {
+    outline: 2px solid var(--cad-focus) !important;
+    outline-offset: 1px;
+}
+
+.inspector-thumb-value > .inspector-thumb-value-box {
+    width: 62px;
+    border-color: var(--cad-edge);
+    background: var(--cad-paper);
+    color: var(--cad-ink);
+}
+
+.inspector-thumb-value > .inspector-thumb-value-box.is-unitless { width: 54px; }
+.inspector-thumb-value .inspector-thumb-value-number {
+    flex: 1 1 auto;
+    width: 0;
+    color: inherit;
+}
+
+.inspector-thumb-value:hover > .inspector-thumb-value-box {
+    border-color: var(--cad-focus);
+    background: var(--cad-surface);
+}
+
+.inspector-thumb-value:focus-within > .inspector-thumb-value-box {
+    border-color: var(--cad-focus);
+    box-shadow: 0 0 0 1px var(--cad-focus);
+}
+
+.inspector-thumb-value.is-dragging > .inspector-thumb-value-box { background: var(--cad-active); }
+.inspector-thumb-value:has(> :disabled) > .inspector-thumb-value-box {
+    border-color: var(--cad-divider);
+    background: var(--cad-context);
+    color: #5c7078;
+}
+
+.inspector-thumb-value-number:disabled { cursor: default; }
+
+input.cad-choice[type="checkbox"],
+input.cad-choice[type="radio"] {
+    appearance: auto;
+    position: static;
+    opacity: 1;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    vertical-align: middle;
+    accent-color: var(--cad-focus);
+}
+
+.radio label:has(> .cad-choice),
+.checkbox label:has(> .cad-choice),
+label.control-label:has(> .cad-choice) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 24px;
+}
+
+:is(#isometrie-panel, #split-panel) .cad-thumb {
+    margin-block: 4px;
+}
+
+:is(#freehand-geometry-panel, #lathe-geometry-panel, #spline-geometry-panel) .draw-properties .cad-thumb {
+    flex: 1 1 0;
+    min-width: 90px;
+}
+
+:is(#freehand-geometry-panel, #lathe-geometry-panel, #spline-geometry-panel) .draw-properties .form-group:has(> .cad-thumb) {
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+:is(#isometrie-panel, #split-panel, #freehand-geometry-panel, #lathe-geometry-panel, #spline-geometry-panel)
+.form-group:has(> .cad-thumb) > .control-label {
+    color: #304f5b;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+/* Material marks the enclosing form group focused as well as the field. */
+.form-group.is-focused input.form-control.cad-field:focus {
+    border-color: var(--cad-focus);
+    background: var(--cad-paper);
+    box-shadow: none;
+}
+
+.checkbox input.cad-choice[type="checkbox"],
+.radio input.cad-choice[type="radio"] {
+    z-index: auto;
+    pointer-events: auto;
+}
+
+input.cad-choice ~ :is(.checkbox-material, .circle, .check) { display: none; }
+
+#isometrie-panel .radio:has(.cad-choice) {
+    margin-block: 4px;
+    padding-block: 0;
+}
+
+#isometrie-panel .radio input.cad-choice[type="radio"] {
+    margin: 0;
+}
+
+.preferences-modal-window .checkbox label:has(.cad-choice) {
+    min-width: 24px;
+    padding-left: 0;
+    justify-content: center;
+}
+
+.cad-thumb .pyramid-inspector-v1-unit {
+    flex: none;
+    font-size: 11px;
+    line-height: 1;
+}
+
+.cad-thumb > .inspector-thumb-value-box:not(.is-unitless) {
+    width: 72px;
+}
+
+#split-panel .split-rotation-field .control-label,
+#split-panel .split-keep-options .radio label {
+    color: #304f5b;
+}
+
+#isometrie-panel :is(.rotation-title, .reflection-title, .translation-title):is(.axis-y, .axis-z) {
+    color: #20262d;
+}
+/* The drawing sidebars keep the preview and settings in their existing columns. */
+:is(#freehand-geometry-panel, #lathe-geometry-panel, #spline-geometry-panel) .draw-properties {
+    padding-inline: 8px;
+}
+
+:is(#freehand-geometry-panel, #lathe-geometry-panel, #spline-geometry-panel)
+.draw-properties .form-group:has(> label > .cad-choice) {
+    display: block;
+    margin-bottom: 8px;
+}
+
+:is(#freehand-geometry-panel, #lathe-geometry-panel, #spline-geometry-panel)
+.draw-properties .form-group:has(> label > .cad-choice) > label {
+    float: none;
+    width: auto;
+    padding: 0;
+    color: #304f5b;
+    text-align: start;
+}
+
+:is(#freehand-geometry-panel, #lathe-geometry-panel, #spline-geometry-panel)
+.draw-properties .form-group:has(> .cad-thumb) > label {
+    width: clamp(108px, 10vw, 120px);
+    min-width: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+    text-align: start;
+}
+
+@media (max-height: 740px) {
+    :is(#freehand-geometry-panel, #lathe-geometry-panel, #spline-geometry-panel)
+    .preview-area > .panels-buttons {
+        flex-direction: row;
+        flex-wrap: wrap;
+        right: 8px;
+        top: 8px;
+        left: 8px;
+    }
+    :is(#freehand-geometry-panel, #lathe-geometry-panel, #spline-geometry-panel)
+    .preview-area > .panels-buttons button {
+        width: 36px;
+        height: 36px;
+    }
+}

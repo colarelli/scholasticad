@@ -1,0 +1,126 @@
+<div sphere-lesson ng-if="meshProperties.type === 'SphereGeometry'">
+<section class="pyramid-inspector-v1-section ss-reference py-lesson sphere-lesson" ng-repeat="lesson in [getSphereLesson()] track by $index" aria-labelledby="sphere-lesson-title">
+<h4 id="sphere-lesson-title">[[i18n.t('meshProperties.setSquare.reference')]]</h4>
+<div class="ss-reference-intro">
+<h5>[[i18n.t(lesson.state === 'ellipsoid' ? 'meshProperties.sphereLesson.ellipsoid' : 'meshProperties.sphereLesson.subtitle')]]</h5>
+<p ng-if="lesson.state === 'sphere'">[[i18n.t('meshProperties.sphereLesson.intro')]]</p>
+</div>
+<p class="ss-reference-history" ng-if="lesson.state && lesson.state !== 'sphere'">[[i18n.t('meshProperties.sphereLesson.' + (lesson.state === 'ellipsoid' ? 'ellipsoidNote' : lesson.state))]]</p>
+<div ng-if="lesson.state === 'ellipsoid'">
+<dl class="ss-reference-values">
+<?php foreach (['a','b','c'] as $axis): ?>
+<dt><var><?= $axis ?></var></dt><dd>[[formatLessonResult(lesson.<?= $axis ?>)]] <span>mm</span></dd>
+<?php endforeach; ?>
+<dt>[[i18n.t('meshProperties.polygonLesson.volume')]]</dt><dd>[[formatLessonResult(lesson.V)]] <span>mm³</span></dd>
+</dl>
+<div class="ss-formula-rule">V = 4πabc / 3</div>
+<div ng-if="lesson.canRestore" class="sphere-restore">
+<button type="button" class="btn btn-default" ng-click="restoreSphereLesson()">[[i18n.t('meshProperties.sphereLesson.restore')]]</button>
+<p>[[i18n.t('meshProperties.sphereLesson.restoreNote')]]</p>
+</div>
+</div>
+<div ng-if="lesson.state === 'sphere'">
+<p class="round-ideal-label">[[i18n.t('meshProperties.sphereLesson.ideal')]]</p>
+<div class="ss-reference-overview">
+<svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" role="img" ng-attr-aria-label="[[i18n.t('meshProperties.sphereLesson.diagram')]]">
+<circle class="ss-diagram-outline" cx="78" cy="56" r="42"/>
+<ellipse class="sphere-equator" cx="78" cy="56" rx="42" ry="13"/>
+<path class="py-measure py-h" d="M78 14V98"/>
+<path class="py-measure py-R" d="M78 56L111.6 30.8"/>
+<circle cx="78" cy="56" r="2.5" fill="#315e8a"/>
+<text class="py-label" x="64" y="24">d</text><text class="py-label" x="96" y="40">r</text><text class="py-label" x="65" y="52">O</text><text class="py-label" x="106" y="80">C</text>
+</svg>
+<dl class="ss-reference-values">
+<?php $measures=['r'=>['circularLesson.radius','mm'],'d'=>['circularLesson.diameter','mm'],'C'=>['sphereLesson.circumference','mm'],'S'=>['sphereLesson.surface','mm²'],'V'=>['polygonLesson.volume','mm³']]; foreach ($measures as $symbol=>[$key,$unit]): ?>
+<dt>[[i18n.t('meshProperties.<?= $key ?>')]]&nbsp;<var><?= $symbol ?></var></dt><dd>[[formatLessonResult(lesson.<?= $symbol ?>)]] <span><?= $unit ?></span></dd>
+<?php endforeach; ?>
+</dl>
+</div>
+<details class="pyramid-inspector-v1-advanced ss-reference-disclosure py-build" ng-if="lesson.canBuild">
+<summary>[[i18n.t('meshProperties.sphereLesson.size')]]</summary>
+<label for="sphere-lesson-mode">[[i18n.t('meshProperties.polygonLesson.defineThrough')]]</label>
+<select id="sphere-lesson-mode" class="form-control" ng-model="sphereEdit.mode" ng-change="syncSphereMode()">
+<?php foreach ($measures as $symbol=>[$key,$unit]): ?>
+<option value="<?= $symbol ?>">[[i18n.t('meshProperties.<?= $key ?>')]]</option>
+<?php endforeach; ?>
+</select>
+<label for="sphere-lesson-value">[[i18n.t(sphereEdit.mode === 'V' ? 'meshProperties.boxLesson.valueMm3' : sphereEdit.mode === 'S' ? 'meshProperties.circularLesson.valueMm2' : 'meshProperties.polygonLesson.valueMm')]]</label>
+<form class="py-apply" ng-submit="applySphereLesson()">
+<input id="sphere-lesson-value" class="form-control" type="text" inputmode="decimal" ng-model="sphereEdit.text" aria-describedby="sphere-lesson-error" ng-attr-aria-invalid="[[!!sphereEdit.error]]" ng-keydown="submitLessonOnEnter($event, applySphereLesson)"/>
+<button type="submit" class="btn btn-default" ng-disabled="sphereEdit.text === sphereEdit.initial">[[i18n.t('meshProperties.polygonLesson.apply')]]</button>
+</form>
+<?php foreach (['d'=>'d / 2','C'=>'C / (2π)','S'=>'√(S / (4π))','V'=>'∛(3V / (4π))'] as $mode=>$inverse): ?>
+<p class="ss-formula-rule" ng-if="sphereEdit.mode === '<?= $mode ?>'">r = <?= $inverse ?></p>
+<?php endforeach; ?>
+<p id="sphere-lesson-error" role="status"><span ng-if="sphereEdit.error">[[i18n.t('meshProperties.sphereLesson.invalid')]]</span></p>
+</details>
+<details class="pyramid-inspector-v1-advanced ss-reference-disclosure py-formulas">
+<summary>[[i18n.t('meshProperties.setSquare.formulas')]]</summary>
+<?php require __DIR__ . '/geometry-lesson-rounding.php'; ?>
+<details class="ss-formula py-topic">
+<summary>[[i18n.t('meshProperties.sphereLesson.greatCircle')]]</summary>
+<p>[[i18n.t('meshProperties.sphereLesson.greatNote')]]</p>
+<div class="ss-formula-rule">d = 2r</div>
+<div class="ss-formula-application">2 × [[formatLessonOperand(lesson.r)]] <strong>[[referenceEquality(lesson.r,lesson.d)]] [[formatLessonOperand(lesson.d)]] mm</strong></div>
+<div class="ss-formula-rule">C = 2πr</div>
+<div class="ss-formula-application">2π × [[formatLessonOperand(lesson.r)]] <strong>≈ [[formatLessonOperand(lesson.C)]] mm</strong></div>
+</details>
+<details class="ss-formula py-topic">
+<summary>[[i18n.t('meshProperties.geometryLesson.surfaceTopic')]]</summary>
+<div class="ss-formula-rule">S = 4πr²</div>
+<div class="ss-formula-application">4π × [[formatLessonOperand(lesson.r)]]² <strong>≈ [[formatLessonOperand(lesson.S)]] mm²</strong></div>
+<div class="ss-formula-rule">V = 4πr³ / 3</div>
+<div class="ss-formula-application">4π × [[formatLessonOperand(lesson.r)]]³ / 3 <strong>≈ [[formatLessonOperand(lesson.V)]] mm³</strong></div>
+</details>
+<details class="ss-formula py-topic">
+<summary>[[i18n.t('meshProperties.sphereLesson.section')]]</summary>
+<p>[[i18n.t('meshProperties.sphereLesson.sectionNote')]]</p>
+<div class="round-lesson-small"><svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" role="img" ng-attr-aria-label="[[i18n.t('meshProperties.sphereLesson.sectionDiagram')]]">
+<circle class="ss-diagram-outline" cx="78" cy="58" r="43"/>
+<path class="sphere-equator" d="M21 36.5H135"/>
+<ellipse class="sphere-section" cx="78" cy="36.5" rx="37.24" ry="9"/>
+<path class="py-measure py-h" d="M78 58V36.5"/><path class="py-measure py-g" d="M78 36.5H115.24"/><path class="py-measure py-R" d="M78 58L115.24 36.5"/>
+<path class="sphere-equator" d="M78 43H84.5V36.5"/>
+<text class="py-label" x="67" y="52">z</text><text class="py-label" x="95" y="30">ρ</text><text class="py-label" x="99" y="56">r</text>
+</svg></div>
+<div class="ss-formula-rule">ρ = √(r² − z²)<br>z = r / 2 ⇒ ρ = r√3 / 2</div>
+<div class="ss-formula-application">√([[formatLessonOperand(lesson.r)]]² − [[formatLessonOperand(lesson.r/2)]]²) <strong>≈ [[formatLessonOperand(lesson.sectionRadius)]] mm</strong></div>
+</details>
+<details class="ss-formula py-topic">
+<summary>[[i18n.t('meshProperties.sphereLesson.arch')]]</summary>
+<p>[[i18n.t('meshProperties.sphereLesson.archNote')]]</p>
+<div class="round-lesson-small"><svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" role="img" ng-attr-aria-label="[[i18n.t('meshProperties.sphereLesson.archDiagram')]]">
+<circle class="ss-diagram-outline" cx="78" cy="58" r="36"/>
+<ellipse class="sphere-equator" cx="78" cy="22" rx="36" ry="9"/>
+<ellipse class="sphere-equator" cx="78" cy="94" rx="36" ry="9"/>
+<path class="sphere-equator" d="M42 22V94M114 22V94"/>
+<path class="py-measure py-R" d="M78 58H114"/>
+<text class="py-label" x="95" y="52">r</text><text class="py-label" x="121" y="61">2r</text>
+</svg></div>
+<div class="ss-formula-rule">V<sub>●</sub> / V<sub>▱</sub> = (4πr³ / 3) / (2πr³) = 2 / 3</div>
+<div class="ss-formula-rule">S<sub>●</sub> / S<sub>▱</sub> = 4πr² / (6πr²) = 2 / 3</div>
+</details>
+<details class="ss-formula py-topic">
+<summary>[[i18n.t('meshProperties.sphereLesson.flat')]]</summary>
+<p>[[i18n.t('meshProperties.sphereLesson.flatNote')]]</p>
+</details>
+<details class="ss-formula py-topic">
+<summary>[[i18n.t('meshProperties.sphereLesson.mesh')]]</summary>
+<p>[[i18n.t('meshProperties.sphereLesson.meshNote')]]</p>
+<p>[[i18n.t('meshProperties.sphereLesson.angular')]] <strong>[[lesson.columns]]</strong><br>[[i18n.t('meshProperties.sphereLesson.polar')]] <strong>[[lesson.rows]]</strong></p>
+<p ng-if="!lesson.grid">[[i18n.t('meshProperties.sphereLesson.meshLimit')]]</p>
+<div class="round-lesson-small" ng-if="lesson.grid"><svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" role="img" ng-attr-aria-label="[[i18n.t('meshProperties.sphereLesson.meshDiagram')]]">
+<circle class="sphere-equator" cx="78" cy="57" r="46"/>
+<path class="sphere-grid" ng-attr-d="[[lesson.grid]]"/>
+</svg></div>
+<p>[[i18n.t('meshProperties.sphereLesson.meshVolumeNote')]]</p>
+<dl class="ss-reference-values">
+<dt>[[i18n.t('meshProperties.sphereLesson.idealVolume')]]</dt><dd>[[formatLessonResult(lesson.V)]] <span>mm³</span></dd>
+<dt>[[i18n.t('meshProperties.sphereLesson.polygonVolume')]]</dt><dd>[[formatLessonResult(lesson.meshV)]] <span>mm³</span></dd>
+<dt>[[i18n.t('meshProperties.sphereLesson.volumeDifference')]]</dt><dd>≈ [[formatLessonResult(lesson.meshDifference)]]<span>%</span></dd>
+</dl>
+</details>
+</details>
+</div>
+</section>
+</div>

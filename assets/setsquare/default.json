@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "recipe": "{\"legA\":110,\"legB\":110,\"thickness\":3,\"type\":\"isosceles\",\"withWindow\":true,\"showNumbers\":false,\"negativeMarks\":true,\"border\":15,\"tickWidth\":0.4,\"markDepth\":0.6,\"markSide\":\"A+B\",\"roundCorners\":0,\"mmTickExtra\":0,\"enableChamfer\":false,\"chamferDepth\":3,\"baseWall\":1,\"setSquareProfileVersion\":1,\"setSquareGenerator\":\"csg-v1\",\"setSquareCutterVersion\":1}",
+  "bytes": 58608,
+  "positionBytes": 19536,
+  "sha256": "157698fdf4e9029257759ba3fa663a1e0bb6bf13a64bfa9ace9b87fe19b3932d",
+  "dependencies": {
+    "js/helpers/setsquare-beta/SetSquareCSGRecipes.js": "fa83cbf7b408964ecf7e1d6bf8305a4ef95b0811d6a2e0eb799e5c1451fd0bd3",
+    "js/helpers/setsquare-beta/SetSquareCSGGeometry.js": "81fe2d36c40ee0c7d163fc2b4fdac42e4ebcdc28fcd86efda2b428985fb951e1",
+    "js/helpers/SetSquareGeometry.js": "77e7444687ef7231e3f92ee4552976e1749cc39a82791d93765efb6a968d9002",
+    "js/helpers/booleans/boolean-output-safety.js": "6e290cb78a328a73b1109fcb3cd4692dc996de98115eaca61233f1e34e80671c",
+    "lib/threejs/three.js": "a80a0591b890c2ef0d8295d3c58c0ca60fea71b064a5b56bffc88226154b2eae",
+    "lib/manifold/manifold.js": "37f8b35fe1bacee71fca9de6e4b1f52cd787617fdf29c1852ef49f1a781a6969",
+    "lib/manifold/manifold.wasm": "a93b430bfd89dd3528a36461f725dfe23538c3162ef5d1887cc8c3bd7d57eba2",
+    "fonts/modeler/lato/lato-bold.json": "b59e2986a9c7b425bba246128783762cb80e428310e0a4403f6f2212e3eee6db",
+    "js/helpers/setsquare-beta/SetSquareBuildWorker.js": "2d2d943e325b2fa563f44027968be004099d3e414be1396032cb7ac0a1801aec"
+  }
+}

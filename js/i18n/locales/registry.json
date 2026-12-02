@@ -1,0 +1,13 @@
+[
+  { "code": "it", "autonym": "Italiano", "dir": "ltr" },
+  { "code": "en", "autonym": "English", "dir": "ltr" },
+  { "code": "fr", "autonym": "Français", "dir": "ltr" },
+  { "code": "es", "autonym": "Español", "dir": "ltr" },
+  { "code": "pt", "autonym": "Português", "dir": "ltr" },
+  { "code": "tr", "autonym": "Türkçe", "dir": "ltr" },
+  { "code": "sq", "autonym": "Shqip", "dir": "ltr" },
+  { "code": "hr", "autonym": "Hrvatski", "dir": "ltr" },
+  { "code": "el", "autonym": "Ελληνικά", "dir": "ltr" },
+  { "code": "sl", "autonym": "Slovenščina", "dir": "ltr" },
+  { "code": "ar-Latn-x-3arabizi", "autonym": "3arabizi", "dir": "ltr", "blocklyLocale": "en", "textIcon": "text_ar-Latn.svg" }
+]
