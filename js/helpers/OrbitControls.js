@@ -462,6 +462,7 @@
 		var changeEvent = { type: 'change' };
 		var startEvent = { type: 'start' };
 		var endEvent = { type: 'end' };
+		var mouseMoved = false;
 
 		// pass in x,y of change desired in pixel space,
 		// right and down are positive
@@ -477,7 +478,7 @@
 			return constraint.zooming;
 		}
 
-		this.update = function () {
+		this.update = function (mouseEvent) {
 
 			if ( this.autoRotate && state === STATE.NONE ) {
 
@@ -486,7 +487,7 @@
 			}
 
 			if ( constraint.update() === true ) {
-				this.dispatchEvent( changeEvent );
+				this.dispatchEvent( mouseEvent ? { type: 'change', mouseEvent: mouseEvent } : changeEvent );
 			}
 			
 		};
@@ -635,6 +636,7 @@
 
 			if ( state !== STATE.NONE ) {
 
+				mouseMoved = false;
 				document.addEventListener( 'mousemove', onMouseMove, false );
 				document.addEventListener( 'mouseup', onMouseUp, false );
 				scope.dispatchEvent( startEvent );
@@ -782,6 +784,7 @@
 
 				rotateEnd.set( event.clientX, event.clientY );
 				rotateDelta.subVectors( rotateEnd, rotateStart );
+				mouseMoved = mouseMoved || rotateDelta.lengthSq() > 0;
 
 				// rotating across whole screen goes 360 degrees around
 				constraint.rotateLeft( 2 * Math.PI * rotateDelta.x / element.clientWidth * scope.rotateSpeed );
@@ -797,6 +800,7 @@
 
 				dollyEnd.set( event.clientX, event.clientY );
 				dollyDelta.subVectors( dollyEnd, dollyStart );
+				mouseMoved = mouseMoved || dollyDelta.y !== 0;
 
 				if ( dollyDelta.y > 0 ) {
 
@@ -816,23 +820,24 @@
 
 				panEnd.set( event.clientX, event.clientY );
 				panDelta.subVectors( panEnd, panStart );
+				mouseMoved = mouseMoved || panDelta.lengthSq() > 0;
 
 				pan( panDelta.x, panDelta.y );
 
 				panStart.copy( panEnd );
 
 			}
-			if ( state !== STATE.NONE ) scope.update();
+			if ( state !== STATE.NONE ) scope.update( mouseMoved ? event : undefined );
 
 		}
 
-		function onMouseUp( /* event */ ) {
+		function onMouseUp( event ) {
 			//stopAnimate();
 			if ( scope.enabled === false ) return;
 
 			document.removeEventListener( 'mousemove', onMouseMove, false );
 			document.removeEventListener( 'mouseup', onMouseUp, false );
-			scope.dispatchEvent( endEvent );
+			scope.dispatchEvent( { type: 'end', mouseEvent: event, mouseMoved: mouseMoved } );
 			state = STATE.NONE;
 			
 		}

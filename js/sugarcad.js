@@ -16648,28 +16648,65 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		
 	}
 
+	var cubeViewTween = null;
+	var cubeViewTarget = null;
+	var lastCubeFaceClick = null;
+
+	function stopCubeViewTween(){
+		if(cubeViewTween){
+			cubeViewTween.stop();
+			cubeViewTween = null;
+			cubeViewTarget = null;
+			$scope.cubeHelper.rotating = false;
+		}
+	}
+
 	//orbit cubo helper : fine movimento	
 	$scope.onOrbitCubeEnd = function(event){
 		var now = moment();
 		var clickDiff = now.diff($scope.lastClick);
+		var mouseEvent = event.mouseEvent;
 		if($scope.isDefined($scope.cubeHelper)){
 			$scope.cubeHelper.resetGuides();
 		}
 
 		//se sto ruotando o zoomando fermo la propagazione dell'evento
-		if(!$scope.cameraCube.position.equals($scope.cameraCubePosStart) && clickDiff > 50){
+		var cubeMoved = mouseEvent ? event.mouseMoved : !$scope.cameraCube.position.equals($scope.cameraCubePosStart);
+		if(cubeMoved && clickDiff > 50){
 			
 			$scope.orbitCube.setStateNone();
 			$scope.orbit.setStateNone();
 			$scope.preventDeselct = true;
+			lastCubeFaceClick = null;
+			stopCubeViewTween();
 			$scope.cubeHelper.rotating = false;
 			$scope.stopAnimation();
 		}else{
 			if($scope.isDefined($scope.cubeHelper)){
+				if(mouseEvent){
+					var bounds = $scope.rendererCube.domElement.getBoundingClientRect();
+					$scope.mouseCube.set(
+						2 * (mouseEvent.clientX - bounds.left) / bounds.width - 1,
+						1 - 2 * (mouseEvent.clientY - bounds.top) / bounds.height
+					);
+					// The ViewCube can rotate under the pointer between the two clicks.
+					if(mouseEvent.detail > 1 && lastCubeFaceClick &&
+						mouseEvent.clientX === lastCubeFaceClick.x && mouseEvent.clientY === lastCubeFaceClick.y){
+						if(!cubeViewTween) $scope.stopAnimation();
+						return;
+					}
+				}
+				lastCubeFaceClick = null;
 				$scope.raycasterCube.setFromCamera( $scope.mouseCube, $scope.cameraCube );
 				var intersectsCube = $scope.raycasterCube.intersectObjects( $scope.cubeHelper.intersectables,true);
 				if(intersectsCube[0] && intersectsCube[0].object.hasOwnProperty("role")){
-					var coords = intersectsCube[0].object.name.split("-"); 
+					var view = intersectsCube[0].object.name;
+					var coords = view.split("-");
+					var isFace = coords.filter(function(coord){ return coord !== "center"; }).length === 1;
+					if(isFace){
+						if(mouseEvent) lastCubeFaceClick = { x: mouseEvent.clientX, y: mouseEvent.clientY };
+						if(cubeViewTarget === view) return;
+					}
 					var startingPosition = $scope.camera.position.clone();
 					var endingPosition = new THREE.Vector3(0,0,0);
 
@@ -16715,6 +16752,12 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 							break;
 					}
 
+					if(isFace && !cubeViewTween && startingPosition.distanceToSquared(endingPosition) < 1e-12){
+						$scope.stopAnimation();
+						return;
+					}
+
+					stopCubeViewTween();
 					var tweenCamera = new TWEEN.Tween(startingPosition).to(endingPosition, 800);	
 					tweenCamera.easing(TWEEN.Easing.Cubic.Out);	
 					tweenCamera.onUpdate(function(perc){
@@ -16722,13 +16765,18 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 					});	
 					
 					tweenCamera.onComplete(function(){
+						cubeViewTween = null;
+						cubeViewTarget = null;
 						$scope.cubeHelper.rotating = false;
 						$scope.stopAnimation();
 					});
 					$scope.startAnimation();
 					$scope.cubeHelper.rotating = true;
 					TWEEN.removeAll();
-					tweenCamera.start();
+					cubeViewTween = tweenCamera.start();
+					cubeViewTarget = view;
+				}else if(!cubeViewTween){
+					$scope.stopAnimation();
 				}
 			}else{
 				$scope.cubeHelper.rotating = false;
@@ -16740,6 +16788,10 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 	//orbit : movimento in corso
 	$scope.onOrbitRunning = function(event){
+		if(event.mouseEvent){
+			stopCubeViewTween();
+			lastCubeFaceClick = null;
+		}
 		if(!$scope.transforming && !$scope.translateMode){
 			$scope.safeApply(function(){
 				$scope.ruler.computeObjGuides();
@@ -16775,6 +16827,10 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 	//orbit cubo helper : movimento in corso
 	$scope.onOrbitCubeRunning = function(event){
+		if(event.mouseEvent){
+			stopCubeViewTween();
+			lastCubeFaceClick = null;
+		}
 		if(!$scope.transforming && !$scope.translateMode){
 
 			$scope.safeApply(function(){
@@ -16814,6 +16870,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	
 	//orbit : inizio movimento
 	$scope.onOrbitStart = function(){
+		lastCubeFaceClick = null;
 		$scope.lastClick = moment();
 		$scope.cameraPosStart = $scope.camera.position.clone();
 		$scope.startAnimation();
@@ -16948,6 +17005,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 	//pressione del tasto sinistro del mouse / inizio tocco
 	$scope.onWindowMouseDown = function(event){
+		if($scope.rendererCube && event.target === $scope.rendererCube.domElement) return;
         if($scope.insertMode && !$scope.newMesh && window.ScholastiCADSetSquareWorker?.csgEnabled) return;
 		if(
 			$(event.target).closest(".btn").length > 0 ||
@@ -17411,6 +17469,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	
 	//rilascio del tasto sinistro del mouse / fine tocco
 	$scope.onWindowMouseUp = function(event){
+		if($scope.rendererCube && event.target === $scope.rendererCube.domElement) return;
         if($scope.insertMode && !$scope.newMesh && window.ScholastiCADSetSquareWorker?.csgEnabled) return;
 		if($scope.isKidsFreehand()){
 			return;
