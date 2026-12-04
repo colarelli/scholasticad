@@ -54,10 +54,10 @@ The maintainer confirmed personal authorship of the original sidebar icons devel
 
 - Authorized project marks and logos are listed in [TRADEMARKS.md](TRADEMARKS.md). The existing `img/scholafabra.png` stays in the sidebar.
 - `lib/blockly/lib/blockly/media/sprites.png` is from PXT Blockly 2.0.3. See [Blockly notices](../lib/blockly/NOTICE.md). The Blockly sidebar drawing `img/blockly.png` is a different asset.
-- The SVG substitutes from 2.4.3 remain available in the repository. The active sidebar references the restored set.
+- The now-unused 2.4.3 substitutes were removed from the current tree. The original public snapshot `bd2fc2a` preserves their history. SVGs referenced by CSS and separate Blockly assets were retained.
 
-## Outstanding provenance checks
+## Historical exclusions
 
-- `img/schola-fabra-link.png` from `886f362` is a distinct variant of the Schola Fabra header mark. Its specific authorization is not listed in TRADEMARKS.md. The header retains its current text link.
-- `img/{dodecaedro,icosaedro,ottaedro,tetraedro,estrusione,parametrica}.png` were outside the browser-verified live sidebar set. Per-file provenance for these legacy variants remains to be confirmed. Existing SVG references remain active where applicable.
+- `img/schola-fabra-link.png` is the restored header variant from `886f362`. The maintainer confirmed personal authorship. SHA-256 `3ab8e61bd4722d3fc49314d2998e2f4a06c58755725b978911d9d8f20024ddee`. See [the marks notice](TRADEMARKS.md).
+- The six historical PNGs for `dodecaedro`, `icosaedro`, `ottaedro`, `tetraedro`, `estrusione` and `parametrica` remain in the private archive. The current CAD has no application reference to those PNGs. Existing CSS SVG references and separate Blockly controls remain available.
 - The historical Blockly help GIFs, INDIRE artwork and other assets outside the CAD sidebar have separate provenance and were not part of this restoration.

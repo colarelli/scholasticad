@@ -2568,7 +2568,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <a class="menu-shortlinks scholafabra-link" href="https://scholafabra.com/" target="_blank">
 <div class="scholafabra-content">
 <span class="scholafabra-text" data-sch-i18n-text="shell.goTo">[[i18n.t('shell.goTo')]]</span>
-<strong>Schola Fabra</strong>
+<img src="<?php echo htmlspecialchars(versioned_url('img/schola-fabra-link.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="Schola Fabra" class="scholafabra-logo">
 </div>
 </a>
 </div>
