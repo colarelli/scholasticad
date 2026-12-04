@@ -13,4 +13,10 @@ The application code license does not grant permission to use these marks to ide
 | `logo2x.png` | `dfca033dda0ad24ade54584efd81f355c5d97b67321c4af17fb9a25565bd4eab` |
 | `logo-small.png` | `92afa9a9e00d2979c8cc5bc7872ef88368f0ea1681191a588e7e0179ea33d88c` |
 
-The other sidebar, tool, text-script and decorative SVGs in this directory were drawn for ScholastiCAD 2.4.3 as replacements for images whose permissions could not be established. They are distributed under the project license. The separate permission above applies to the listed marks.
+## Original ScholastiCAD interface artwork
+
+The maintainer stated that the original sidebar icons covered by this restoration were designed personally for ScholastiCAD. The historical files come from the private source revision `886f362`, verified against the assets served by beta 2.4.2. The [graphics inventory](ASSET_PROVENANCE.md) identifies the files, sources and exceptions.
+
+The 2.4.3 publication snapshot used newly drawn SVGs for artwork whose permissions had not yet been established. This restoration follows the maintainer’s authorship statement and request to restore the original sidebar. The substitute SVGs still retained from 2.4.3 keep their existing project-license notice. That statement records authorship and the scope of the restoration. It does not specify a new artwork license or change the project's general license.
+
+The historical Schola Fabra header link artwork and other assets outside the reviewed sidebar set have separate provenance entries in the inventory.

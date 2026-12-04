@@ -2735,12 +2735,12 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 		</div>
 		</a>
 	<a class="but" href="javascript:void(0);" ng-addgeometry-on-click="prismapoligonale">
-		<div class="mesh-button-image" style="background-image: url('img/prismapoligonale.svg'); background-size: contain;"></div><div class="mesh-button-label">
+		<div class="mesh-button-image" style="background-image: url('img/prismapoligonale.png'); background-size: contain;"></div><div class="mesh-button-label">
 		<span data-sch-i18n-text="sidebar.item.polygonalPrism">[[i18n.t('sidebar.item.polygonalPrism')]]</span>
 		</div>
 	</a>
 <a class="but" href="javascript:void(0);" ng-click="importProject()">
-<div class="mesh-button-image" style="background-image: url('img/upload.svg'); background-size: contain; background-repeat: no-repeat; background-position: center;"></div><div class="mesh-button-label">
+<div class="mesh-button-image" style="background-image: url('img/upload.png'); background-size: contain; background-repeat: no-repeat; background-position: center;"></div><div class="mesh-button-label">
 <span data-sch-i18n-text="sidebar.item.import3d">[[i18n.t('sidebar.item.import3d')]]</span>
 </div>
 </a>

@@ -4500,78 +4500,78 @@ background-size: 32px 32px;
 }
 
 #sidebar .mesh-button-image.cylinder{
-    background-image:url(../img/cilindro.svg);
+    background-image:url(../img/cilindro.png);
 }
 
 #sidebar .mesh-button-image.cone{
-    background-image:url(../img/cono.svg);
+    background-image:url(../img/cono.png);
 }
 
 #sidebar .mesh-button-image.cube{
-    background-image:url(../img/cubo.svg);
+    background-image:url(../img/cubo.png);
 }
 
 #sidebar .mesh-button-image.roof{
-    background-image:url(../img/tetto.svg);
+    background-image:url(../img/tetto.png);
 }
 
 #sidebar .mesh-button-image.roundedroof{
-    background-image:url(../img/tettoarrotondato.svg);
+    background-image:url(../img/tettoarrotondato.png);
 }
 
 #sidebar .mesh-button-image.halfsphere{
-    background-image:url(../img/semisfera.svg);
+    background-image:url(../img/semisfera.png);
 }
 
 #sidebar .mesh-button-image.pyramid{
-    background-image:url(../img/piramide.svg);
+    background-image:url(../img/piramide.png);
 }
 
 #sidebar .mesh-button-image.sphere{
-    background-image:url(../img/sfera.svg);
+    background-image:url(../img/sfera.png);
 }
 
 #sidebar .mesh-button-image.text{
-    background-image:url(../img/text_en.svg);
+    background-image:url(../img/text_en.png);
 }
 
 html[lang="it"] #sidebar .mesh-button-image.text{
-    background-image:url(../img/text_it.svg);
+    background-image:url(../img/text_it.png);
 }
 
 html[lang="en"] #sidebar .mesh-button-image.text{
-    background-image:url(../img/text_en.svg);
+    background-image:url(../img/text_en.png);
 }
 
 html[lang="fr"] #sidebar .mesh-button-image.text{
-    background-image:url(../img/text_fr.svg);
+    background-image:url(../img/text_fr.png);
 }
 
 html[lang="es"] #sidebar .mesh-button-image.text{
-    background-image:url(../img/text_es.svg);
+    background-image:url(../img/text_es.png);
 }
 
 html[lang="pt"] #sidebar .mesh-button-image.text{
-    background-image:url(../img/text_pt.svg);
+    background-image:url(../img/text_pt.png);
 }
 
 html[lang="tr"] #sidebar .mesh-button-image.text{
-    background-image:url(../img/text_tr.svg);
+    background-image:url(../img/text_tr.png);
 }
 
 html[lang="sq"] #sidebar .mesh-button-image.text{
-    background-image:url(../img/text_sq.svg);
+    background-image:url(../img/text_sq.png);
 }
 
 html[lang="hr"] #sidebar .mesh-button-image.text{
-    background-image:url(../img/text_hr.svg);
+    background-image:url(../img/text_hr.png);
 }
 [lang="el"] #sidebar .mesh-button-image.text{
-    background-image:url(../img/text_el.svg);
+    background-image:url(../img/text_el.png);
 }
 
 html[lang="sl"] #sidebar .mesh-button-image.text{
-    background-image:url(../img/text_sl.svg);
+    background-image:url(../img/text_sl.png);
 }
 
 html[data-sch-text-icon] #sidebar .mesh-button-image.text{
@@ -4579,23 +4579,23 @@ html[data-sch-text-icon] #sidebar .mesh-button-image.text{
 }
 
 #sidebar .mesh-button-image.bengali{
-    background-image:url(../img/bengali.svg);
+    background-image:url(../img/bengali.png);
 }
 
 #sidebar .mesh-button-image.arabic{
-    background-image:url(../img/arabic.svg);
+    background-image:url(../img/arabic.png);
 }
 
 #sidebar .mesh-button-image.simpchinese{
-    background-image:url(../img/simpchinese.svg);
+    background-image:url(../img/simpchinese.png);
 }
 
 #sidebar .mesh-button-image.torus{
-    background-image:url(../img/toro.svg);
+    background-image:url(../img/toro.png);
 }
 
 #sidebar .mesh-button-image.tubesegment{
-    background-image:url(../img/tubo.svg);
+    background-image:url(../img/tubo.png);
 }
 
 #sidebar .mesh-button-image.dodecahedron{
@@ -4615,25 +4615,25 @@ html[data-sch-text-icon] #sidebar .mesh-button-image.text{
 }
 
 #sidebar .mesh-button-image.heart{
-    background-image:url(../img/cuore.svg);
+    background-image:url(../img/cuore.png);
 }
 
 #sidebar .mesh-button-image.ruler{
-    background-image:url(../img/righello.svg);
+    background-image:url(../img/righello.png);
     background-size: contain;
     background-repeat: no-repeat;
     background-position: center;
 }
 
 #sidebar .mesh-button-image.setsquare{
-    background-image:url(../img/squadra.svg);
+    background-image:url(../img/squadra.png);
     background-size: contain;
     background-repeat: no-repeat;
     background-position: center;
 }
 
 #sidebar .mesh-button-image.star{
-    background-image:url(../img/stella.svg);
+    background-image:url(../img/stella.png);
 }
 
 #sidebar .mesh-button-image.scholafabra-logo{
@@ -4644,11 +4644,11 @@ html[data-sch-text-icon] #sidebar .mesh-button-image.text{
 }
 
 #sidebar .mesh-button-image.lathe{
-    background-image:url(../img/tornio.svg);
+    background-image:url(../img/tornio.png);
 }
 
 #sidebar .mesh-button-image.spline{
-    background-image:url(../img/pennino.svg);
+    background-image:url(../img/pennino.png);
 }
 
 #sidebar .mesh-button-image.extrude{
@@ -4656,7 +4656,7 @@ html[data-sch-text-icon] #sidebar .mesh-button-image.text{
 }
 
 #sidebar .mesh-button-image.freehand{
-    background-image:url(../img/freehand.svg);
+    background-image:url(../img/freehand.png);
 }
 
 #sidebar .mesh-button-image.parametric{
@@ -4664,11 +4664,11 @@ html[data-sch-text-icon] #sidebar .mesh-button-image.text{
 }
 
 #sidebar .mesh-button-image.blockly{
-    background-image:url(../img/blockly.svg);
+    background-image:url(../img/blockly.png);
 }
 
 #sidebar .mesh-button-image.isometrie{
-    background-image:url(../img/isometrie.svg);
+    background-image:url(../img/isometrie.png);
 }
 
 #sidebar #objects{
@@ -7662,7 +7662,7 @@ object:hover {
 }
 
 #mesh-properties-box .pyramid-inspector-v2-icon {
-  background: #f2f4f7 url(../img/piramide.svg) no-repeat center;
+  background: #f2f4f7 url(../img/piramide.png) no-repeat center;
   background-size: 27px 27px;
   border: 1px solid #d9dee5;
   border-radius: 7px;
@@ -7671,20 +7671,20 @@ object:hover {
   height: 38px;
 }
 #mesh-properties-box .pyramid-inspector-v2-icon.cube-inspector-v2-icon {
-  background-image: url(../img/cubo.svg);
+  background-image: url(../img/cubo.png);
 }
 #mesh-properties-box .pyramid-inspector-v2-icon.text-inspector-v2-icon {
-  background-image: var(--scholasticad-text-icon, url(../img/text_en.svg));
+  background-image: var(--scholasticad-text-icon, url(../img/text_en.png));
 }
 #mesh-properties-box .text-settings-v2 .form-control {
   width: 100%;
   min-width: 0;
 }
 #mesh-properties-box .pyramid-inspector-v2-icon.cylinder-inspector-v2-icon {
-  background-image: url(../img/cilindro.svg);
+  background-image: url(../img/cilindro.png);
 }
 #mesh-properties-box .pyramid-inspector-v2-icon.cone-inspector-v2-icon {
-  background-image: url(../img/cono.svg);
+  background-image: url(../img/cono.png);
 }
 #mesh-properties-box .pyramid-inspector-v2-icon.derived-mesh-inspector-v2-icon {
   background-image: none;
@@ -8197,43 +8197,43 @@ object:hover {
   display: block;
 }
 #mesh-properties-box .pyramid-inspector-v2-icon.prism-inspector-v2-icon {
-  background-image: url('../img/prismapoligonale.svg');
+  background-image: url('../img/prismapoligonale.png');
 }
 #mesh-properties-box .pyramid-inspector-v2-icon.sphere-inspector-v2-icon {
-  background-image: url('../img/sfera.svg');
+  background-image: url('../img/sfera.png');
 }
 #mesh-properties-box .pyramid-inspector-v2-icon.logo-inspector-v2-icon {
     background-image: url(../img/scholafabra.png);
 }
 #mesh-properties-box .pyramid-inspector-v2-icon.setsquare-inspector-v2-icon {
-    background-image: url(../img/squadra.svg);
+    background-image: url(../img/squadra.png);
 }
 #mesh-properties-box .pyramid-inspector-v2-icon.ruler-inspector-v2-icon {
-    background-image: url(../img/righello.svg);
+    background-image: url(../img/righello.png);
 }
 #mesh-properties-box .pyramid-inspector-v2-icon.heart-inspector-v2-icon {
-  background-image: url('../img/cuore.svg');
+  background-image: url('../img/cuore.png');
 }
 #mesh-properties-box .pyramid-inspector-v2-icon.star-inspector-v2-icon {
-  background-image: url('../img/stella.svg');
+  background-image: url('../img/stella.png');
 }
 #mesh-properties-box .pyramid-inspector-v2-icon.hemisphere-inspector-v2-icon {
-  background-image: url('../img/semisfera.svg');
+  background-image: url('../img/semisfera.png');
 }
 #mesh-properties-box .pyramid-inspector-v2-icon.roof-inspector-v2-icon {
-  background-image: url(../img/tetto.svg);
+  background-image: url(../img/tetto.png);
 }
 
 #mesh-properties-box .pyramid-inspector-v2-icon.tube-inspector-v2-icon {
-  background-image: url(../img/tubo.svg);
+  background-image: url(../img/tubo.png);
 }
 
 #mesh-properties-box .pyramid-inspector-v2-icon.roundedroof-inspector-v2-icon {
-  background-image: url(../img/tettoarrotondato.svg);
+  background-image: url(../img/tettoarrotondato.png);
 }
 
 #mesh-properties-box .pyramid-inspector-v2-icon.torus-inspector-v2-icon {
-  background-image: url('../img/toro.svg');
+  background-image: url('../img/toro.png');
 }
 
 

@@ -9,5 +9,5 @@
   { "code": "hr", "autonym": "Hrvatski", "dir": "ltr" },
   { "code": "el", "autonym": "Ελληνικά", "dir": "ltr" },
   { "code": "sl", "autonym": "Slovenščina", "dir": "ltr" },
-  { "code": "ar-Latn-x-3arabizi", "autonym": "3arabizi", "dir": "ltr", "blocklyLocale": "en", "textIcon": "text_ar-Latn.svg" }
+  { "code": "ar-Latn-x-3arabizi", "autonym": "3arabizi", "dir": "ltr", "blocklyLocale": "en", "textIcon": "text_ar-Latn.png" }
 ]

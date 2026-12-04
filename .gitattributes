@@ -4,3 +4,4 @@
 /js/workers/exact-export-worker.js text eol=lf
 /assets/wasm/scholasticad-exact-export.manifest.json text eol=lf
 /assets/setsquare/default.bin -text
+/img/relief-*.svg text eol=lf
