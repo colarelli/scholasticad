@@ -26,6 +26,7 @@ Sviluppato nell'ambito di [Schola Fabra](https://www.scholafabra.com/), il proge
 | Documentazione dell'apprendimento | Diario integrato per annotare il ragionamento e conservare viste del modello. |
 | Progetti e fabbricazione | Salvataggio e riapertura di progetti SPJ; esportazione STL per la stampa 3D. |
 | Utilizzo locale | Gestione dei progetti sul dispositivo senza account o cloud obbligatori. |
+| Esportazione 3MF (beta) | [Progetto e selezione con colori e componenti](docs/export-3mf.md). |
 | Internazionalizzazione | Interfaccia disponibile in 11 lingue. |
 
 ## Progettato per apprendere

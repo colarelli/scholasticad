@@ -24,7 +24,7 @@ Developed within [Schola Fabra](https://www.scholafabra.com/), the project grows
 | Computational thinking | Visual programming with Blockly. |
 | Image-based modelling | [Relief from colour regions](docs/rilievo-a-campiture.md) and an experimental AI-based depth lab. |
 | Learning documentation | An integrated journal for recording reasoning and model views. |
-| Project files and fabrication | Save and reopen SPJ project files; export STL files for 3D printing. |
+| Project files and fabrication | Save and reopen SPJ project files; export STL files for 3D printing and [3MF files in beta](docs/export-3mf.md). |
 | Local use | Work with local project files without a mandatory account or cloud service. |
 | Internationalisation | User interface available in 11 languages. |
 
