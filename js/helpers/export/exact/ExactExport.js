@@ -8,7 +8,7 @@
  var meshes=new WeakMap(),clientSequence=0,serializedFiles=0,retainedRealizations=0,identity=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
  function fail(code){var e=new Error(code);e.code=code;return e;}
  function exportMatrix(m){if(!Array.isArray(m)||m.length!==16||!m.every(Number.isFinite))throw fail('EXACT_EXPORT_POSE_UNSUPPORTED');return m.map(function(_,i){var row=i%4,col=i-row,x=row===1?-m[col+2]:row===2?m[col+1]:m[i];return x===0?0:x;});}
- function format(f){if(f!=='obj'&&f!=='stl')throw fail('EXACT_EXPORT_FORMAT_UNSUPPORTED');}
+ function format(f){if(f!=='obj'&&f!=='stl'&&(f!=='3mf'||!root.ScholastiCADThreeMF))throw fail('EXACT_EXPORT_FORMAT_UNSUPPORTED');}
  function shellCertificate(r,c){
   var s=r.shells,n=c.components;
   if(!s||s.contract!=='oriented-shell-forest-v1'||s.sourceVerified!==true||s.finiteVerified!==true||s.strict!==true||s.components!==n||!Number.isInteger(s.roots)||s.roots<1||s.roots>n)throw fail('EXACT_EXPORT_VALIDATION_FAILED');
@@ -54,8 +54,12 @@
    }catch(e){finish(fail('EXACT_EXPORT_INIT_FAILED'));}
   });
  };
- function serialize(result,kind){
+ function serialize(result,kind,metadata){
   format(kind);var m=meshes.get(result);if(!m)throw fail('EXACT_EXPORT_UNCERTIFIED');serializedFiles++;
+  if(kind==='3mf'){
+   return root.ScholastiCADThreeMF.create([{vertices:m.vertices,indices:m.indices,
+    name:metadata?.name,color:metadata?.color||'#808080'}],metadata?.name);
+  }
   var v=m.vertices,f=m.indices,rows=[];function point(i){return [v[i*3],v[i*3+1],v[i*3+2]];}function text(p){return p.map(function(x){return String(x===0?0:x);}).join(' ');}
   if(kind==='obj'){
    rows.push('o model');for(var i=0;i<v.length;i+=3)rows.push('v '+text([v[i],v[i+1],v[i+2]]));for(var j=0;j<f.length;j+=3)rows.push('f '+(f[j]+1)+' '+(f[j+1]+1)+' '+(f[j+2]+1));
@@ -74,10 +78,12 @@
    if(active)return Promise.resolve({ok:false,code:'EXACT_EXPORT_BUSY'});
    var A=root.ScholastiCADGeometryAuthority,H=root.ScholastiCADExactPoseCheckpoint,objects=onlySelected?scope.selectedObjects:scope.sceneObjects,job,result,start=performance.now();
    function current(){if(job.cancelled)throw fail('EXACT_EXPORT_CANCELLED');try{if(!scope.sceneObjects.includes(job.object)||scope.selectedObjects.length!==1||scope.selectedObjects[0]!==job.object||A.get(job.object)!==job.authority||!H.equivalent(job.pose,H.capture(job.object)))throw fail('EXACT_EXPORT_STALE');}catch(e){throw fail('EXACT_EXPORT_STALE');}}
-   try{format(kind);if(!onlySelected||objects.length!==1||A.get(objects[0]).kind!=='hypermesh-exact'||objects[0].children.length||objects[0].hole)throw fail('EXACT_EXPORT_SCOPE_UNSUPPORTED');if(!A.enabled())throw fail('EXACT_AUTHORITY_DISABLED');var o=objects[0];job={object:o,authority:A.get(o),pose:H.capture(o),cancelled:false};}catch(e){notify(e.code||'EXACT_EXPORT_FAILED');scope.exactExportCompletion=Promise.resolve({ok:false,code:e.code||'EXACT_EXPORT_FAILED'});return scope.exactExportCompletion;}
+   try{format(kind);if(!onlySelected||objects.length!==1||A.get(objects[0]).kind!=='hypermesh-exact'||objects[0].children.length||objects[0].hole)throw fail('EXACT_EXPORT_SCOPE_UNSUPPORTED');if(!A.enabled())throw fail('EXACT_AUTHORITY_DISABLED');var o=objects[0];job={object:o,authority:A.get(o),pose:H.capture(o),cancelled:false,metadata:kind==='3mf'?{name:o.name,color:root.ScholastiCADThreeMF.colorOf(o)}:null};}catch(e){notify(e.code||'EXACT_EXPORT_FAILED');scope.exactExportCompletion=Promise.resolve({ok:false,code:e.code||'EXACT_EXPORT_FAILED'});return scope.exactExportCompletion;}
    active=job;scope.exactExportPhase=null;scope.safeApply(function(){scope.exactExportBusy=true;scope.$broadcast('$$rebind::overlaysBurp');});
-   scope.exactExportCompletion=new Promise(function(resolve){root.setTimeout(resolve,0);}).then(function(){current();client=new Client({onPhase:function(phase){scope.exactExportPhase=phase;}});return client.realize(job.authority,exportMatrix(job.pose.matrix));}).then(function(r){
-    result=r;current();var writing=performance.now(),content=serialize(r,kind),writerMs=performance.now()-writing;current();var blobStart=performance.now(),blob=new root.Blob([content],{type:'text/plain'}),name=scope.modelerSettings.projectName||root.translations[root.currentLanguage].file_name;current();root.saveAs(blob,name+'.'+kind);
+   scope.exactExportCompletion=new Promise(function(resolve){root.setTimeout(resolve,0);}).then(function(){current();client=new Client({onPhase:function(phase){scope.exactExportPhase=phase;}});return client.realize(job.authority,exportMatrix(job.pose.matrix));}).then(async function(r){
+    result=r;current();var writing=performance.now(),content=serialize(r,kind,job.metadata);
+    if(kind==='3mf')content=await content;
+    var writerMs=performance.now()-writing;current();var blobStart=performance.now(),blob=kind==='3mf'?content:new root.Blob([content],{type:'text/plain'}),name=scope.modelerSettings.projectName||root.translations[root.currentLanguage].file_name;current();root.saveAs(blob,name+'.'+kind);
     scope.exactExportDiagnostic={format:kind,certificate:r.certificate,timings:r.timings,writerMs:writerMs,fileCreationMs:performance.now()-blobStart,totalMs:performance.now()-start,sourceBytes:job.authority.payload.length,meshBytes:r.meshBytes,fileBytes:blob.size,memoryBytes:r.memoryBytes,sourceUnchanged:A.get(o)===job.authority};return{ok:true,diagnostic:scope.exactExportDiagnostic};
    }).catch(function(e){var code=e.code||'EXACT_EXPORT_FAILED';notify(code);scope.exactExportDiagnostic={code:code,reasonCode:e.reasonCode,totalMs:performance.now()-start};return{ok:false,code:code};}).finally(function(){if(result)discard(result);if(client)client.dispose();client=null;active=null;scope.exactExportPhase=null;scope.safeApply(function(){scope.exactExportBusy=false;scope.$broadcast('$$rebind::overlaysBurp');});});
    return scope.exactExportCompletion;

@@ -113,14 +113,14 @@
 	var SESSION_USER_OPERATIONS = ["new_project", "project_load", "project_save", "import", "export", "undo", "redo", "domain_operation"];
 	var DOMAIN_KINDS = ["boolean_union", "boolean_subtract", "boolean_intersection", "isometry_create", "isometry_separate"];
 	var COUNT_RANGES = ["0", "1", "2", "3-5", "6-10", "11-50", "51+"];
-	var FORMAT_VALUES = ["spj", "stl", "obj", "png", "svg", "schematic", "unknown"];
+	var FORMAT_VALUES = ["spj", "stl", "3mf", "obj", "png", "svg", "schematic", "unknown"];
 	var RECENT_ENUMS = {
 		result: ["started", "success", "failure", "cancelled", "unknown", "ignored"],
 		operation: ["project", "scene", "object", "file", "history"],
 		sourceArea: ["startup", "headbar", "sidebar", "keyboard", "import", "export", "runtime"],
 		objectCountRange: ["0", "1-10", "11-50", "51-200", "201-1000", "1000+"],
 		sizeRange: ["0-1MB", "1-5MB", "5-20MB", "20MB+"],
-		format: ["spj", "stl", "obj", "png", "svg", "schematic", "unknown"],
+		format: ["spj", "stl", "3mf", "obj", "png", "svg", "schematic", "unknown"],
 		reasonCode: ["invalid", "read", "parse", "build", "download", "cancelled", "unknown", "invalid-selection", "precondition", "geometry", "history", "exception"],
 		operationKind: DOMAIN_KINDS,
 		inputCountRange: COUNT_RANGES,

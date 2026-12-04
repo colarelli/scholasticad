@@ -15,7 +15,7 @@
 		sourceArea: ["startup", "headbar", "sidebar", "keyboard", "import", "export", "runtime"],
 		objectCountRange: ["0", "1-10", "11-50", "51-200", "201-1000", "1000+"],
 		sizeRange: ["0-1MB", "1-5MB", "5-20MB", "20MB+"],
-		format: ["spj", "stl", "obj", "png", "svg", "schematic", "unknown"],
+		format: ["spj", "stl", "3mf", "obj", "png", "svg", "schematic", "unknown"],
 		reasonCode: ["invalid", "read", "parse", "build", "download", "cancelled", "unknown", "invalid-selection", "precondition", "geometry", "history", "exception"],
 		operationKind: DOMAIN_KINDS,
 		inputCountRange: COUNT_RANGES,

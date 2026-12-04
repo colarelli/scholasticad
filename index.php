@@ -1,4 +1,8 @@
-<?php require_once __DIR__ . '/includes/asset-version.php'; ?>
+<?php
+require_once __DIR__ . '/includes/asset-version.php';
+require_once __DIR__ . '/includes/export-3mf-beta.php';
+$export3mfEnabled = scholasticad_export_3mf_beta_enabled();
+?>
 <?php
 function scholasticad_locale_registry() {
 	$path = __DIR__ . '/js/i18n/locales/registry.json';
@@ -277,6 +281,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php script_tag('js/project-journal-viewport-capture.js'); ?>
 <?php script_tag('js/project-journal-preferences.js'); ?>
 <?php script_tag('js/project-collaboration-state.js'); ?>
+<?php if ($export3mfEnabled) script_tag('js/helpers/export/ThreeMF.js'); ?>
 <?php script_tag('js/helpers/export/exact/ExactExport.js'); ?>
 <?php script_tag('js/export-core.js'); ?>
 <?php script_tag('js/diagnostic-trace-core.js'); ?>
@@ -4510,6 +4515,9 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <section class="file-other-formats" aria-labelledby="project-other-formats">
   <h5 class="file-purpose-title" id="project-other-formats">[[i18n.t('export.refine.other')]]</h5>
   <div class="file-format-list">
+<?php if ($export3mfEnabled): ?>
+    <button type="button" class="export-option file-format-row" data-format="3mf" ng-click="options.format = '3mf';ok();" ng-attr-aria-label="[[i18n.t('export.action.3mf')]]"><strong>3MF</strong><small>[[i18n.t('export.help.3mf')]]</small></button>
+<?php endif; ?>
     <button type="button" class="export-option file-format-row" data-format="obj" ng-class=":exportModalBurp:{selected: 'obj' == options.format}" ng-click="isGeometryToolAllowed(sceneObjects) && (options.format = 'obj') && ok();" ng-attr-aria-label="[[i18n.t('export.action.obj')]]"><strong>OBJ</strong><small>[[i18n.t('export.help.obj')]]</small></button>
     <button type="button" class="export-option file-format-row" data-format="png" ng-class=":exportModalBurp:{selected: 'png' == options.format}" ng-click="options.format = 'png';ok();" ng-attr-aria-label="[[i18n.t('export.action.png')]]"><strong>PNG</strong><small>[[i18n.t('export.help.png')]]</small></button>
     <button type="button" class="export-option file-format-row" data-format="schematic" ng-class=":exportModalBurp:{selected: 'schematic' == options.format}" ng-click="options.format = 'schematic';burp();" ng-attr-aria-label="[[i18n.t('export.action.schematic')]]"><strong>SCHEMATIC</strong><small>[[i18n.t('export.help.schematic')]]</small></button>
@@ -4772,7 +4780,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <section class="file-other-formats" aria-labelledby="selection-other-formats">
   <h5 class="file-purpose-title" id="selection-other-formats">[[i18n.t('export.refine.other')]]</h5>
   <div class="file-format-list">
-    <button type="button" class="export-option file-format-row" ng-repeat="id in ['obj','png','schematic']" ng-attr-data-format="[[id]]" ng-class=":exportSelectedModalBurp:{selected: id == options.format}" ng-click="selectFormat(id);" ng-attr-aria-label="[[i18n.t('export.selected.' + id)]]">
+    <button type="button" class="export-option file-format-row" ng-repeat="id in [<?php if ($export3mfEnabled) echo "'3mf',"; ?>'obj','png','schematic']" ng-attr-data-format="[[id]]" ng-class=":exportSelectedModalBurp:{selected: id == options.format}" ng-click="selectFormat(id);" ng-attr-aria-label="[[i18n.t('export.selected.' + id)]]">
       <strong>[[id.toUpperCase()]]</strong><small>[[i18n.t('export.help.' + id)]]</small>
     </button>
   </div>

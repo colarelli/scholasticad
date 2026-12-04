@@ -3412,6 +3412,7 @@ sugarcadApp.controller('isometrieController',function($scope, $rootScope,localSt
 					counter++;
 				}
 				reflectedInScene.name = reflectedName;
+				if(reflectedInScene.userData?.vectorRelief) delete reflectedInScene.userData.vectorRelief.batch;
 				
 				// Ripristina i colori originali per entrambi i solidi nella scena principale
 				// Come in allinea, ripristina il colore originale salvato
@@ -3937,6 +3938,7 @@ sugarcadApp.controller('isometrieController',function($scope, $rootScope,localSt
 
 					// Clona l'oggetto originale
 					var sceneCopy = sceneObj.clone();
+					if(sceneCopy.userData?.vectorRelief) delete sceneCopy.userData.vectorRelief.batch;
 					// Rimuovi eventuali figli dal clone
 					while(sceneCopy.children.length > 0) {
 						sceneCopy.remove(sceneCopy.children[0]);
@@ -4147,6 +4149,7 @@ sugarcadApp.controller('isometrieController',function($scope, $rootScope,localSt
 
 				// Clona l'oggetto originale
 				var sceneCopy = sceneObj.clone();
+				if(sceneCopy.userData?.vectorRelief) delete sceneCopy.userData.vectorRelief.batch;
 				// Rimuovi eventuali figli dal clone
 				while(sceneCopy.children.length > 0) {
 					sceneCopy.remove(sceneCopy.children[0]);

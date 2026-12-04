@@ -5783,6 +5783,14 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		
 		var scannedObjects = [];
 		var newObjects = [];
+		var reliefBatches = new Map();
+		function remapReliefBatch(copy){
+			var trace = copy.userData?.vectorRelief;
+			var batch = trace?.batch;
+			if(typeof batch !== "string" || !batch) return;
+			if(!reliefBatches.has(batch)) reliefBatches.set(batch, copy.uuid);
+			trace.batch = reliefBatches.get(batch);
+		}
 		
 		_.each($scope.selectedObjects,function(obj){
 			
@@ -5804,6 +5812,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				THREE.MeasurementCalibration.state(oldObject) === "unverified" ||
 				(oldObject.userData && oldObject.userData.freeMeasurementSolid))){
 				var snapshotDuplicate = oldObject.clone(false);
+				remapReliefBatch(snapshotDuplicate);
 				snapshotDuplicate.name = "";
 				snapshotDuplicate.geometry = $scope.cloneGeometry(oldObject.geometry);
 				snapshotDuplicate.material = oldObject.material.clone();
@@ -5831,6 +5840,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			var latheSource = $scope.canEditLatheSource(oldObject);
 			if(freehandSource || latheSource || $scope.matchesSplineSource(oldObject)){
 				var drawingDuplicate = oldObject.clone();
+				remapReliefBatch(drawingDuplicate);
 				drawingDuplicate.name = "";
 				if(latheSource){
 					drawingDuplicate.geometry = $scope.cloneLatheDrawingGeometry(oldObject.geometry);
@@ -5853,6 +5863,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 			//nuova mesh
 			var newObject = oldObject.clone();
+			newObject.traverse(remapReliefBatch);
 			var duplicateSources = sourceObjectsForClone(oldObject, newObject);
 			var oldObjPosition = oldObject.position.clone();
 			newObject.scale.copy(oldObject.scale.clone());

@@ -308,11 +308,27 @@
 			}
 		};
 
-		//esportazione STL (featured by Luca)
-		scope.exportSTL = function(onlySelected){
-			if(window.ScholastiCADGeometryAuthority && ScholastiCADGeometryAuthority.containsExact(onlySelected?scope.selectedObjects:scope.sceneObjects))return scope.requestExactMeshExport('stl',onlySelected);
-			if(!scope.isGeometryToolAllowed(onlySelected?scope.selectedObjects:scope.sceneObjects))return;
-			var fileName = translations[currentLanguage]["file_name"];
+		function isFabricationObject(object){
+			return scope.isDefined(object.parent) && object.parent.type !== "Mesh" && !object.hole;
+		}
+
+		// Older duplicates could share the source ID. The relief generator creates
+		// at most one part per partColor, including the base, in each batch.
+		function ambiguousReliefBatches(){
+			var members = new Map(), ambiguous = new Set();
+			scope.sceneObjects.filter(isFabricationObject).forEach(function(object){
+				var relief = object.userData?.vectorRelief;
+				if(typeof relief?.batch !== "string" || !relief.batch) return;
+				if(!members.has(relief.batch)) members.set(relief.batch, new Set());
+				var colors = members.get(relief.batch);
+				if(!Number.isInteger(relief.partColor) || colors.has(relief.partColor)) ambiguous.add(relief.batch);
+				colors.add(relief.partColor);
+			});
+			return ambiguous;
+		}
+
+		// STL and 3MF consume the same disposable legacy fabrication meshes.
+		function prepareLegacyFabrication(objects, onPreparedMesh){
 			var isRulerChamferRound = function(geometry){
 				if(!geometry || geometry.type !== "SimpleRulerGeometry"){
 					return false;
@@ -1249,36 +1265,24 @@
 				);
 			};
 
-			$(".menu-shortlinks").blur();
 			var sceneToSave = new THREE.Scene();
 			var pivot = new THREE.Group();
-
+			var sources = new WeakMap();
 			sceneToSave.add(pivot);
 
-			//se si esporto solo le emesh selezionate, altrimenti tutte
-			if(onlySelected){
-				_.each(scope.selectedObjects,function(obj){
-					if(scope.isDefined(obj.parent)){
-						if(obj.parent.type != "Mesh" && !obj.hole){
-							var objClone = obj.clone();
-							objClone.geometry = obj.geometry.clone();
-							tagPreserveThinChamferStrip(obj.geometry, objClone.geometry);
-							pivot.add(objClone);
-						}
-					}
-				});
-			}else{
-				_.each(scope.sceneObjects,function(obj){
-					if(scope.isDefined(obj.parent)){
-						if(obj.parent.type != "Mesh" && !obj.hole){
-							var objClone = obj.clone();
-							objClone.geometry = obj.geometry.clone();
-							tagPreserveThinChamferStrip(obj.geometry, objClone.geometry);
-							pivot.add(objClone);
-						}
-					}
-				});
-			}
+			_.each(objects, function(obj){
+				if(!isFabricationObject(obj)) return;
+				// Children are editing aids or stored Boolean operands.
+				var clone = new THREE.Mesh(obj.geometry.clone(), obj.material);
+				clone.position.copy(obj.position);
+				clone.quaternion.copy(obj.quaternion);
+				clone.scale.copy(obj.scale);
+				clone.matrix.copy(obj.matrix);
+				clone.matrixAutoUpdate = obj.matrixAutoUpdate;
+				tagPreserveThinChamferStrip(obj.geometry, clone.geometry);
+				sources.set(clone, obj);
+				pivot.add(clone);
+			});
 
 			//ribalto la faccenda
 			pivot.quaternion.setFromEuler(new THREE.Euler(
@@ -1290,42 +1294,48 @@
 			pivot.updateMatrix();
 			pivot.updateMatrixWorld();
 
-		for(var c = pivot.children.length - 1;c >= 0; c--){
-			var child = pivot.children[c];
-			child.applyMatrix( pivot.matrixWorld );
-			
-			child.traverse(function(ch){
-				for(var c1 = ch.children.length - 1;c1 >= 0; c1--){
-					ch.children[c1].geometry.dispose();
-					ch.children[c1].material.dispose();
-					ch.remove(ch.children[c1]);
-				}
-				});
-
-				pivot.remove(child);
-
+			for(var c = pivot.children.length - 1; c >= 0; c--){
+				var child = pivot.children[c];
+				var original = sources.get(child);
 				var rotationMatrix = new THREE.Matrix4();
 
-				//quaterna di base
-				var quaternion = new THREE.Quaternion();
+				var parentPose = null;
+				if(onPreparedMesh){
+					var chain = [], world = new THREE.Matrix4();
+					for(var parent = original.parent; parent; parent = parent.parent) chain.unshift(parent);
+					chain.forEach(function(node){
+						var local = node.matrixAutoUpdate ? new THREE.Matrix4().compose(node.position,node.quaternion,node.scale) : node.matrix;
+						world.multiply(local);
+					});
+					var determinant = world.determinant();
+					if(!world.elements.every(Number.isFinite) || !Number.isFinite(determinant) || determinant === 0){
+						throw new Error("Invalid fabrication parent transform");
+					}
+					if(!world.equals(new THREE.Matrix4())){
+						// Legacy preparation is already in STL axes. Apply the
+						// parent pose in that frame without re-triangulating.
+						parentPose = new THREE.Matrix4().copy(pivot.matrixWorld).multiply(world)
+							.multiply(new THREE.Matrix4().getInverse(pivot.matrixWorld));
+					}
+				}
+				if(onPreparedMesh && !original.matrixAutoUpdate){
+					rotationMatrix.copy(pivot.matrixWorld).multiply(original.matrix);
+					child.position.setFromMatrixPosition(rotationMatrix);
+					rotationMatrix.setPosition(new THREE.Vector3());
+				}else{
+					child.applyMatrix(pivot.matrixWorld);
+					rotationMatrix.compose(new THREE.Vector3(), new THREE.Quaternion().setFromEuler(child.rotation), child.scale);
+				}
+				if(onPreparedMesh && (!rotationMatrix.elements.every(Number.isFinite) || !rotationMatrix.determinant())){
+					throw new Error("Invalid fabrication transform");
+				}
 
-				//traslazione di base
-				var translation = new THREE.Vector3(0,0,0);
-
-				//setto la scala a seconda della scala della mesh
-				var scale = child.scale.clone();
-
-				//setto la quaterna a seconda della rotazione della mesh
-				quaternion.setFromEuler(child.rotation.clone());
-				//compongo la matrice ed aggiornaro la mesh
-				rotationMatrix.compose(translation,quaternion,scale);
-				child.updateMatrix();
-				child.geometry.applyMatrix( rotationMatrix );
+				pivot.remove(child);
+				child.geometry.applyMatrix(rotationMatrix);
 				child.geometry.computeBoundingBox();
-
-				//resetto rotazione e scala ai valori di default
-				child.rotation.set( 0, 0, 0 );
-				child.scale.set( 1, 1, 1 );
+				child.rotation.set(0,0,0);
+				child.scale.set(1,1,1);
+				child.matrixAutoUpdate = true;
 				child.updateMatrix();
 				child.updateMatrixWorld();
 				var coordMicroWeld = tryCoordinateMicroWeld(child.geometry, 1e-7);
@@ -1464,18 +1474,70 @@
 				}
 
 				sceneToSave.add(child);
+				if(onPreparedMesh) onPreparedMesh(child, sources.get(child), rotationMatrix.determinant() < 0, shouldPreserveThinChamferStrip(child.geometry), parentPose);
 			}
 
 			sceneToSave.remove(pivot);
 
-			var exporter = new THREE.STLExporter();
-			var stlString = exporter.parse( sceneToSave );
-			if(scope.modelerSettings.projectName.length > 0){
-				fileName = scope.modelerSettings.projectName;
-			}
-			var blob = new Blob([stlString], {type: 'text/plain'});
-			saveAs(blob, fileName+".stl");
+			return sceneToSave;
+		}
+
+		scope.exportSTL = function(onlySelected){
+			var objects = onlySelected ? scope.selectedObjects : scope.sceneObjects;
+			if(window.ScholastiCADGeometryAuthority && ScholastiCADGeometryAuthority.containsExact(objects))return scope.requestExactMeshExport('stl',onlySelected);
+			if(!scope.isGeometryToolAllowed(objects))return;
+			$(".menu-shortlinks").blur();
+			var sceneToSave = prepareLegacyFabrication(objects);
+			var fileName = scope.modelerSettings.projectName || translations[currentLanguage]["file_name"];
+			var stlString = new THREE.STLExporter().parse(sceneToSave);
+			saveAs(new Blob([stlString], {type:'text/plain'}), fileName+".stl");
 		};
+
+		if(window.ScholastiCADThreeMF){
+			scope.export3MF = async function(onlySelected){
+				var objects = onlySelected ? scope.selectedObjects : scope.sceneObjects;
+				var operation = onlySelected ? "object" : "project";
+				recordDiagnostic("export", {result:"started", operation, sourceArea:"export", format:"3mf"});
+				var finish = function(result, key){
+					if(key){
+						var message = ScholastiCADI18n.t(key);
+						if(window.toastr) window.toastr.warning(message);
+						else window.alert(message);
+					}
+					recordDiagnostic("export", {result, operation, sourceArea:"export", format:"3mf"});
+					return {ok:result === "success", code:key};
+				};
+				try {
+					if(window.ScholastiCADGeometryAuthority && ScholastiCADGeometryAuthority.containsExact(objects)){
+						var exact = await scope.requestExactMeshExport('3mf', onlySelected);
+						recordDiagnostic("export", {result:exact.ok ? "success" : "failure", operation, sourceArea:"export", format:"3mf"});
+						return exact;
+					}
+					if(!scope.isGeometryToolAllowed(objects)) return finish("failure");
+					$(".menu-shortlinks").blur();
+					var fileName = scope.modelerSettings.projectName || translations[currentLanguage]["file_name"];
+					var writer = window.ScholastiCADThreeMF;
+					var parts = [];
+					var ambiguous = ambiguousReliefBatches();
+					prepareLegacyFabrication(objects, function(mesh, original, mirrored, keepThinFaces, parentPose){
+						var batch = original.userData?.vectorRelief?.batch;
+						var part = writer.legacyPart(mesh, {
+							name:original.name,
+							color:writer.colorOf(original),
+							batch:ambiguous.has(batch) ? null : batch
+						}, mirrored, keepThinFaces, parentPose);
+						if(part.indices.length) parts.push(part);
+						else throw new Error("Empty fabrication mesh");
+					});
+					if(!parts.length) return finish("failure", "export.3mf.empty");
+					saveAs(await writer.create(parts, fileName), fileName+".3mf");
+					return finish("success");
+				} catch(error){
+					console.warn("[3MF export]", error);
+					return finish("failure", "export.3mf.failed");
+				}
+			};
+		}
 
 		//apre la modale per esportare un progetto
 		scope.exportProject = function(){
@@ -1507,11 +1569,14 @@
 			modalInstance.result.then(
 				function (resp) {
 					var options = resp.options;
-					recordDiagnostic("export", { result: "started", operation: "project", sourceArea: "export", format: options.format || "unknown" });
+					if(options.format !== "3mf") recordDiagnostic("export", { result: "started", operation: "project", sourceArea: "export", format: options.format || "unknown" });
 
 					switch(options.format){
 						case "stl":
 							scope.exportSTL(false);
+							break;
+						case "3mf":
+							if(scope.export3MF) scope.export3MF(false);
 							break;
 						case "obj":
 							scope.exportOBJ(false);
@@ -1523,7 +1588,7 @@
 							scope.exportPNG(false);
 							break;
 					}
-					recordDiagnostic("export", { result: "success", operation: "project", sourceArea: "export", format: options.format || "unknown" });
+					if(options.format !== "3mf") recordDiagnostic("export", { result: "success", operation: "project", sourceArea: "export", format: options.format || "unknown" });
 
 					if(isTouchFlag){
 						window.addEventListener( 'touchstart', scope.onWindowMouseDown, false );
@@ -1590,6 +1655,9 @@
 					switch(options.format){
 						case "stl":
 							scope.exportSTL(true);
+							break;
+						case "3mf":
+							if(scope.export3MF) scope.export3MF(true);
 							break;
 						case "obj":
 							scope.exportOBJ(true);
