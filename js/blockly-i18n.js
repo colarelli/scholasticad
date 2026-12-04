@@ -27,6 +27,21 @@
         return isCompleteVendorMap(vendorMessages.en) ? "en" : null;
     }
 
+    var nativeReloads = 0;
+    var restoreExtensionRegistration;
+    function protectExtensionRegistration() {
+        var extensions = window.Blockly.Extensions;
+        var originalRegister = extensions.register;
+        extensions.register = function (name, extension) {
+            try {
+                return originalRegister.call(extensions, name, extension);
+            } catch (error) {
+                if (!error || !/already registered/.test(error.message)) { throw error; }
+            }
+        };
+        return function () { extensions.register = originalRegister; };
+    }
+
     window.ScholastiCADBlocklyI18n = {
         captureVendor: function (locale) {
             vendorMessages[locale] = Object.assign({}, window.Blockly.Msg);
@@ -46,27 +61,19 @@
         },
         resolveVendorLocale: resolveVendorLocale,
         reloadNativeBlocks: function (locale, callback) {
-            var originalRegister = window.Blockly.Extensions.register;
-            window.Blockly.Extensions.register = function (name, extension) {
-                try {
-                    return originalRegister.call(window.Blockly.Extensions, name, extension);
-                } catch (error) {
-                    if (error && /already registered/.test(error.message)) {
-                        return;
-                    }
-                    throw error;
+            // Locale changes can start several script loads before the first completes.
+            if (nativeReloads++ === 0) { restoreExtensionRegistration = protectExtensionRegistration(); }
+            function finish(error) {
+                if (--nativeReloads === 0) {
+                    restoreExtensionRegistration();
+                    restoreExtensionRegistration = null;
                 }
-            };
+                callback(error);
+            }
             var script = document.createElement("script");
             script.src = "lib/blockly/lib/blockly/blocks_compressed.js?locale=" + encodeURIComponent(locale);
-            script.onload = function () {
-                window.Blockly.Extensions.register = originalRegister;
-                callback();
-            };
-            script.onerror = function () {
-                window.Blockly.Extensions.register = originalRegister;
-                callback(new Error("Unable to reload Blockly native blocks"));
-            };
+            script.onload = function () { finish(); };
+            script.onerror = function () { finish(new Error("Unable to reload Blockly native blocks")); };
             document.head.appendChild(script);
         },
         t: translate,
