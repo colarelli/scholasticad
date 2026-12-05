@@ -17651,11 +17651,26 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			$scope.$broadcast("$$rebind::insertBurp");
 			$scope.selectedObjects = [];
 			$scope.selectionGroup.flush();
-			$scope.clearInsertPreview($scope.newMesh);
-			if($scope.outlines[$scope.newMesh.name]){
-				$scope.outlines[$scope.newMesh.name].visible = true;
+			var placedMesh = $scope.newMesh;
+			$scope.clearInsertPreview(placedMesh);
+			var outline = $scope.outlines[placedMesh.name];
+			if(outline){
+				if(typeof ScholastiCADGeometryAuthority !== 'undefined' && ScholastiCADGeometryAuthority.isActive(placedMesh)){
+					outline.update();
+				}else{
+					// Legacy helpers expect placement rotation in the vertices, as
+					// after a selection flush. Publish that geometry before rendering.
+					if(!placedMesh.quaternion.equals(new THREE.Quaternion()) ||
+						!placedMesh.scale.equals(new THREE.Vector3(1,1,1))){
+						$scope.selectionGroup.applyTransformation(placedMesh);
+						outline.rebuildGeometry();
+					}else{
+						outline.position.copy(placedMesh.position);
+					}
+				}
+				outline.visible = true;
 			}
-			$scope.selectedObjects.push($scope.newMesh);
+			$scope.selectedObjects.push(placedMesh);
 			
 			// Insertion already records its movement; the next click starts a new gesture.
 			$scope.translationOffset.set(0,0,0);
