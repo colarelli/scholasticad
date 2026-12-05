@@ -787,9 +787,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		$scope.wireframes[mesh.name].invalidateGeometry(mesh);
 		$scope.wireframes[mesh.name].position.copy(mesh.position.clone());
 
-		try{
-			$scope.outlines[mesh.name].rebuildGeometry();
-		}catch(err){}
+		$scope.$parent.syncObjectOutline(mesh)?.rebuildGeometry();
 		
 		if(mesh.replicaMaster){
 			var master = $scope.$parent.cloneMesh(mesh);

@@ -1434,13 +1434,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				$scope.scene.add($scope.wireframes[object.name]);	
 			}
 
-			//aggiungo l'outline alla scena
-			//se c'è già un outline con quel nome ignoralo
-			if(!$scope.outlines.hasOwnProperty(object.name)){
-				var edgesWireframe = new THREE.EdgesWireframe(object);
-				$scope.outlines[object.name] = edgesWireframe;
-				$scope.scene.add($scope.outlines[object.name]);	
-			}
+			$scope.syncObjectOutline(object);
 
 			// In insertMode non mostrare bordo/preview al centro scena: sarà visibile solo dopo il rilascio.
 			if($scope.insertMode){
@@ -1489,7 +1483,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			object.geometry.booled = false;
 		}
 		
-		if(object.hole){
+		if(object.hole && $scope.outlines[object.name]){
 			$scope.outlines[object.name].visible = true;
 			var targetPos = new THREE.Vector3();
 			object.getWorldPosition(targetPos);
@@ -1503,7 +1497,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		if(typeof ScholastiCADGeometryAuthority !== 'undefined' && ScholastiCADGeometryAuthority.isActive(object)){
 			$scope.projections[object.name].update();
 			$scope.wireframes[object.name].update();
-			$scope.outlines[object.name].update();
+			$scope.outlines[object.name]?.update();
 		}
 
 		return object;
@@ -5576,6 +5570,21 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		outline.dispose();
 	}
 
+	$scope.syncObjectOutline = function(object){
+		if($scope.isModifier(object)) return;
+		if(object.geometry.roundSize > 0){
+			removeObjectOutline(object.name, object);
+			return;
+		}
+		var outline = $scope.outlines[object.name];
+		if(!outline){
+			outline = new THREE.EdgesWireframe(object);
+			$scope.outlines[object.name] = outline;
+			$scope.scene.add(outline);
+		}
+		return outline;
+	};
+
 	//rimuovi un oggetto dalla scena
 	$scope.deleteObject = function(obj){
 
@@ -7923,13 +7932,12 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			obj.material.transparent = true;
 			obj.material.opacity = 0.4;
 			obj.material.color.setHex(0xcccccc);
-			$scope.outlines[obj.name].visible = true;
 		}else{
 			obj.material.transparent = false;
 			obj.material.opacity = 1;
 			obj.material.color.set(obj.originalHex.clone());
-			$scope.outlines[obj.name].visible = true;
 		}
+		if($scope.outlines[obj.name]) $scope.outlines[obj.name].visible = true;
 
 		if(obj.replicaMaster){
 			_.each($scope.replicas[obj.name].replicas,function(replica){
@@ -13304,6 +13312,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 			mesh.geometry.roundSize = size;
 			mesh.geometry.roundPrecision = precision;
+			$scope.syncObjectOutline(mesh);
 
 			//aggiorno la mappatura UV
 			mesh.geometry.faceVertexUvs[0] = [];
@@ -15753,28 +15762,28 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	
 	//aggiorna i wireframes delle mesh
 	$scope.updateWireframes = function(object){
-		if($scope.isDefined(object) && object.name && $scope.wireframes[object.name] && $scope.outlines[object.name]){
+		if($scope.isDefined(object) && object.name && $scope.wireframes[object.name]){
 			$scope.wireframes[object.name].update("scale");
-			$scope.outlines[object.name].update("scale");
+			$scope.outlines[object.name]?.update("scale");
 		}else{
 			_.each($scope.selectedObjects,function(object){
-				if(!object || !object.name || !$scope.wireframes[object.name] || !$scope.outlines[object.name]){
+				if(!object || !object.name || !$scope.wireframes[object.name]){
 					return;
 				}
 				if(!$scope.isModifier(object)){
 					$scope.wireframes[object.name].update($scope.transformer.getMode());
-					$scope.outlines[object.name].update($scope.transformer.getMode());
+					$scope.outlines[object.name]?.update($scope.transformer.getMode());
 				}else{
 					var hammeredMesh = $scope.getMeshFromModifier(object);
-					if(hammeredMesh && hammeredMesh.name && $scope.wireframes[hammeredMesh.name] && $scope.outlines[hammeredMesh.name]){
+					if(hammeredMesh && hammeredMesh.name && $scope.wireframes[hammeredMesh.name]){
 						$scope.wireframes[hammeredMesh.name].update();
-						$scope.outlines[hammeredMesh.name].update();
+						$scope.outlines[hammeredMesh.name]?.update();
 					}
 				}
 				
-				if($scope.isChildOfBooled(object) && $scope.wireframes[object.name] && $scope.outlines[object.name]){
+				if($scope.isChildOfBooled(object)){
 					$scope.wireframes[object.name].visible = false;
-					$scope.outlines[object.name].visible = false;
+					if($scope.outlines[object.name]) $scope.outlines[object.name].visible = false;
 				}
 				
 			});
