@@ -53,9 +53,22 @@
         const L=base.P*h;
         return {...base,state:'regular',h,L,S:2*base.B+L,V:base.B*h,d:Math.hypot(base.l,h)};
     }
-    function radius(sides,mode,value){
+    function polygonDimension(sides,mode,value){
         const k=Math.PI/sides;
-        return mode==='l'&&sides!==6?value/(2*Math.sin(k)):mode==='r'?value/Math.cos(k):value;
+        const unit=polygon(sides,1);
+        if(mode==='P'||mode==='l'){
+            const side=mode==='P'?value/sides:value;
+            return {R:side/unit.l,side};
+        }
+        if(mode==='B'){
+            // Invert the area of the same regular polygon used by the lesson.
+            const R=Math.sqrt(value)/Math.sqrt(unit.B);
+            return {R,side:R*unit.l};
+        }
+        return {R:mode==='r'?value/Math.cos(k):value};
+    }
+    function radius(sides,mode,value){
+        return polygonDimension(sides,mode,value).R;
     }
     function dimensions(profile,mode,value){
         return baseDimensions(profile,radius(profile.baseSides,mode,value));
@@ -69,7 +82,10 @@
             return {state:'below',result:R,limit:Math.max(0.1/profile.rawWidth,0.1/profile.rawDepth)};
         }
         if(sizes.width>grid.w||sizes.depth>grid.h){
-            return {state:'above',result:Number.isFinite(R)?R:undefined,limit:Math.min(grid.w/profile.rawWidth,grid.h/profile.rawDepth)};
+            const widthLimited=grid.w/profile.rawWidth<=grid.h/profile.rawDepth;
+            const axis=widthLimited?'width':'depth';
+            return {state:'above',result:Number.isFinite(R)?R:undefined,limit:Math.min(grid.w/profile.rawWidth,grid.h/profile.rawDepth),
+                footprintLimit:{axis,max:widthLimited?grid.w:grid.h}};
         }
         return {state:'ready',result:R,parameters:{...sizes,regularBase:true}};
     }
@@ -196,7 +212,7 @@
         return {r,g,sector,baseY:top+h*scale+gap+r,angleDegrees:angle*180/Math.PI,
             thin:Math.min(w*scale,2*r)<1};
     }
-    const api={measure,dimensions,pyramidBaseDraft,diagrams,measurePrism,prismProfile,prismDiagrams,radius,measureCircular,circularRadius,circularDiagram,circularNet,rightScale};
+    const api={measure,dimensions,pyramidBaseDraft,diagrams,measurePrism,prismProfile,prismDiagrams,radius,polygonDimension,measureCircular,circularRadius,circularDiagram,circularNet,rightScale};
     if(typeof module==='object'&&module.exports)module.exports=api;
     else root.ScholastiCADPyramidLesson=api;
 })(typeof globalThis==='undefined'?globalThis:this);

@@ -61,10 +61,10 @@ sugarcadApp.directive('pyramidLesson', function(){
             if(!m?.canBuild)return;
             edit.draft=drafts.evaluate(edit.text,edit.initial,scope.parseLessonNumber,value=>{
                 if(m.circular)return drafts.length(api.circularRadius(edit.mode,value),0.1,scope.getMaxRadiusLimit());
-                const R=api.radius(m.sides,edit.mode,value);
-                if(m.prism)return drafts.length(R,0.1,scope.getMaxRadiusLimit());
-                const profile=THREE.PyramidGeometry.getRegularBaseProfile(m.sides);
-                return api.pyramidBaseDraft(profile,R,scope.modelerSettings.gridSize);
+                const {R,side}=api.polygonDimension(m.sides,edit.mode,value);
+                const sized=m.prism ? drafts.length(R,0.1,scope.getMaxRadiusLimit()) :
+                    api.pyramidBaseDraft(THREE.PyramidGeometry.getRegularBaseProfile(m.sides),R,scope.modelerSettings.gridSize);
+                return {...sized,side:Number.isFinite(side)?side:undefined};
             });
         };
         function sync(){
@@ -76,7 +76,7 @@ sugarcadApp.directive('pyramidLesson', function(){
         scope.$watchGroup(['getPyramidLesson()[0]',locale],sync);
         scope.$watchGroup([scope.getMaxRadiusLimit,'modelerSettings.gridSize.w','modelerSettings.gridSize.h'],scope.updatePyramidDraft);
         scope.selectPyramidLessonMode=function(){
-            edit.highlight=edit.mode==='B'?null:edit.mode;
+            edit.highlight=edit.mode==='B'||edit.mode==='P'?null:edit.mode;
             sync();
         };
         scope.highlightPyramidMeasure=function(symbol){

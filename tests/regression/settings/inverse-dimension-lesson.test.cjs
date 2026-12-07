@@ -48,7 +48,10 @@ test('sphere and circular base drafts return the same radius used by the geometr
 for(let sides=3;sides<=12;sides++){
     test('polygon draft and base limits for '+sides+' sides',()=>{
         const profile=THREE.PyramidGeometry.getRegularBaseProfile(sides);
-        const fromRadius=R=>({R,l:sides===6?R:2*R*Math.sin(Math.PI/sides),r:R*Math.cos(Math.PI/sides)});
+        const fromRadius=R=>{
+            const l=sides===6?R:2*R*Math.sin(Math.PI/sides);
+            return {R,l,r:R*Math.cos(Math.PI/sides),P:sides*l,B:sides*R*R*Math.sin(2*Math.PI/sides)/2};
+        };
         const min=Math.max(0.1/profile.rawWidth,0.1/profile.rawDepth);
         const max=Math.min(grid.w/profile.rawWidth,grid.h/profile.rawDepth);
         const prism=(mode,value)=>drafts.length(bases.radius(sides,mode,value),...range);
@@ -59,5 +62,30 @@ for(let sides=3;sides<=12;sides++){
         const {width,depth}=bases.dimensions(profile,'l',30);
         assert.deepEqual(result.parameters,{width,depth,regularBase:true});
         if(sides===6)assert.equal(result.result,30);
+        const side=sides===3?20:30, R=bases.radius(sides,'l',side);
+        const area=({3:side**2*Math.sqrt(3)/4,4:side**2,6:3*Math.sqrt(3)*side**2/2})[sides]??fromRadius(R).B;
+        const fromArea=bases.polygonDimension(sides,'B',area);
+        const fromPerimeter=bases.polygonDimension(sides,'P',sides*side);
+        for(const candidate of [fromArea,fromPerimeter]){
+            close(candidate.side,side);
+            close(candidate.R,R);
+        }
+        close(bases.polygonDimension(sides,'r',sides===3?10:fromRadius(R).r).R,sides===3?20:R);
+        const published=lessonMeasures(profile,pyramid('B',area),sides,area);
+        close(published.l,side);
+        close(published.P,sides*side);
     });
+}
+
+function lessonMeasures(profile,candidate,sides,area){
+    const axes=[[1,0,0],[0,1,0],[0,0,1]];
+    const pyramid=bases.measure({...candidate.parameters,height:68},profile,axes);
+    const prism=bases.measurePrism({radiusTop:candidate.result,radiusBottom:candidate.result,radialSegments:sides,height:60},axes);
+    for(const [lesson,height] of [[pyramid,68],[prism,60]]){
+        assert.equal(lesson.state,'regular');
+        assert.equal(lesson.sides,sides);
+        assert.equal(lesson.h,height);
+        close(lesson.B,area);
+    }
+    return pyramid;
 }

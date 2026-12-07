@@ -52,6 +52,13 @@ $dimensionModes = [
     ]],
     'R'=>['polygonLesson.radius','mm'],
     'r'=>['polygonLesson.baseApothem','mm',[['r = R cos(180° / n)','R = r / cos(180° / n)',"%s / cos(180° / $sides)",null]]],
+    'P'=>['polygonLesson.perimeter','mm',[
+        ['P = n × l','l = P / n',"%s / $sides",null,['l','side','value']],
+        ['R = l',null,null,'lesson.sides === 6',['R','result','side']],
+        ['l = 2R sin(180° / n)','R = l / (2 sin(180° / n))',"%s / (2 sin(180° / $sides))",'lesson.sides !== 6',['R','result','side']],
+    ]],
+    'B'=>['polygonLesson.baseArea','mm²',[['B = nR² sin(360° / n) / 2','R = √(2B / (n sin(360° / n)))',
+        "√(2 × %s / ($sides sin(360° / $sides)))",null]]],
 ];
 require __DIR__ . '/geometry-lesson-dimension.php';
 ?>
