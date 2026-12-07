@@ -2948,17 +2948,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 </div>
 <?php $referenceEdit = 'squareSceneEdit'; require __DIR__ . '/includes/geometry-lesson-reference-note.php'; ?>
 <p class="ss-reference-history" ng-if="!triangle.outerContract">[[i18n.t('meshProperties.setSquare.referenceHistorical')]]</p>
-<details ng-if="setSquareCanUseHypotenuse()" class="pyramid-inspector-v1-advanced ss-reference-disclosure py-build">
-<summary>[[i18n.t('meshProperties.setSquare.defineHypotenuse')]]</summary>
-<label for="ss-hypotenuse-v2">[[i18n.t('meshProperties.setSquare.hypotenuse')]] (mm)</label>
-<form class="py-apply" ng-submit="applySetSquareHypotenuse()">
-<input id="ss-hypotenuse-v2" class="cad-field" type="text" inputmode="decimal"
-    ng-model="squareHypotenuseEdit.text" ng-keydown="submitLessonOnEnter($event, applySetSquareHypotenuse)"
-    ng-attr-aria-invalid="[[squareHypotenuseEdit.error]]" aria-describedby="ss-hypotenuse-error"/>
-<button type="submit" class="lesson-action" ng-disabled="squareHypotenuseEdit.text === squareHypotenuseEdit.initial">[[i18n.t('meshProperties.polygonLesson.apply')]]</button>
-</form>
-<p id="ss-hypotenuse-error" role="status"><span ng-if="squareHypotenuseEdit.error">[[i18n.t('meshProperties.setSquare.invalidHypotenuse')]]</span></p>
-</details>
+<?php require __DIR__ . '/includes/setsquare-geometry-dimension.php'; ?>
 <details class="pyramid-inspector-v1-advanced ss-reference-disclosure ss-reference-formulas">
 <summary>[[i18n.t('meshProperties.setSquare.formulas')]]</summary>
 <?php require __DIR__ . '/includes/geometry-lesson-rounding.php'; ?>
