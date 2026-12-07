@@ -34,9 +34,10 @@ sugarcadApp.directive('pyramidLesson', function(){
                 m.diagram=circular?api.circularDiagram(m):prism?api.prismDiagrams(m,api.prismProfile(p)):
                     api.diagrams(m,THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides));
                 m.canBuild=!baked.length && [0,4,8].every(i=>Math.abs(Math.hypot(...world.elements.slice(i,i+3))-1)<1e-8);
-                if(m.state==='regular'&&!prism&&!circular){
-                    const profile=THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides);
-                    m.reference=symbol=>references.pyramid(p,profile,symbol);
+                if(m.state==='regular'){
+                    const profile=circular?null:prism?api.prismProfile(p):THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides);
+                    m.reference=symbol=>circular?references.circular(p,m,symbol):
+                        prism?references.prism(p,profile,symbol):references.pyramid(p,profile,symbol);
                     m.referenceFrame=frame;
                 }
             }
@@ -54,7 +55,7 @@ sugarcadApp.directive('pyramidLesson', function(){
         }
         scope.$watchGroup(['getPyramidLesson()[0]',locale],sync);
         scope.selectPyramidLessonMode=function(){
-            edit.highlight=edit.mode;
+            edit.highlight=edit.mode==='B'?null:edit.mode;
             sync();
         };
         scope.highlightPyramidMeasure=function(symbol){

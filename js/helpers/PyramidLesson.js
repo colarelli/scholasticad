@@ -183,7 +183,7 @@
         return {r,g,sector,baseY:top+h*scale+gap+r,angleDegrees:angle*180/Math.PI,
             thin:Math.min(w*scale,2*r)<1};
     }
-    const api={measure,dimensions,diagrams,measurePrism,prismProfile,prismDiagrams,radius,measureCircular,circularRadius,circularDiagram,circularNet};
+    const api={measure,dimensions,diagrams,measurePrism,prismProfile,prismDiagrams,radius,measureCircular,circularRadius,circularDiagram,circularNet,rightScale};
     if(typeof module==='object'&&module.exports)module.exports=api;
     else root.ScholastiCADPyramidLesson=api;
 })(typeof globalThis==='undefined'?globalThis:this);

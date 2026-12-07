@@ -8847,8 +8847,11 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
 .py-diagram .py-label.py-h { fill: #92506a; stroke: none; }
 .py-diagram .py-label.py-r, .py-diagram .py-label.py-a { fill: #246c57; stroke: none; }
 .py-diagram .py-active { stroke: #a04712; stroke-width: 3.5; }
+.py-diagram .lesson-reference-dashed { stroke-dasharray: 4 3; }
 .py-measure-select {
-    padding: 0;
+    min-width: 24px;
+    min-height: 24px;
+    padding: 1px 2px;
     border: 0;
     background: transparent;
     font: inherit;
@@ -8856,7 +8859,9 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
     text-decoration: underline dotted;
     text-underline-offset: 2px;
 }
-.py-measure-select[aria-pressed="true"] { color: #a04712; }
+.py-measure-select[aria-pressed="true"] { color: #a04712; background: #fff3e7; text-decoration-style: solid; }
+.py-diagram line.py-R.py-active { stroke-dasharray: 4 3; }
+.py-diagram line.py-a.py-active { stroke-dasharray: none; }
 .py-measure-select:focus-visible { outline: 2px solid #245485; outline-offset: 2px; }
 .py-sections, .py-apply { display: flex; gap: 8px; }
 .py-sections > svg, .py-apply > input { min-width: 0; }

@@ -12,16 +12,17 @@
 <p class="round-ideal-label">[[i18n.t('meshProperties.circularLesson.idealLabel')]]</p>
 <h5 class="py-heading">[[i18n.t('meshProperties.polygonLesson.base')]]</h5>
 <div class="ss-reference-overview"><svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" role="img" aria-label="[[i18n.t('meshProperties.circularLesson.baseDiagram')]]">
-<circle class="ss-diagram-outline" cx="78" cy="57" r="39"/>
+<circle class="ss-diagram-outline lesson-reference-dashed" ng-class="{'py-active':pyramidLessonEdit.highlight === 'C'}" cx="78" cy="57" r="39"/>
 <line class="py-measure py-D" ng-class="{'py-active':pyramidLessonEdit.highlight === 'D'}" x1="39" y1="57" x2="117" y2="57"/>
 <line class="py-measure py-R" ng-class="{'py-active':pyramidLessonEdit.highlight === 'R'}" x1="78" y1="57" x2="117" y2="57"/>
 <circle cx="78" cy="57" r="2.5" fill="#315e8a"/>
 <text class="py-label" x="97" y="50">r</text><text class="py-label" x="57" y="75">d</text>
+<text ng-if="pyramidLessonEdit.highlight === 'C'" class="py-label" x="112" y="26">C</text>
 </svg>
 <dl class="ss-reference-values">
 <dt><button type="button" class="py-measure-select" aria-describedby="round-measure-hint" ng-click="highlightPyramidMeasure('R')" ng-keydown="pyramidLessonKey($event,'R')" ng-attr-aria-pressed="[[pyramidLessonEdit.highlight === 'R']]">[[i18n.t('meshProperties.circularLesson.radius')]]&nbsp;<var>r</var></button></dt><dd>[[formatLessonResult(lesson.R)]] <span>mm</span></dd>
 <dt><button type="button" class="py-measure-select" aria-describedby="round-measure-hint" ng-click="highlightPyramidMeasure('D')" ng-keydown="pyramidLessonKey($event,'D')" ng-attr-aria-pressed="[[pyramidLessonEdit.highlight === 'D']]">[[i18n.t('meshProperties.circularLesson.diameter')]]&nbsp;<var>d</var></button></dt><dd>[[formatLessonResult(lesson.D)]] <span>mm</span></dd>
-<dt>[[i18n.t('meshProperties.circularLesson.circumference')]]&nbsp;<var>C</var></dt><dd>[[formatLessonResult(lesson.C)]] <span>mm</span></dd>
+<dt><button type="button" class="py-measure-select" aria-describedby="round-measure-hint" ng-click="highlightPyramidMeasure('C')" ng-attr-aria-pressed="[[pyramidLessonEdit.highlight === 'C']]">[[i18n.t('meshProperties.circularLesson.circumference')]]&nbsp;<var>C</var></button></dt><dd>[[formatLessonResult(lesson.C)]] <span>mm</span></dd>
 <dt>[[i18n.t('meshProperties.polygonLesson.baseArea')]]&nbsp;<var>B</var></dt><dd>[[formatLessonResult(lesson.B)]] <span>mm²</span></dd>
 </dl>
 </div>

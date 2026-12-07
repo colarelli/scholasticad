@@ -11,14 +11,18 @@
 <svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" role="img" ng-attr-aria-label="[[i18n.t(lesson.cube ? 'meshProperties.boxLesson.cubeDiagram' : 'meshProperties.boxLesson.boxDiagram')]]">
 <path class="ss-diagram-outline" ng-attr-d="[[lesson.diagram.outline]]"/>
 <path class="box-hidden" ng-attr-d="[[lesson.diagram.hidden]]"/>
+<path ng-if="boxEdit.highlight" class="py-measure py-active" ng-class="{'lesson-reference-dashed':lesson.state === 'ideal' || boxEdit.highlight === 'D'}" ng-attr-d="[[lesson.diagram.references[boxEdit.highlight] ]]"/>
+<text ng-if="boxEdit.highlight" class="py-label" x="14" y="20">[[boxEdit.highlight]]</text>
 <g ng-if="!lesson.cube"><text class="py-label" ng-repeat="label in lesson.diagram.labels" ng-attr-x="[[label.x]]" ng-attr-y="[[label.y]]">[[label.symbol]]</text></g>
 <text ng-if="lesson.cube" class="py-label" x="67" y="111">l</text>
 </svg>
 <dl class="ss-reference-values">
-<dt ng-if="lesson.cube">[[i18n.t('meshProperties.boxLesson.edge')]]&nbsp;<var>l</var></dt><dd ng-if="lesson.cube">[[formatLessonResult(lesson.l)]] <span>mm</span></dd>
-<dt ng-if="!lesson.cube">[[i18n.t('meshProperties.parameter.width')]]&nbsp;<var>a</var></dt><dd ng-if="!lesson.cube">[[formatLessonResult(lesson.a)]] <span>mm</span></dd>
-<dt ng-if="!lesson.cube">[[i18n.t('meshProperties.parameter.depth')]]&nbsp;<var>b</var></dt><dd ng-if="!lesson.cube">[[formatLessonResult(lesson.b)]] <span>mm</span></dd>
-<dt ng-if="!lesson.cube">[[i18n.t('meshProperties.polygonLesson.height')]]&nbsp;<var>h</var></dt><dd ng-if="!lesson.cube">[[formatLessonResult(lesson.h)]] <span>mm</span></dd>
+<?php foreach (['l'=>'boxLesson.edge','a'=>'parameter.width','b'=>'parameter.depth','h'=>'polygonLesson.height',
+    'd'=>'boxLesson.baseDiagonal','D'=>'boxLesson.solidDiagonal','dh'=>'boxLesson.faceDiagonal','bh'=>'boxLesson.faceDiagonal'] as $symbol=>$key):
+    $condition = ['l'=>'lesson.cube', 'd'=>'lesson.diagram', 'D'=>'lesson.diagram'][$symbol] ?? '!lesson.cube';
+?>
+<dt ng-if="<?= $condition ?>"><button type="button" class="py-measure-select" ng-click="highlightBoxMeasure('<?= $symbol ?>')" ng-attr-aria-pressed="[[boxEdit.highlight === '<?= $symbol ?>']]">[[i18n.t('meshProperties.<?= $key ?>')]]&nbsp;<var><?= $symbol ?></var></button></dt><dd ng-if="<?= $condition ?>">[[formatLessonResult(lesson.<?= $symbol ?>)]] <span>mm</span></dd>
+<?php endforeach; ?>
 <dt>[[i18n.t(lesson.cube ? 'meshProperties.boxLesson.faceArea' : 'meshProperties.polygonLesson.baseArea')]]</dt><dd>[[formatLessonResult(lesson.B)]] <span>mm²</span></dd>
 <dt>[[i18n.t('meshProperties.polygonLesson.totalArea')]]</dt><dd>[[formatLessonResult(lesson.S)]] <span>mm²</span></dd>
 <dt>[[i18n.t('meshProperties.polygonLesson.volume')]]</dt><dd>[[formatLessonResult(lesson.V)]] <span>mm³</span></dd>

@@ -2915,10 +2915,13 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <p class="round-ideal-label">[[i18n.t('meshProperties.setSquare.referenceProvenance')]]</p>
 <p id="ss-reference-note" class="ss-reference-note" ng-show="infoVisible">[[i18n.t('meshProperties.setSquare.referenceNote')]]</p>
 <div class="ss-reference-overview">
-<svg class="ss-reference-diagram" viewBox="0 0 172 142" role="img" aria-labelledby="ss-diagram-title">
+<svg class="ss-reference-diagram py-diagram" viewBox="0 0 172 142" role="img" aria-labelledby="ss-diagram-title">
 <title id="ss-diagram-title">[[i18n.t('meshProperties.setSquare.referenceDiagram')]]</title>
 <path class="ss-diagram-outline" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.top]] V [[triangle.diagram.base]] H [[triangle.diagram.right]] Z"/>
 <path class="ss-diagram-right-angle" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.base-9]] h 9 v 9"/>
+<path ng-if="squareSceneEdit.highlight === 'a'" class="py-measure py-active lesson-reference-dashed" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.base]] H [[triangle.diagram.right]]"/>
+<path ng-if="squareSceneEdit.highlight === 'b'" class="py-measure py-active lesson-reference-dashed" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.base]] V [[triangle.diagram.top]]"/>
+<path ng-if="squareSceneEdit.highlight === 'c'" class="py-measure py-active lesson-reference-dashed" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.top]] L [[triangle.diagram.right]] [[triangle.diagram.base]]"/>
 <text class="ss-diagram-side" text-anchor="middle" ng-attr-x="[[triangle.diagram.midX]]" ng-attr-y="[[triangle.diagram.base+17]]">a</text>
 <text class="ss-diagram-side" text-anchor="end" ng-attr-x="[[triangle.diagram.left-8]]" ng-attr-y="[[triangle.diagram.midY+4]]">b</text>
 <text class="ss-diagram-side" ng-attr-x="[[triangle.diagram.midX+6]]" ng-attr-y="[[triangle.diagram.midY-5]]">c</text>
@@ -2926,9 +2929,12 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <text class="ss-diagram-angle" text-anchor="middle" ng-attr-x="[[triangle.diagram.left]]" ng-attr-y="[[triangle.diagram.top-7]]">β</text>
 </svg>
 <dl class="ss-reference-values">
-<dt>[[i18n.t('meshProperties.setSquare.referenceLeg')]]&nbsp;<var>a</var></dt><dd>[[formatLessonResult(triangle.a)]] <span>mm</span></dd>
-<dt>[[i18n.t('meshProperties.setSquare.referenceLeg')]]&nbsp;<var>b</var></dt><dd>[[formatLessonResult(triangle.b)]] <span>mm</span></dd>
-<dt>[[i18n.t('meshProperties.setSquare.hypotenuse')]]&nbsp;<var>c</var></dt><dd>[[formatLessonResult(triangle.hypotenuse)]] <span>mm</span></dd>
+<?php foreach (['a'=>'a','b'=>'b','c'=>'hypotenuse'] as $symbol=>$key): ?>
+<dt>
+<button ng-if="getSquareSceneLesson()" type="button" class="py-measure-select" ng-click="toggleSquareSceneMeasure('<?= $symbol ?>')" ng-attr-aria-pressed="[[squareSceneEdit.highlight === '<?= $symbol ?>']]">[[i18n.t('meshProperties.setSquare.<?= $key === 'hypotenuse' ? 'hypotenuse' : 'referenceLeg' ?>')]]&nbsp;<var><?= $symbol ?></var></button>
+<span ng-if="!getSquareSceneLesson()">[[i18n.t('meshProperties.setSquare.<?= $key === 'hypotenuse' ? 'hypotenuse' : 'referenceLeg' ?>')]]&nbsp;<var><?= $symbol ?></var></span>
+</dt><dd>[[formatLessonResult(triangle.<?= $key ?>)]] <span>mm</span></dd>
+<?php endforeach; ?>
 <dt>[[i18n.t('meshProperties.setSquare.referenceAngle')]]&nbsp;<var>α</var></dt><dd>[[formatLessonResult(triangle.angle)]]°</dd>
 <dt>[[i18n.t('meshProperties.setSquare.referenceAngle')]]&nbsp;<var>β</var></dt><dd>[[formatLessonResult(triangle.otherAngle)]]°</dd>
 <dt>[[i18n.t('meshProperties.setSquare.referenceArea')]]&nbsp;<var>S</var></dt><dd>[[formatLessonResult(triangle.area)]] <span>mm²</span></dd>

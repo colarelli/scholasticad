@@ -12,14 +12,18 @@
     }
     function build(reference, symbol){
         const scene = new THREE.Scene();
-        const geometry = new THREE.BufferGeometry().setFromPoints(reference.points);
-        const options = {color:0xa04712, depthTest:false, depthWrite:false};
-        const dash = reference.points[0].distanceTo(reference.points[1]) / 12;
-        const material = reference.dashed
-            ? new THREE.LineDashedMaterial({...options,dashSize:dash,gapSize:dash * .55})
-            : new THREE.LineBasicMaterial(options);
-        const line = new THREE.Line(geometry,material);
-        line.computeLineDistances();
+        const geometry = new THREE.LineGeometry().setPositions(reference.points.flatMap(point=>point.toArray()));
+        const length = reference.points.reduce((sum,point,index,points) =>
+            index ? sum + point.distanceTo(points[index-1]) : sum,0);
+        const dash = length / (reference.points.length > 2 ? 40 : 12);
+        const material = new THREE.LineMaterial({
+            color:0xa04712,linewidth:3,depthTest:false,depthWrite:false,dashSize:dash,gapSize:dash*.55
+        });
+        const line = new THREE.Line2(geometry,material);
+        if(reference.dashed){
+            material.defines.USE_DASH = '';
+            line.computeLineDistances();
+        }
         scene.add(line);
 
         const canvas = document.createElement('canvas');
@@ -39,22 +43,31 @@
             map:new THREE.CanvasTexture(canvas),depthTest:false,depthWrite:false,sizeAttenuation:false
         }));
         label.position.copy(reference.anchor);
-        label.scale.set(.045,.045,1);
+        label.scale.set(.035,.035,1);
         label.renderOrder = 1;
         scene.add(label);
         return {scene,line,label,reference,symbol};
     }
     window.ScholastiCADLessonOverlay = {
         bind(scope, edit, resolve){
-            const read = () => {
-                if(scope.activeContextualTool !== 'settings' || !scope.actualObject?.parent) return null;
-                return edit.highlight && resolve(edit.highlight);
+            const read = (mesh,symbol) => {
+                if(scope.activeContextualTool !== 'settings' || mesh !== scope.actualObject || !mesh?.parent) return null;
+                let ancestor = mesh.parent;
+                while(ancestor && ancestor !== scope.scene) ancestor = ancestor.parent;
+                if(!ancestor) return null;
+                return symbol && resolve(symbol);
             };
             const redraw = () => scope.render?.();
-            scope.$watchGroup([() => edit.highlight, () => scope.actualObject, () => scope.activeContextualTool], () => {
-                if(edit.highlight && read()) active = {scope,edit,read};
-                else if(active?.scope === scope) active = undefined;
-                redraw();
+            scope.$watchGroup([() => edit.highlight, () => scope.actualObject, () => scope.activeContextualTool], ([symbol,mesh,tool]) => {
+                if(tool !== 'settings') edit.highlight = null;
+                if(symbol && read(mesh,symbol)){
+                    active = {scope,edit,read:()=>read(mesh,edit.highlight)};
+                    redraw();
+                }else if(active?.scope === scope){
+                    active = undefined;
+                    dispose();
+                    redraw();
+                }
             });
             scope.$on('$destroy', () => {
                 if(active?.scope !== scope) return;
@@ -78,6 +91,8 @@
                 visual = build(reference,symbol);
             }
             const autoClear = renderer.autoClear;
+            const canvas = renderer.domElement;
+            visual.line.material.resolution.set(Math.max(1,canvas.clientWidth),Math.max(1,canvas.clientHeight));
             renderer.autoClear = false;
             try { renderer.render(visual.scene,camera); }
             finally { renderer.autoClear = autoClear; }
