@@ -40,32 +40,58 @@ $dimensionApply = 'applyPyramidLesson';
 $dimensionTarget = ['polygonLesson.radius','R'];
 $dimensionCurrent = 'lesson.R';
 $dimensionEffect = "i18n.t(lesson.prism ? 'meshProperties.dimensionLesson.prismEffect' : 'meshProperties.dimensionLesson.pyramidEffect', {height: formatDimensionOperand(lesson.h), sides: lesson.sides})";
+$triangle = 'lesson.sides === 3';
+$square = 'lesson.sides === 4';
+$hexagon = 'lesson.sides === 6';
+$general = 'lesson.sides !== 3 && lesson.sides !== 4 && lesson.sides !== 6';
+$fromArea = "pyramidLessonEdit.mode === 'B'";
+$fromApothem = "pyramidLessonEdit.mode === 'r'";
 $dimensionNotes = [
-    ["lesson.sides === 6 && pyramidLessonEdit.mode === 'l'",'meshProperties.dimensionLesson.hexagon'],
+    ["$triangle && pyramidLessonEdit.mode !== 'R'",'meshProperties.polygonLesson.triangleCenter'],
+    ["$triangle && $fromArea",'meshProperties.polygonLesson.triangleAltitude'],
+    ["$square && pyramidLessonEdit.mode !== 'R'",'meshProperties.polygonLesson.squareDiagonal'],
+    ["$hexagon && pyramidLessonEdit.mode !== 'R'",'meshProperties.dimensionLesson.hexagon'],
+    ["$hexagon && $fromApothem",'meshProperties.polygonLesson.hexagonAltitude'],
+    ["$hexagon && $fromArea",'meshProperties.polygonLesson.hexagonArea'],
+    ["$general && $fromArea",'meshProperties.polygonLesson.centralTriangles'],
     ["lesson.state === 'nominal'",'meshProperties.dimensionLesson.nominal'],
 ];
 $sides = '[[lesson.sides]]';
+$sideSteps = [
+    ['R = l / √3',null,'%s / √3',$triangle],
+    ['d² = 2l²','R = l√2 / 2','%s × √2 / 2',$square],
+    ['R = l',null,null,$hexagon],
+    ['l = 2R sin(180° / n)','R = l / (2 sin(180° / n))',"%s / (2 sin(180° / $sides))",$general],
+];
+$fromSide = static fn($step) => [...$step,['R','result','side']];
 $dimensionModes = [
-    'l'=>['polygonLesson.side','mm',[
-        ['R = l',null,null,'lesson.sides === 6'],
-        ['l = 2R sin(180° / n)','R = l / (2 sin(180° / n))',"%s / (2 sin(180° / $sides))",'lesson.sides !== 6'],
-    ]],
+    'l'=>['polygonLesson.side','mm',$sideSteps],
     'R'=>['polygonLesson.radius','mm'],
-    'r'=>['polygonLesson.baseApothem','mm',[['r = R cos(180° / n)','R = r / cos(180° / n)',"%s / cos(180° / $sides)",null]]],
+    'r'=>['polygonLesson.baseApothem','mm',[
+        ['R = 2r',null,'2 × %s',$triangle],
+        ['r = l / 2','R = r√2','%s × √2',$square],
+        ['r = R√3 / 2','R = 2r / √3','2 × %s / √3',$hexagon],
+        ['r = R cos(180° / n)','R = r / cos(180° / n)',"%s / cos(180° / $sides)",$general],
+    ]],
     'P'=>['polygonLesson.perimeter','mm',[
         ['P = n × l','l = P / n',"%s / $sides",null,['l','side','value']],
-        ['R = l',null,null,'lesson.sides === 6',['R','result','side']],
-        ['l = 2R sin(180° / n)','R = l / (2 sin(180° / n))',"%s / (2 sin(180° / $sides))",'lesson.sides !== 6',['R','result','side']],
+        ...array_map($fromSide,$sideSteps),
     ]],
-    'B'=>['polygonLesson.baseArea','mm²',[['B = nR² sin(360° / n) / 2','R = √(2B / (n sin(360° / n)))',
-        "√(2 × %s / ($sides sin(360° / $sides)))",null]]],
+    'B'=>['polygonLesson.baseArea','mm²',[
+        ['B = l²√3 / 4','l = √(4B / √3)','√(4 × %s / √3)',$triangle,['l','side','value']],
+        ['B = l²','l = √B','√(%s)',$square,['l','side','value']],
+        ['B = 3√3 × l² / 2','l = √(2B / (3√3))','√(2 × %s / (3√3))',$hexagon,['l','side','value']],
+        ...array_map($fromSide,array_slice($sideSteps,0,3)),
+        ['B = nR² sin(360° / n) / 2','R = √(2B / (n sin(360° / n)))',
+            "√(2 × %s / ($sides sin(360° / $sides)))",$general],
+    ]],
 ];
 require __DIR__ . '/geometry-lesson-dimension.php';
 ?>
 <details class="pyramid-inspector-v1-advanced ss-reference-disclosure py-formulas">
 <summary>[[i18n.t('meshProperties.setSquare.formulas')]]</summary>
 <?php require __DIR__ . '/geometry-lesson-rounding.php'; ?>
-<details class="ss-formula py-topic"><summary>[[i18n.t('meshProperties.polygonLesson.baseTopic')]]</summary><p>[[i18n.t('meshProperties.polygonLesson.baseExplanation')]]</p><div class="ss-formula-rule">P = n × l</div><div class="ss-formula-application">[[formatLessonOperand(lesson.sides)]] × [[formatLessonOperand(lesson.l)]] <strong>[[referenceEquality(lesson.l,lesson.P)]] [[formatLessonOperand(lesson.P)]] mm</strong></div><div class="ss-formula-rule">B = <math><mfrac><mrow><mi>P</mi><mo>×</mo><mi>r</mi></mrow><mn>2</mn></mfrac></math></div><div class="ss-formula-application">[[formatLessonOperand(lesson.P)]] × [[formatLessonOperand(lesson.r)]] / 2 <strong>[[referenceEquality(lesson.P,lesson.r,lesson.B)]] [[formatLessonOperand(lesson.B)]] mm²</strong></div><div ng-if="lesson.sides === 6"><p>[[i18n.t('meshProperties.polygonLesson.hexagonNote')]]</p><div class="ss-formula-rule"><math><mi>l</mi><mo>=</mo><mi>R</mi><mo>,</mo><mi>r</mi><mo>=</mo><mfrac><mrow><mi>l</mi><msqrt><mn>3</mn></msqrt></mrow><mn>2</mn></mfrac></math></div><div class="ss-formula-application">[[formatLessonOperand(lesson.l)]] × √3 / 2 <strong>[[referenceEquality(lesson.l,lesson.r)]] [[formatLessonOperand(lesson.r)]] mm</strong></div></div></details>
+<details class="ss-formula py-topic"><summary>[[i18n.t('meshProperties.polygonLesson.baseTopic')]]</summary><p>[[i18n.t('meshProperties.polygonLesson.baseExplanation')]]</p><div class="ss-formula-rule">P = n × l</div><div class="ss-formula-application">[[formatLessonOperand(lesson.sides)]] × [[formatLessonOperand(lesson.l)]] <strong>[[referenceEquality(lesson.l,lesson.P)]] [[formatLessonOperand(lesson.P)]] mm</strong></div><div class="ss-formula-rule">B = <math><mfrac><mrow><mi>P</mi><mo>×</mo><mi>r</mi></mrow><mn>2</mn></mfrac></math></div><div class="ss-formula-application">[[formatLessonOperand(lesson.P)]] × [[formatLessonOperand(lesson.r)]] / 2 <strong>[[referenceEquality(lesson.P,lesson.r,lesson.B)]] [[formatLessonOperand(lesson.B)]] mm²</strong></div><?php require __DIR__ . '/polygon-elementary-explanation.php'; ?></details>
 <details ng-if="!lesson.prism" class="ss-formula py-topic">
 <summary>[[i18n.t('meshProperties.pyramidLesson.spaceTopic')]]</summary>
 <p>[[i18n.t('meshProperties.pyramidLesson.spaceExplanation')]]</p>
@@ -96,7 +122,7 @@ require __DIR__ . '/geometry-lesson-dimension.php';
 <details ng-if="!lesson.prism" class="ss-formula py-topic"><summary>[[i18n.t('meshProperties.geometryLesson.surfaceTopic')]]</summary><p>[[i18n.t('meshProperties.pyramidLesson.surfaceExplanation')]]</p><div class="ss-formula-rule">L = <math><mfrac><mrow><mi>P</mi><mo>×</mo><mi>a</mi></mrow><mn>2</mn></mfrac></math></div><div class="ss-formula-application">[[formatLessonOperand(lesson.P)]] × [[formatLessonOperand(lesson.a)]] / 2 <strong>[[referenceEquality(lesson.P,lesson.a,lesson.L)]] [[formatLessonOperand(lesson.L)]] mm²</strong></div><div class="ss-formula-rule">S = B + L</div><div class="ss-formula-application">[[formatLessonOperand(lesson.B)]] + [[formatLessonOperand(lesson.L)]] <strong>[[referenceEquality(lesson.B,lesson.L,lesson.S)]] [[formatLessonOperand(lesson.S)]] mm²</strong></div><div class="ss-formula-rule">V = <math><mfrac><mrow><mi>B</mi><mo>×</mo><mi>h</mi></mrow><mn>3</mn></mfrac></math></div><div class="ss-formula-application">[[formatLessonOperand(lesson.B)]] × [[formatLessonOperand(lesson.h)]] / 3 <strong>[[referenceEquality(lesson.B,lesson.h,lesson.V)]] [[formatLessonOperand(lesson.V)]] mm³</strong></div><p>[[i18n.t('meshProperties.pyramidLesson.prismNote')]]</p></details>
 <details ng-if="lesson.prism" class="ss-formula py-topic"><summary>[[i18n.t('meshProperties.prismLesson.faceTopic')]]</summary><p>[[i18n.t('meshProperties.prismLesson.faceNote')]]</p><div class="prism-face-diagram"><svg ng-attr-style="[[pyramidLessonEdit.constructionStyle]]" class="ss-reference-diagram py-diagram" viewBox="0 0 112 94" role="img" ng-class="{'construction-active':pyramidLessonEdit.highlight === 'prism-face'}" aria-label="[[i18n.t('meshProperties.prismLesson.faceDiagram')]]"><polygon class="ss-diagram-outline construction-outline" ng-attr-points="[[lesson.diagram.face.points]]"/><?php $constructionPoints = 'lesson.diagram.face.construction'; require __DIR__ . '/geometry-lesson-construction-edges.php'; ?><text class="py-label py-h construction-label construction-side-1" ng-attr-x="[[lesson.diagram.face.heightLabel[0] ]]" ng-attr-y="[[lesson.diagram.face.heightLabel[1] ]]">h</text><text class="py-label py-l construction-label construction-side-0" ng-attr-x="[[lesson.diagram.face.sideLabel[0] ]]" ng-attr-y="[[lesson.diagram.face.sideLabel[1] ]]">l</text><text class="py-label py-d construction-label construction-side-2" ng-attr-x="[[lesson.diagram.face.diagonalLabel[0] ]]" ng-attr-y="[[lesson.diagram.face.diagonalLabel[1] ]]">d</text></svg></div><?php $constructionEdit = 'pyramidLessonEdit'; $constructionId = 'prism-face'; $constructionLabel = 'l, h, d'; require __DIR__ . '/geometry-lesson-construction-button.php'; ?><div class="ss-formula-rule"><math><mi>d</mi><mo>=</mo><msqrt><mrow><msup><mi>l</mi><mn>2</mn></msup><mo>+</mo><msup><mi>h</mi><mn>2</mn></msup></mrow></msqrt></math></div><div class="ss-formula-application">√([[formatLessonOperand(lesson.l)]]² + [[formatLessonOperand(lesson.h)]]²) <strong>[[referenceEquality(lesson.l,lesson.h,lesson.d)]] [[formatLessonOperand(lesson.d)]] mm</strong></div></details>
 <details ng-if="lesson.prism" class="ss-formula py-topic"><summary>[[i18n.t('meshProperties.geometryLesson.surfaceTopic')]]</summary><p>[[i18n.t('meshProperties.prismLesson.surfaceNote')]]</p><div class="ss-formula-rule">L = P × h</div><div class="ss-formula-application">[[formatLessonOperand(lesson.P)]] × [[formatLessonOperand(lesson.h)]] <strong>[[referenceEquality(lesson.P,lesson.h,lesson.L)]] [[formatLessonOperand(lesson.L)]] mm²</strong></div><div class="ss-formula-rule">S = 2B + L</div><div class="ss-formula-application">2 × [[formatLessonOperand(lesson.B)]] + [[formatLessonOperand(lesson.L)]] <strong>[[referenceEquality(lesson.B,lesson.L,lesson.S)]] [[formatLessonOperand(lesson.S)]] mm²</strong></div><div class="ss-formula-rule">V = B × h</div><div class="ss-formula-application">[[formatLessonOperand(lesson.B)]] × [[formatLessonOperand(lesson.h)]] <strong>[[referenceEquality(lesson.B,lesson.h,lesson.V)]] [[formatLessonOperand(lesson.V)]] mm³</strong></div><p>[[i18n.t('meshProperties.prismLesson.pyramidNote')]]</p></details>
-<details class="ss-formula py-topic"><summary>[[i18n.t('meshProperties.polygonLesson.trigTopic')]]</summary><div class="ss-formula-rule">l = 2R sin(180° / n)</div><div class="ss-formula-application">2 × [[formatLessonOperand(lesson.R)]] × sin(180° / [[formatLessonOperand(lesson.sides)]]) <strong>[[referenceEquality(lesson.R,lesson.l)]] [[formatLessonOperand(lesson.l)]] mm</strong></div><div class="ss-formula-rule">r = R cos(180° / n)</div><div class="ss-formula-application">[[formatLessonOperand(lesson.R)]] × cos(180° / [[formatLessonOperand(lesson.sides)]]) <strong>[[referenceEquality(lesson.R,lesson.r)]] [[formatLessonOperand(lesson.r)]] mm</strong></div><p>[[i18n.t('meshProperties.polygonLesson.inverseNote')]]</p><div class="ss-formula-rule lesson-formula-list"><span>R = <math><mfrac><mrow><mi>l</mi></mrow><mn>2 sin(180° / n)</mn></mfrac></math></span><span>R = <math><mfrac><mrow><mi>r</mi></mrow><mn>cos(180° / n)</mn></mfrac></math></span></div></details>
+<details class="ss-formula py-topic"><summary>[[i18n.t('meshProperties.polygonLesson.trigTopic')]]</summary><div class="ss-formula-rule">l = 2R sin(180° / n)</div><div class="ss-formula-application">2 × [[formatLessonOperand(lesson.R)]] × sin(180° / [[formatLessonOperand(lesson.sides)]]) <strong>[[referenceEquality(lesson.R,lesson.l)]] [[formatLessonOperand(lesson.l)]] mm</strong></div><div class="ss-formula-rule">r = R cos(180° / n)</div><div class="ss-formula-application">[[formatLessonOperand(lesson.R)]] × cos(180° / [[formatLessonOperand(lesson.sides)]]) <strong>[[referenceEquality(lesson.R,lesson.r)]] [[formatLessonOperand(lesson.r)]] mm</strong></div><p>[[i18n.t('meshProperties.polygonLesson.inverseNote')]]</p><div class="ss-formula-rule lesson-formula-list"><span>R = <math><mfrac><mrow><mi>l</mi></mrow><mn>2 sin(180° / n)</mn></mfrac></math></span><span>R = <math><mfrac><mrow><mi>r</mi></mrow><mn>cos(180° / n)</mn></mfrac></math></span></div><p>[[i18n.t('meshProperties.polygonLesson.centralTriangles')]]</p><div class="ss-formula-rule">B = nR² sin(360° / n) / 2</div></details>
 </details>
 </div>
 </section>
