@@ -49,20 +49,25 @@
 </div>
 <p class="round-ideal-label" ng-hide="pyramidLessonEdit.referenceKind === 'ideal'">[[i18n.t('meshProperties.circularLesson.idealLabel')]]</p>
 <?php $referenceEdit = 'pyramidLessonEdit'; require __DIR__ . '/geometry-lesson-reference-note.php'; ?>
-<details class="pyramid-inspector-v1-advanced ss-reference-disclosure py-build" ng-if="lesson.canBuild">
-<summary>[[i18n.t('meshProperties.polygonLesson.sizeBase')]]</summary>
-<label for="round-lesson-mode">[[i18n.t('meshProperties.polygonLesson.defineThrough')]]</label>
-<select id="round-lesson-mode" class="cad-select" ng-model="pyramidLessonEdit.mode" ng-change="selectPyramidLessonMode()">
-<option value="R">[[i18n.t('meshProperties.circularLesson.radius')]]</option><option value="D">[[i18n.t('meshProperties.circularLesson.diameter')]]</option><option value="C">[[i18n.t('meshProperties.circularLesson.circumference')]]</option><option value="B">[[i18n.t('meshProperties.circularLesson.baseAreaMode')]]</option>
-</select>
-<label for="round-lesson-value" ng-if="pyramidLessonEdit.mode !== 'B'">[[i18n.t('meshProperties.polygonLesson.valueMm')]]</label>
-<label for="round-lesson-value" ng-if="pyramidLessonEdit.mode === 'B'">[[i18n.t('meshProperties.circularLesson.valueMm2')]]</label>
-<form class="py-apply" ng-submit="applyPyramidLesson()">
-<input id="round-lesson-value" class="cad-field" type="text" inputmode="decimal" ng-model="pyramidLessonEdit.text" aria-describedby="round-lesson-error" ng-attr-aria-invalid="[[!!pyramidLessonEdit.error]]" ng-keydown="pyramidLessonKey($event)"/>
-<button type="submit" class="lesson-action" ng-disabled="pyramidLessonEdit.text === pyramidLessonEdit.initial">[[i18n.t('meshProperties.polygonLesson.apply')]]</button>
-</form>
-<p id="round-lesson-error" role="status"><span ng-if="pyramidLessonEdit.error">[[i18n.t(pyramidLessonEdit.error)]]</span></p>
-</details>
+<?php
+$dimensionEdit = 'pyramidLessonEdit';
+$dimensionId = 'round-lesson';
+$dimensionTitle = 'meshProperties.polygonLesson.sizeBase';
+$dimensionSync = 'selectPyramidLessonMode';
+$dimensionUpdate = 'updatePyramidDraft';
+$dimensionApply = 'applyPyramidLesson';
+$dimensionTarget = ['circularLesson.radius','r'];
+$dimensionCurrent = 'lesson.R';
+$dimensionEffect = "i18n.t(lesson.cone ? 'meshProperties.dimensionLesson.coneEffect' : 'meshProperties.dimensionLesson.doubleBaseEffect', {height: formatDimensionOperand(lesson.h)})";
+$dimensionNotes = [[null,'meshProperties.circularLesson.idealLabel']];
+$dimensionModes = [
+    'R'=>['circularLesson.radius','mm'],
+    'D'=>['circularLesson.diameter','mm',[['d = 2r','r = d / 2','%s / 2',null]]],
+    'C'=>['circularLesson.circumference','mm',[['C = 2πr','r = C / (2π)','%s / (2π)',null]]],
+    'B'=>['circularLesson.baseAreaMode','mm²',[['B = πr²','r = √(B / π)','√(%s / π)',null]]],
+];
+require __DIR__ . '/geometry-lesson-dimension.php';
+?>
 <details class="pyramid-inspector-v1-advanced ss-reference-disclosure py-formulas">
 <summary>[[i18n.t('meshProperties.setSquare.formulas')]]</summary>
 <?php require __DIR__ . '/geometry-lesson-rounding.php'; ?>

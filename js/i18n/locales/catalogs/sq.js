@@ -201,6 +201,8 @@ window.ScholastiCADBootstrapLocales.sq = {
     "meshProperties.dimensionLesson.minimum": "{parameter}, minimumi i lejuar",
     "meshProperties.dimensionLesson.maximum": "{parameter}, maksimumi i lejuar",
     "meshProperties.dimensionLesson.proposal": "Vlera e propozuar",
+    "meshProperties.dimensionLesson.doubleBaseEffect": "Zbato ndryshon madhësinë e të dyja bazave. Lartësia mbetet {height} mm.",
+    "meshProperties.dimensionLesson.coneEffect": "Zbato ndryshon madhësinë e bazës. Lartësia ({height} mm) dhe pozicioni i kulmit mbeten të njëjta.",
     "meshProperties.dimensionLesson.sphereEffect": "Zbato ndryshon rrezen. Ndarjet dhe këndet e rrjetës mbeten të njëjta.",
     "meshProperties.boxLesson.draftFormat": "Shkruani një numër të vlefshëm.",
     "meshProperties.boxLesson.draftDomain": "Masa duhet të jetë më e madhe se zero për të marrë një kub jo të degjeneruar.",

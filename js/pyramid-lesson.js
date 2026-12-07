@@ -2,6 +2,7 @@
 sugarcadApp.directive('pyramidLesson', function(){
     return {scope:true, link:function(scope){
         const api=window.ScholastiCADPyramidLesson;
+        const drafts=window.ScholastiCADLessonDimensionDraft;
         const references=window.ScholastiCADLessonReferences;
         const locale=window.ScholastiCADI18n.getLocale;
         const edit=scope.pyramidLessonEdit={mode:'l',text:'',highlight:null,error:null,base:'upper'};
@@ -55,13 +56,21 @@ sugarcadApp.directive('pyramidLesson', function(){
             return references.worldReference(m,symbol,edit.base);
         });
         scope.refreshLessonBase=()=>scope.render();
+        scope.updatePyramidDraft=function(){
+            edit.draft=drafts.evaluate(edit.text,edit.initial,scope.parseLessonNumber,value=>
+                drafts.length(api.circularRadius(edit.mode,value),0.1,scope.getMaxRadiusLimit()));
+        };
         function sync(){
             const m=scope.getPyramidLesson()[0],value=m?.[edit.mode];
             edit.initial=Number.isFinite(value)?scope.formatLessonInput(value):'';
             edit.text=edit.initial;
             edit.error=null;
+            if(m?.circular)scope.updatePyramidDraft();
         }
         scope.$watchGroup(['getPyramidLesson()[0]',locale],sync);
+        scope.$watch(scope.getMaxRadiusLimit,()=>{
+            if(scope.getPyramidLesson()[0]?.circular)scope.updatePyramidDraft();
+        });
         scope.selectPyramidLessonMode=function(){
             edit.highlight=edit.mode==='B'?null:edit.mode;
             sync();
@@ -79,20 +88,20 @@ sugarcadApp.directive('pyramidLesson', function(){
             scope.highlightPyramidMeasure(symbol);
         };
         scope.applyPyramidLesson=function(){
-            const m=scope.getPyramidLesson()[0],text=(edit.text||'').trim();
-            if(!m?.canBuild || text===edit.initial)return;
-            const value=scope.parseLessonNumber(text);
+            const m=scope.getPyramidLesson()[0];
+            if(!m?.canBuild)return;
             const p=scope.meshProperties.parameters;
             if(m.circular){
-                const R=api.circularRadius(edit.mode,value);
-                if(!Number.isFinite(R)||R<0.1||R>scope.getMaxRadiusLimit()){
-                    edit.error='meshProperties.circularLesson.invalidBase';
-                    return;
-                }
+                scope.updatePyramidDraft();
+                if(edit.draft.state!=='ready')return;
+                const R=edit.draft.result;
                 if(scope.actualObject.geometry.type==='ConeGeometry')p.radius=R;
                 else angular.extend(p,{radiusTop:p.radiusTop===0?0:R,radiusBottom:p.radiusBottom===0?0:R});
                 return;
             }
+            const text=(edit.text||'').trim();
+            if(text===edit.initial)return;
+            const value=scope.parseLessonNumber(text);
             if(m.prism){
                 const R=api.radius(m.sides,edit.mode,value);
                 if(!Number.isFinite(R)||R<0.1||R>scope.getMaxRadiusLimit()){

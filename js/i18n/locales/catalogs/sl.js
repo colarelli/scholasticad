@@ -201,6 +201,8 @@ window.ScholastiCADBootstrapLocales.sl = {
     "meshProperties.dimensionLesson.minimum": "{parameter}, najmanjša dovoljena vrednost",
     "meshProperties.dimensionLesson.maximum": "{parameter}, največja dovoljena vrednost",
     "meshProperties.dimensionLesson.proposal": "Predlagana vrednost",
+    "meshProperties.dimensionLesson.doubleBaseEffect": "Uporabi spremeni velikost obeh osnov. Višina ostane {height} mm.",
+    "meshProperties.dimensionLesson.coneEffect": "Uporabi spremeni velikost osnove. Višina ({height} mm) in položaj vrha ostaneta enaka.",
     "meshProperties.dimensionLesson.sphereEffect": "Uporabi spremeni polmer. Razdelitve in koti mreže ostanejo enaki.",
     "meshProperties.boxLesson.draftFormat": "Vnesite veljavno število.",
     "meshProperties.boxLesson.draftDomain": "Mera mora biti večja od nič, da kocka ni degenerirana.",

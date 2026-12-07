@@ -201,6 +201,8 @@ window.ScholastiCADBootstrapLocales.hr = {
     "meshProperties.dimensionLesson.minimum": "{parameter}, dopušteni minimum",
     "meshProperties.dimensionLesson.maximum": "{parameter}, dopušteni maksimum",
     "meshProperties.dimensionLesson.proposal": "Predložena vrijednost",
+    "meshProperties.dimensionLesson.doubleBaseEffect": "Primijeni mijenja veličinu obiju baza. Visina ostaje {height} mm.",
+    "meshProperties.dimensionLesson.coneEffect": "Primijeni mijenja veličinu baze. Visina ({height} mm) i položaj vrha ostaju isti.",
     "meshProperties.dimensionLesson.sphereEffect": "Primijeni mijenja polumjer. Podjele i kutovi mreže ostaju isti.",
     "meshProperties.boxLesson.draftFormat": "Unesite valjan broj.",
     "meshProperties.boxLesson.draftDomain": "Mjera mora biti veća od nule da bi kocka bila nedegenerirana.",

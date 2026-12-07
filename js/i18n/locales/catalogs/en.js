@@ -368,6 +368,8 @@ window.ScholastiCADBootstrapLocales.en = {
     "meshProperties.dimensionLesson.minimum": "{parameter}, minimum allowed",
     "meshProperties.dimensionLesson.maximum": "{parameter}, maximum allowed",
     "meshProperties.dimensionLesson.proposal": "Proposed value",
+    "meshProperties.dimensionLesson.doubleBaseEffect": "Apply resizes both bases. Height stays at {height} mm.",
+    "meshProperties.dimensionLesson.coneEffect": "Apply resizes the base. Height ({height} mm) and apex position stay the same.",
     "meshProperties.dimensionLesson.sphereEffect": "Apply changes the radius. Mesh subdivisions and angles stay the same.",
     "meshProperties.boxLesson.draftFormat": "Enter a valid number.",
     "meshProperties.boxLesson.draftDomain": "The measurement must be greater than zero to produce a non-degenerate cube.",

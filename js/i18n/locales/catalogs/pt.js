@@ -201,6 +201,8 @@ window.ScholastiCADBootstrapLocales.pt = {
     "meshProperties.dimensionLesson.minimum": "{parameter}, mínimo permitido",
     "meshProperties.dimensionLesson.maximum": "{parameter}, máximo permitido",
     "meshProperties.dimensionLesson.proposal": "Valor proposto",
+    "meshProperties.dimensionLesson.doubleBaseEffect": "Aplicar redimensiona as duas bases. A altura mantém-se em {height} mm.",
+    "meshProperties.dimensionLesson.coneEffect": "Aplicar redimensiona a base. A altura ({height} mm) e a posição do vértice são mantidas.",
     "meshProperties.dimensionLesson.sphereEffect": "Aplicar altera o raio. As subdivisões e os ângulos da malha são mantidos.",
     "meshProperties.boxLesson.draftFormat": "Introduza um número válido.",
     "meshProperties.boxLesson.draftDomain": "A medida deve ser maior que zero para obter um cubo não degenerado.",

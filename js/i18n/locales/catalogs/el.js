@@ -201,6 +201,8 @@ window.ScholastiCADBootstrapLocales.el = {
     "meshProperties.dimensionLesson.minimum": "{parameter}, ελάχιστο επιτρεπόμενο",
     "meshProperties.dimensionLesson.maximum": "{parameter}, μέγιστο επιτρεπόμενο",
     "meshProperties.dimensionLesson.proposal": "Προτεινόμενη τιμή",
+    "meshProperties.dimensionLesson.doubleBaseEffect": "Η εφαρμογή αλλάζει τις διαστάσεις και των δύο βάσεων. Το ύψος παραμένει {height} mm.",
+    "meshProperties.dimensionLesson.coneEffect": "Η εφαρμογή αλλάζει τις διαστάσεις της βάσης. Το ύψος ({height} mm) και η θέση της κορυφής παραμένουν ίδια.",
     "meshProperties.dimensionLesson.sphereEffect": "Η εφαρμογή αλλάζει την ακτίνα. Οι υποδιαιρέσεις και οι γωνίες του πλέγματος διατηρούνται.",
     "meshProperties.boxLesson.draftFormat": "Εισαγάγετε έναν έγκυρο αριθμό.",
     "meshProperties.boxLesson.draftDomain": "Το μέγεθος πρέπει να είναι μεγαλύτερο από μηδέν για να προκύψει μη εκφυλισμένος κύβος.",

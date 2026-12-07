@@ -201,6 +201,8 @@ window.ScholastiCADBootstrapLocales.tr = {
     "meshProperties.dimensionLesson.minimum": "{parameter}, izin verilen en küçük değer",
     "meshProperties.dimensionLesson.maximum": "{parameter}, izin verilen en büyük değer",
     "meshProperties.dimensionLesson.proposal": "Önerilen değer",
+    "meshProperties.dimensionLesson.doubleBaseEffect": "Uygula her iki tabanı boyutlandırır. Yükseklik {height} mm olarak kalır.",
+    "meshProperties.dimensionLesson.coneEffect": "Uygula tabanı boyutlandırır. Yükseklik ({height} mm) ve tepe noktası değişmez.",
     "meshProperties.dimensionLesson.sphereEffect": "Uygula yarıçapı değiştirir. Ağ bölümleri ve açıları aynı kalır.",
     "meshProperties.boxLesson.draftFormat": "Geçerli bir sayı girin.",
     "meshProperties.boxLesson.draftDomain": "Dejenere olmayan bir küp için ölçü sıfırdan büyük olmalıdır.",
