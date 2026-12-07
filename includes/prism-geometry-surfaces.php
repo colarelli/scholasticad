@@ -23,7 +23,7 @@
 </svg>
 </div>
 <?php foreach ([
-    ['prism-area-face','Sᶠ','Sᶠ = l × h','lesson.l','lesson.h'],
+    ['prism-area-face','S<sub>f</sub>','S<sub>f</sub> = l × h','lesson.l','lesson.h'],
     ['prism-area-lateral','L','L = P × h','lesson.P','lesson.h'],
     ['prism-area-bases','2B','B + B = 2B',null,null],
     ['S','S','S = 2B + L',null,null],

@@ -45,7 +45,7 @@
             context.lineWidth = 3;
             context.strokeRect(6,6,52,52);
             context.fillStyle = context.strokeStyle;
-            context.font = 'bold 38px sans-serif';
+            context.font = symbol.length>2?'bold 26px sans-serif':'bold 38px sans-serif';
             context.textAlign = 'center';
             context.textBaseline = 'middle';
             context.fillText(symbol,32,34);

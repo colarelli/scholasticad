@@ -80,8 +80,8 @@
             const bottom=top.map(([x,y,z])=>[x,-y,z]);
             const sides=surfaceSet(bottom,top);
             if(symbol==='B')return surface([base==='lower'?bottom:top],'B','base');
-            if(symbol==='prism-area-face')return surface([sides[0]],'Sᶠ');
-            if(symbol==='prism-area-lateral')return surface(sides,'Sₗ');
+            if(symbol==='prism-area-face')return surface([sides[0]],'S_f');
+            if(symbol==='prism-area-lateral')return surface(sides,'L');
             if(symbol==='prism-area-bases')return surface([top,bottom],'2B','base');
             return surface([top,bottom,...sides],'S');
         }
@@ -134,6 +134,12 @@
                     [0x246c57,m.cube?0x315e8a:0x92506a,0xa04712],[false,false,true]);
         }
         const x=p.width/2,y=p.height/2,z=p.depth/2;
+        if(symbol==='B'||symbol==='S'){
+            if(!m.cube||m.state!=='regular')return null;
+            const bottom=[[-x,-y,z],[x,-y,z],[x,-y,-z],[-x,-y,-z]];
+            const top=bottom.map(([x,y,z])=>[x,-y,z]);
+            return symbol==='B'?surface([top],'B','base'):surface([top,bottom,...surfaceSet(bottom,top)],'S');
+        }
         const start=[-x,-y,z], right=[x,-y,z], corner=[x,-y,-z], upper=[x,y,-z];
         if(symbol==='l' && !m.cube || m.cube && ['a','b','h','dh','bh'].includes(symbol)) return null;
         const segments={l:[start,right],a:[start,right],b:[right,corner],h:[corner,upper],

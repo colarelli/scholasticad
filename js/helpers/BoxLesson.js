@@ -39,6 +39,7 @@
         const path=(...points)=>'M'+points.join('L');
         const label=(first,second,dx,dy)=>[(first[0]+second[0])/2+dx,(first[1]+second[1])/2+dy];
         return {outline:path(p,q,r,v,w,t,p)+' '+path(t,u,v)+' '+path(q,u),
+            surfaceFaces:[[t,u,v,w],[p,q,u,t],[q,r,v,u]].map(face=>face.join(' ')),
             hidden:path(p,s,r)+' '+path(s,w), base:path(p,r), diagonal:path(p,v), rise:path(r,v),
             constructionBase:[q,p,r],constructionSpace:[r,p,v],
             constructionBaseLabels:[label(q,p,0,13),label(q,r,10,5),label(p,r,-2,-6)],

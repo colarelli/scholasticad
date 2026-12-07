@@ -129,6 +129,20 @@ test('box and ellipsoid classification constrain reference semantics',()=>{
     assert.deepEqual(refs.setSquare({a:50,b:30},4,'b').points,[[-25,2,15],[-25,2,-15]]);
 });
 
+test('cube overlays describe one face or all six only for the regular cube',()=>{
+    const p={width:42,height:42,depth:42};
+    for(const [symbol,count] of [['B',1],['S',6]]){
+        const result=refs.box(p,{cube:true,state:'regular'},symbol);
+        assert.equal(result.faces.length,count);
+        assert.ok(result.faces.every(face=>face.length===4));
+        for(const [a,b,c,d] of result.faces.map(face=>face.map(v=>new THREE.Vector3(...v)))){
+            assert.equal(new THREE.Triangle(a,b,c).getArea()+new THREE.Triangle(a,c,d).getArea(),42**2);
+        }
+        assert.equal(refs.box(p,{cube:true,state:'ideal'},symbol),null);
+        assert.equal(refs.box(p,{cube:false,state:'regular'},symbol),null);
+    }
+});
+
 test('construction legs, hypotenuse and right-angle mark follow the canonical frame',()=>{
     const profile=THREE.PyramidGeometry.getRegularBaseProfile(5);
     const p={width:profile.rawWidth*27,depth:profile.rawDepth*27,height:45,regularBase:true};
