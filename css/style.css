@@ -8798,6 +8798,17 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
     font-weight: 700;
 }
 
+.box-dimension-form button { margin-top: 6px; }
+.box-dimension-calculation {
+    margin-top: 6px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    background: #f3f7fc;
+    overflow-wrap: anywhere;
+}
+.box-dimension-calculation p { margin: 4px 0 0; }
+.box-dimension-rules { display: flex; flex-wrap: wrap; column-gap: 12px; }
+.box-dimension-calculation #box-lesson-error { color: #962e2e; }
 .ss-formula-rule {
     font-size: 17px;
     color: #234a72;

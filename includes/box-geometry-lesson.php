@@ -38,18 +38,39 @@
 <?php endforeach; ?>
 </select>
 <label for="box-lesson-value">[[i18n.t(boxEdit.mode === 'V' ? 'meshProperties.boxLesson.valueMm3' : (boxEdit.mode === 'S' || boxEdit.mode === 'B') ? 'meshProperties.circularLesson.valueMm2' : 'meshProperties.polygonLesson.valueMm')]]</label>
-<form class="py-apply" ng-submit="applyBoxLesson()">
-<input id="box-lesson-value" class="form-control" type="text" inputmode="decimal" ng-model="boxEdit.text" aria-describedby="box-lesson-error" ng-attr-aria-invalid="[[!!boxEdit.error]]" ng-keydown="submitLessonOnEnter($event, applyBoxLesson)"/>
-<button type="submit" class="btn btn-default" ng-disabled="boxEdit.text === boxEdit.initial">[[i18n.t('meshProperties.polygonLesson.apply')]]</button>
-</form>
-<p class="ss-formula-rule" ng-if="boxEdit.mode !== 'l'">
-<span ng-if="boxEdit.mode === 'd'">l = d / √2</span>
-<span ng-if="boxEdit.mode === 'D'">l = D / √3</span>
-<span ng-if="boxEdit.mode === 'B'">l = √B</span>
-<span ng-if="boxEdit.mode === 'S'">l = √(S / 6)</span>
-<span ng-if="boxEdit.mode === 'V'">l = ∛V</span>
+<form class="box-dimension-form" ng-submit="applyBoxLesson()">
+<input id="box-lesson-value" class="form-control" type="text" inputmode="decimal" ng-model="boxEdit.text" ng-change="updateBoxDraft()" aria-describedby="box-lesson-effect box-lesson-error" ng-attr-aria-invalid="[[!!boxEdit.invalid]]" ng-keydown="submitLessonOnEnter($event, applyBoxLesson)"/>
+<div class="box-dimension-calculation">
+<strong>[[i18n.t('meshProperties.boxLesson.edgeCalculation')]]</strong>
+<?php foreach ([
+    'd'=>['d = l√2','l = d / √2','%s / √2'],
+    'D'=>['D = l√3','l = D / √3','%s / √3'],
+    'B'=>['B = l²','l = √B','√(%s)'],
+    'S'=>['S = 6l²','l = √(S / 6)','√(%s / 6)'],
+    'V'=>['V = l³','l = ∛V','∛(%s)'],
+] as $mode=>[$relation,$inverse,$substitution]): ?>
+<div ng-if="boxEdit.mode === '<?= $mode ?>'">
+<div class="ss-formula-rule box-dimension-rules"><span><?= $relation ?></span><span><?= $inverse ?></span></div>
+<div class="ss-formula-application" ng-if="boxEdit.draft.side !== undefined">
+<span>l [[boxOperandExact(boxEdit.draft.value) ? '=' : '≈']] <?= sprintf($substitution, '[[formatBoxOperand(boxEdit.draft.value)]]') ?></span>
+<strong>[[boxOperandExact(boxEdit.draft.value) && boxOperandExact(boxEdit.draft.side) ? '=' : '≈']] [[formatBoxOperand(boxEdit.draft.side)]] mm</strong>
+</div>
+</div>
+<?php endforeach; ?>
+<p id="box-lesson-effect">
+<span ng-if="boxEdit.draft.state === 'current'">[[i18n.t('meshProperties.boxLesson.currentEdge')]] <strong>[[formatLessonOperand(lesson.l)]] mm</strong> · </span>
+<strong ng-if="boxEdit.mode === 'l' && boxEdit.draft.side !== undefined">[[boxOperandExact(boxEdit.draft.side) ? '' : '≈ ']][[formatBoxOperand(boxEdit.draft.side)]] mm · </strong>
+[[i18n.t('meshProperties.boxLesson.edgeEffect')]]
 </p>
-<p id="box-lesson-error" role="status"><span ng-if="boxEdit.error">[[i18n.t('meshProperties.boxLesson.invalidEdge')]]</span></p>
+<div id="box-lesson-error" role="status" ng-switch="boxEdit.draft.state">
+<span ng-switch-when="format">[[i18n.t('meshProperties.boxLesson.draftFormat')]]</span>
+<span ng-switch-when="domain">[[i18n.t('meshProperties.boxLesson.draftDomain')]]</span>
+<span ng-switch-when="below">[[i18n.t('meshProperties.boxLesson.draftMinimum')]] [[formatLessonOperand(boxEdit.draft.limit)]] mm.</span>
+<span ng-switch-when="above">[[i18n.t('meshProperties.boxLesson.draftMaximum')]] [[formatLessonOperand(boxEdit.draft.limit)]] mm.</span>
+</div>
+</div>
+<button type="submit" class="btn btn-default" ng-disabled="boxEdit.draft.state !== 'ready'">[[i18n.t('meshProperties.polygonLesson.apply')]]</button>
+</form>
 </details>
 <details class="pyramid-inspector-v1-advanced ss-reference-disclosure py-formulas">
 <summary>[[i18n.t('meshProperties.setSquare.formulas')]]</summary>

@@ -30,23 +30,28 @@ sugarcadApp.directive('boxLesson', function(){
             return lesson;
         };
         window.ScholastiCADLessonOverlay.bind(scope,edit,symbol=>references.worldReference(scope.getBoxLesson(),symbol));
+        const evaluate=()=>api.evaluateDraft(edit.mode,edit.text,edit.initial,scope.parseLessonNumber,scope.modelerSettings);
+        scope.formatBoxOperand=value=>value>=1e9?scope.formatLessonInput(value,true):scope.formatLessonOperand(value);
+        scope.boxOperandExact=number=>number>=1e9||(number>0&&number<0.005)
+            ? Number(number.toExponential(2))===number
+            : scope.referenceEquality(number)==='=';
+        scope.updateBoxDraft=function(){
+            edit.draft=evaluate();
+            edit.invalid=['format','domain','below','above'].includes(edit.draft.state);
+        };
         scope.syncBoxMode=function(){
             const value=scope.getBoxLesson()?.[edit.mode];
             edit.initial=Number.isFinite(value)?scope.formatLessonInput(value):'';
             edit.text=edit.initial;
-            edit.error=false;
+            scope.updateBoxDraft();
         };
         scope.$watchGroup(['getBoxLesson()',locale],scope.syncBoxMode);
+        scope.$watchGroup(['modelerSettings.gridSize.w','modelerSettings.gridSize.h','modelerSettings.maxPlaneHeight'],scope.updateBoxDraft);
         scope.applyBoxLesson=function(){
-            const text=edit.text.trim();
-            if(!scope.getBoxLesson()?.canBuild||text===edit.initial)return;
-            const value=scope.parseLessonNumber(text);
-            const side=api.edge(edit.mode,value);
-            const settings=scope.modelerSettings;
-            if(!Number.isFinite(side)||side<0.1||side>Math.min(settings.gridSize.w,settings.gridSize.h,settings.maxPlaneHeight)){
-                edit.error=true;
-                return;
-            }
+            if(!scope.getBoxLesson()?.canBuild)return;
+            scope.updateBoxDraft();
+            const {state,side}=edit.draft;
+            if(state!=='ready')return;
             angular.extend(scope.meshProperties.parameters,{width:side,depth:side,height:side});
         };
     }};

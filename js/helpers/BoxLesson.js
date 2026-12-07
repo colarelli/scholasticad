@@ -21,6 +21,24 @@
         return value > 0 ? toEdge[mode]?.(value) : NaN;
     }
 
+    function evaluateDraft(mode,text,initial,parse,settings){
+        text=text.trim();
+        if(text===initial)return {state:'current'};
+        if(/^[+-]?[.,]?$|^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)[eE][+-]?$/.test(text)){
+            return {state:'incomplete'};
+        }
+        // Recognize negative numbers for feedback while retaining the CAD parser's grammar.
+        const negative=text.startsWith('-');
+        const value=parse(negative?text.slice(1):text);
+        if(!Number.isFinite(value)||(negative&&!/^-[\d.,]/.test(text)))return {state:'format'};
+        if(negative||value<=0)return {state:'domain'};
+        const side=edge(mode,value);
+        const min=0.1, max=Math.min(settings.gridSize.w,settings.gridSize.h,settings.maxPlaneHeight);
+        if(side<min)return {state:'below',value,side,limit:min};
+        if(side>max)return {state:'above',value,side,limit:max};
+        return {state:'ready',value,side};
+    }
+
     function diagram({a,b,h}){
         const scale = Math.min(115/(a+.65*b),82/(h+.48*b));
         const x=a*scale, y=h*scale, dx=.65*b*scale, dy=.48*b*scale;
@@ -51,7 +69,7 @@
             [left+x,top+y,y,z,2], [left+2*x+y,top+y,y,z,2]
         ];
     }
-    const api={measure,edge,diagram,net};
+    const api={measure,edge,evaluateDraft,diagram,net};
     if(typeof module==='object' && module.exports) module.exports=api;
     else root.ScholastiCADBoxLesson=api;
 })(typeof window==='object'?window:globalThis);

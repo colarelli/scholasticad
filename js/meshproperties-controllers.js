@@ -980,9 +980,9 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
     $scope.formatLessonOperand=function(value){
         return lessonRoundsToZero(value)?$scope.formatLessonInput(value):$scope.formatReferenceNumber(value);
     };
-    $scope.formatLessonInput=function(value){
+    $scope.formatLessonInput=function(value,scientific){
         return new Intl.NumberFormat(window.ScholastiCADI18n.getLocale(),{
-            maximumFractionDigits:2,useGrouping:false,notation:lessonRoundsToZero(value)?'scientific':'standard'
+            maximumFractionDigits:2,useGrouping:false,notation:scientific||lessonRoundsToZero(value)?'scientific':'standard'
         }).format(value);
     };
     $scope.parseLessonNumber=function(text){
