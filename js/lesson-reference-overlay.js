@@ -2,6 +2,7 @@
 (function(){
     'use strict';
     let active, visual;
+    const colorCSS=color=>'#'+color.toString(16).padStart(6,'0');
     function dispose(){
         if(!visual) return;
         visual.resources.forEach(resource=>resource.dispose());
@@ -22,15 +23,15 @@
             if(dashed){
                 material.defines.USE_DASH = '';
                 line.computeLineDistances();
-        }
-        const outlineMaterial = material.clone();
-        outlineMaterial.color.setHex(0xffffff);
-        outlineMaterial.linewidth = 5.5;
-        const outline = new THREE.Line2(geometry,outlineMaterial);
-        line.renderOrder = 1;
-        scene.add(outline,line);
-        lines.push(line,outline);
-        for(const resource of [geometry,material,outlineMaterial]) resources.add(resource);
+            }
+            const outlineMaterial = material.clone();
+            outlineMaterial.color.setHex(0xffffff);
+            outlineMaterial.linewidth = 5.5;
+            const outline = new THREE.Line2(geometry,outlineMaterial);
+            line.renderOrder = 1;
+            scene.add(outline,line);
+            lines.push(line,outline);
+            for(const resource of [geometry,material,outlineMaterial]) resources.add(resource);
         }
         function addLabel(symbol,anchor,color){
             const canvas = document.createElement('canvas');
@@ -38,7 +39,7 @@
             const context = canvas.getContext('2d');
             context.fillStyle = '#fff';
             context.fillRect(6,6,52,52);
-            context.strokeStyle = '#'+color.toString(16).padStart(6,'0');
+            context.strokeStyle = colorCSS(color);
             context.lineWidth = 3;
             context.strokeRect(6,6,52,52);
             context.fillStyle = context.strokeStyle;
@@ -60,13 +61,10 @@
         const mainColor=0xa04712;
         if(reference.vertices){
             const [corner,a,b]=reference.vertices;
-            const sides=[[corner,a],[corner,b],[a,b]];
-            const colors=reference.labels.map((label,i)=>i===2?mainColor:label==='h'||label==='z'?0x92506a:
-                label==='r'||label==='ρ'?0x246c57:0x315e8a);
-            if(reference.labels[0]===reference.labels[1]) colors[1]=0x246c57;
-            sides.forEach((points,i)=>{
-                addLine(points,reference.kind==='ideal'||reference.location==='volume'&&i<2,colors[i]);
-                addLabel(reference.labels[i],points[0].clone().lerp(points[1],.5),colors[i]);
+            [[corner,a],[corner,b],[a,b]].forEach((points,i)=>{
+                const side=reference.sides[i];
+                addLine(points,side.dashed,side.color);
+                addLabel(side.label,points[0].clone().lerp(points[1],.5),side.color);
             });
             addLine(reference.angle,false,0x315e8a);
         }else{
@@ -132,6 +130,8 @@
                 edit.referenceKind = reference?.kind==='effective'
                     ? {base:'base',volume:'internal',surface:'effective'}[reference.location]
                     : reference?.kind;
+                edit.constructionStyle = reference?.sides?.map(({color,dashed},i)=>
+                    '--side-'+i+':'+colorCSS(color)+';--dash-'+i+':'+(dashed?'4 3':'none')).join(';');
             });
             scope.$watchGroup([() => edit.highlight, () => scope.actualObject, () => scope.activeContextualTool], ([symbol,mesh,tool]) => {
                 if(tool !== 'settings') edit.highlight = null;

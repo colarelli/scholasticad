@@ -2916,16 +2916,21 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php $referenceEdit = 'squareSceneEdit'; require __DIR__ . '/includes/geometry-lesson-reference-note.php'; ?>
 <p id="ss-reference-note" class="ss-reference-note" ng-show="infoVisible">[[i18n.t('meshProperties.setSquare.referenceNote')]]</p>
 <div class="ss-reference-overview">
-<svg class="ss-reference-diagram py-diagram" ng-class="{'construction-active':squareSceneEdit.highlight === 'square-pythagoras'}" viewBox="0 0 172 142" role="img" aria-labelledby="ss-diagram-title">
+<svg ng-attr-style="[[squareSceneEdit.constructionStyle]]" class="ss-reference-diagram py-diagram" ng-class="{'construction-active':squareSceneEdit.highlight === 'square-pythagoras'}" viewBox="0 0 172 142" role="img" aria-labelledby="ss-diagram-title">
 <title id="ss-diagram-title">[[i18n.t('meshProperties.setSquare.referenceDiagram')]]</title>
-<path class="ss-diagram-outline" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.top]] V [[triangle.diagram.base]] H [[triangle.diagram.right]] Z"/>
+<path ng-class="{'construction-outline':squareSceneEdit.highlight === 'square-pythagoras'}" class="ss-diagram-outline" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.top]] V [[triangle.diagram.base]] H [[triangle.diagram.right]] Z"/>
+<g ng-if="squareSceneEdit.highlight === 'square-pythagoras'">
+<path class="construction-edge construction-side-0" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.base]] H [[triangle.diagram.right]]"/>
+<path class="construction-edge construction-side-1" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.base]] V [[triangle.diagram.top]]"/>
+<path class="construction-edge construction-side-2" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.top]] L [[triangle.diagram.right]] [[triangle.diagram.base]]"/>
+</g>
 <path class="ss-diagram-right-angle" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.base-9]] h 9 v 9"/>
 <path ng-if="squareSceneEdit.highlight === 'a'" class="py-measure py-active lesson-reference-dashed" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.base]] H [[triangle.diagram.right]]"/>
 <path ng-if="squareSceneEdit.highlight === 'b'" class="py-measure py-active lesson-reference-dashed" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.base]] V [[triangle.diagram.top]]"/>
 <path ng-if="squareSceneEdit.highlight === 'c'" class="py-measure py-active lesson-reference-dashed" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.top]] L [[triangle.diagram.right]] [[triangle.diagram.base]]"/>
-<text class="ss-diagram-side" text-anchor="middle" ng-attr-x="[[triangle.diagram.midX]]" ng-attr-y="[[triangle.diagram.base+17]]">a</text>
-<text class="ss-diagram-side" text-anchor="end" ng-attr-x="[[triangle.diagram.left-8]]" ng-attr-y="[[triangle.diagram.midY+4]]">b</text>
-<text class="ss-diagram-side" ng-attr-x="[[triangle.diagram.midX+6]]" ng-attr-y="[[triangle.diagram.midY-5]]">c</text>
+<text class="ss-diagram-side construction-label construction-side-0" text-anchor="middle" ng-attr-x="[[triangle.diagram.midX]]" ng-attr-y="[[triangle.diagram.base+17]]">a</text>
+<text class="ss-diagram-side construction-label construction-side-1" text-anchor="end" ng-attr-x="[[triangle.diagram.left-8]]" ng-attr-y="[[triangle.diagram.midY+4]]">b</text>
+<text class="ss-diagram-side construction-label construction-side-2" ng-attr-x="[[triangle.diagram.midX+6]]" ng-attr-y="[[triangle.diagram.midY-5]]">c</text>
 <text class="ss-diagram-angle" text-anchor="middle" ng-attr-x="[[triangle.diagram.right+12]]" ng-attr-y="[[triangle.diagram.base+3]]">α</text>
 <text class="ss-diagram-angle" text-anchor="middle" ng-attr-x="[[triangle.diagram.left]]" ng-attr-y="[[triangle.diagram.top-7]]">β</text>
 </svg>

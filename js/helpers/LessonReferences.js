@@ -85,8 +85,10 @@
             const [start,corner]=at('d');
             const kind=m.state==='ideal'?'ideal':'effective';
             return symbol==='box-base'
-                ? triangle(at('a')[1],start,corner,[m.cube?'l':'a',m.cube?'l':'b','d'],kind,'base')
-                : triangle(corner,start,at('h')[1],['d',m.cube?'l':'h','D'],kind,'volume');
+                ? triangle(at('a')[1],start,corner,[m.cube?'l':'a',m.cube?'l':'b','d'],kind,'base',
+                    [0x315e8a,m.cube?0x315e8a:0x92506a,0x246c57])
+                : triangle(corner,start,at('h')[1],['d',m.cube?'l':'h','D'],kind,'volume',
+                    [0x246c57,m.cube?0x315e8a:0x92506a,0xa04712],[false,false,true]);
         }
         const x=p.width/2,y=p.height/2,z=p.depth/2;
         const start=[-x,-y,z], right=[x,-y,z], corner=[x,-y,-z], upper=[x,y,-z];
@@ -113,13 +115,15 @@
     function setSquare(m,thickness,symbol){
         const y=thickness/2;
         const origin=[-m.a/2,y,m.b/2], endA=[m.a/2,y,m.b/2], endB=[-m.a/2,y,-m.b/2];
-        if(symbol==='square-pythagoras') return triangle(origin,endA,endB,['a','b','c'],'ideal','base');
+        if(symbol==='square-pythagoras') return triangle(origin,endA,endB,['a','b','c'],'ideal','base',
+            [0x315e8a,0x246c57,0xa04712]);
         const segments={a:[origin,endA],b:[origin,endB],c:[endA,endB]};
         return segments[symbol] && {points:segments[symbol],dashed:true,kind:'ideal',location:'base'};
     }
 
-    function triangle(corner,a,b,labels,kind,location){
-        return {vertices:[corner,a,b],labels,kind,location};
+    function triangle(corner,a,b,labels,kind,location,colors,dashed=[]){
+        const sides=labels.map((label,i)=>({label,color:colors[i],dashed:kind==='ideal'||!!dashed[i]}));
+        return {vertices:[corner,a,b],sides,kind,location};
     }
 
     function polygonConstruction(p,profile,m,symbol){
@@ -127,15 +131,18 @@
             const [center,apex]=pyramid(p,profile,'h').points;
             const apothem=symbol==='pyramid-apothem';
             const [,foot]=pyramid(p,profile,apothem?'r':'R').points;
-            return triangle(center,apex,foot,apothem?['h','r','a']:['h','R','e'],'effective','volume');
+            return triangle(center,apex,foot,apothem?['h','r','a']:['h','R','e'],'effective','volume',
+                [0x92506a,apothem?0x246c57:0x315e8a,0xa04712],[true,true,false]);
         }
         if(symbol==='prism-face'){
             const [first,second]=prism(p,profile,'l','lower').points;
-            return triangle(second,first,prism(p,profile,'h').points[1],['l','h','d'],'effective','surface');
+            return triangle(second,first,prism(p,profile,'h').points[1],['l','h','d'],'effective','surface',
+                [0x315e8a,0x92506a,0xa04712]);
         }
         if(symbol==='cone-axis'){
             const [center,apex]=circular(p,m,'h').points;
-            return triangle(center,apex,circular(p,m,'R').points[1],['h','r','g'],'ideal','volume');
+            return triangle(center,apex,circular(p,m,'R').points[1],['h','r','g'],'ideal','volume',
+                [0x92506a,0x246c57,0xa04712]);
         }
     }
 
@@ -143,7 +150,8 @@
         // The spherical lesson already derives the section radius from the fixed z = r/2.
         const toCanonical=(p.radius||1)/m.r;
         const sectionY=m.sectionHeight*toCanonical, sectionRadius=m.sectionRadius*toCanonical;
-        return triangle([0,sectionY,0],[0,0,0],[sectionRadius,sectionY,0],['z','ρ','r'],'ideal','volume');
+        return triangle([0,sectionY,0],[0,0,0],[sectionRadius,sectionY,0],['z','ρ','r'],'ideal','volume',
+            [0x92506a,0x246c57,0xa04712]);
     }
 
     const api = {frame,pyramid,prism,circular,box,sphere,setSquare,polygonConstruction,sphereConstruction,worldReference};

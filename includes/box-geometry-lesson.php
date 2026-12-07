@@ -57,23 +57,43 @@
 <details class="ss-formula py-topic">
 <summary>[[i18n.t('meshProperties.boxLesson.pythagoras')]]</summary>
 <p>[[i18n.t('meshProperties.boxLesson.diagonalNote')]]</p>
-<div class="round-lesson-small">
-<svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" role="img" ng-class="{'construction-active':boxEdit.highlight === 'box-base' || boxEdit.highlight === 'box-space','construction-space':boxEdit.highlight === 'box-space'}" ng-attr-aria-label="[[i18n.t('meshProperties.boxLesson.diagonalDiagram')]]">
+<?php foreach (['box-base'=>'d','box-space'=>'D'] as $constructionId=>$constructionLabel):
+    $isBase = $constructionId === 'box-base';
+    $diagram = $isBase ? 'constructionBase' : 'constructionSpace';
+    $first = $isBase ? 'lesson.a' : 'lesson.d';
+    $second = $isBase ? 'lesson.b' : 'lesson.h';
+    $result = "lesson.$constructionLabel";
+?>
+<div class="construction-row">
+<svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 122" role="img"
+    ng-class="{'construction-active':boxEdit.highlight === '<?= $constructionId ?>'}"
+    ng-attr-style="[[boxEdit.constructionStyle]]" ng-attr-aria-label="[[i18n.t('meshProperties.boxLesson.<?= $isBase ? 'baseDiagonal' : 'solidDiagonal' ?>')]]">
 <path class="ss-diagram-outline" ng-attr-d="[[lesson.diagram.outline]]"/>
 <path class="box-hidden" ng-attr-d="[[lesson.diagram.hidden]]"/>
-<path class="py-measure py-h" ng-attr-d="[[lesson.diagram.rise]]"/>
-<path class="box-base-diagonal" ng-attr-d="[[lesson.diagram.base]]"/>
-<path class="box-solid-diagonal" ng-attr-d="[[lesson.diagram.diagonal]]"/>
-<path ng-if="boxEdit.highlight === 'box-base'" class="py-measure py-active" ng-attr-d="[[lesson.diagram.constructionBase]]"/>
-<path ng-if="boxEdit.highlight === 'box-space'" class="py-measure py-active lesson-reference-dashed" ng-attr-d="[[lesson.diagram.constructionSpace]]"/>
+<?php $constructionPoints = "lesson.diagram.$diagram"; require __DIR__ . '/geometry-lesson-construction-edges.php'; ?>
+<?php foreach (($isBase ? ["lesson.cube ? 'l' : 'a'", "lesson.cube ? 'l' : 'b'", "'d'"] : ["'d'", "lesson.cube ? 'l' : 'h'", "'D'"]) as $side=>$label): ?>
+<text class="py-label construction-label construction-side-<?= $side ?>" ng-attr-x="[[lesson.diagram.<?= $diagram ?>Labels[<?= $side ?>][0] ]]" ng-attr-y="[[lesson.diagram.<?= $diagram ?>Labels[<?= $side ?>][1] ]]">[[<?= $label ?>]]</text>
+<?php endforeach; ?>
 </svg>
+<div>
+<div class="ss-formula-rule">
+<span ng-if="lesson.cube"><?= $isBase ? 'd² = l² + l²' : 'D² = d² + l²' ?></span>
+<span ng-if="!lesson.cube"><?= $isBase ? 'd² = a² + b²' : 'D² = d² + h²' ?></span>
 </div>
-<div class="py-construction-actions"><?php $constructionEdit = 'boxEdit'; $constructionId = 'box-base'; $constructionLabel = 'd'; require __DIR__ . '/geometry-lesson-construction-button.php'; ?><?php $constructionEdit = 'boxEdit'; $constructionId = 'box-space'; $constructionLabel = 'D'; require __DIR__ . '/geometry-lesson-construction-button.php'; ?></div>
-<p><var class="box-base-key">d</var> [[i18n.t('meshProperties.boxLesson.baseDiagonal')]] · <var class="box-solid-key">D</var> [[i18n.t('meshProperties.boxLesson.solidDiagonal')]]</p>
+<div class="ss-formula-application">
+<?= $constructionLabel ?> [[referenceEquality(<?= $first ?>,<?= $second ?>)]]
+√([[formatLessonOperand(<?= $first ?>)]]² + [[formatLessonOperand(<?= $second ?>)]]²)
+<strong>[[referenceEquality(<?= $first ?>,<?= $second ?>,<?= $result ?>)]] [[formatLessonOperand(<?= $result ?>)]] mm</strong>
+</div>
+<?php if (!$isBase): ?>
+<div class="ss-formula-application">d [[referenceEquality(lesson.d)]] [[formatLessonOperand(lesson.d)]] mm</div>
+<?php endif; ?>
+<?php $constructionEdit = 'boxEdit'; require __DIR__ . '/geometry-lesson-construction-button.php'; ?>
+</div>
+</div>
+<?php endforeach; ?>
 <div ng-if="lesson.cube" class="ss-formula-rule">d = l√2 · D = l√3</div>
 <div ng-if="!lesson.cube" class="ss-formula-rule">d = √(a² + b²)<br>D = √(d² + h²) = √(a² + b² + h²)</div>
-<div class="ss-formula-application">√([[formatLessonOperand(lesson.a)]]² + [[formatLessonOperand(lesson.b)]]²) <strong>[[referenceEquality(lesson.a,lesson.b,lesson.d)]] [[formatLessonOperand(lesson.d)]] mm</strong></div>
-<div class="ss-formula-application">√([[formatLessonOperand(lesson.a)]]² + [[formatLessonOperand(lesson.b)]]² + [[formatLessonOperand(lesson.h)]]²) <strong>[[referenceEquality(lesson.a,lesson.b,lesson.h,lesson.D)]] [[formatLessonOperand(lesson.D)]] mm</strong></div>
 <p ng-if="!lesson.cube">[[i18n.t('meshProperties.boxLesson.otherDiagonals')]]<br>√(a² + h²)<br>√([[formatLessonOperand(lesson.a)]]² + [[formatLessonOperand(lesson.h)]]²) [[referenceEquality(lesson.a,lesson.h,lesson.dh)]] [[formatLessonOperand(lesson.dh)]] mm<br>√(b² + h²)<br>√([[formatLessonOperand(lesson.b)]]² + [[formatLessonOperand(lesson.h)]]²) [[referenceEquality(lesson.b,lesson.h,lesson.bh)]] [[formatLessonOperand(lesson.bh)]] mm</p>
 </details>
 <details class="ss-formula py-topic">

@@ -8855,11 +8855,19 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
 .lesson-base-select.cad-select { width: auto; max-width: 100%; min-height: 28px; font-size: 12px; }
 .py-construction-actions { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .lesson-construction-button { text-align: start; font-size: 12px; }
-.py-diagram.construction-active .ss-diagram-outline:not(circle) { stroke: #a04712; stroke-width: 2.5; }
-.box-lesson .py-diagram.construction-active .ss-diagram-outline { stroke: #315e8a; stroke-width: 1.6; }
-.py-diagram.construction-active .py-measure,
-.py-diagram.construction-active .box-base-diagonal { stroke-width: 2.5; }
-.py-diagram.construction-space .box-solid-diagonal { stroke: #a04712; stroke-width: 3; }
+.construction-row { display: grid; grid-template-columns: minmax(64px, 34%) minmax(0, 1fr); align-items: center; gap: 7px; padding: 5px 0; }
+.construction-row > .ss-reference-diagram { width: 100%; min-width: 0; max-width: 100%; height: auto; }
+.construction-row + .construction-row { border-top: 1px solid #d5e0ec; }
+.construction-row .ss-formula-rule { margin: 3px 0; }
+.construction-row .ss-formula-application { overflow-wrap: anywhere; }
+.construction-edge { fill: none; stroke: #315e8a; stroke-width: 1.6; }
+.construction-side-0 { --construction-color: var(--side-0); --construction-dash: var(--dash-0); }
+.construction-side-1 { --construction-color: var(--side-1); --construction-dash: var(--dash-1); }
+.construction-side-2 { --construction-color: var(--side-2); --construction-dash: var(--dash-2); }
+.py-diagram.construction-active { outline: 1px solid #bacce1; }
+.py-diagram.construction-active .construction-edge { stroke: var(--construction-color); stroke-dasharray: var(--construction-dash); stroke-width: 2.6; }
+.py-diagram.construction-active text.construction-label { fill: var(--construction-color); font-weight: 700; stroke: none; }
+.py-diagram .construction-outline { stroke: none; }
 .py-measure-select {
     min-width: 24px;
     min-height: 24px;

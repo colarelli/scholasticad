@@ -114,3 +114,22 @@ test('construction legs, hypotenuse and right-angle mark follow the canonical fr
         assert.ok(right.clone().sub(o).cross(b.clone().sub(o)).length()<1e-8);
     }
 });
+
+test('construction strokes preserve individual reference semantics and equal cube sides',()=>{
+    const cube={width:55,height:55,depth:55};
+    const m={cube:true,state:'regular'};
+    const base=refs.box(cube,m,'box-base');
+    const space=refs.box(cube,m,'box-space');
+    assert.deepEqual(base.sides.slice(0,2).map(side=>side.label),['l','l']);
+    assert.equal(base.sides[0].color,base.sides[1].color);
+    assert.deepEqual(base.sides[2],space.sides[0]);
+    assert.equal(space.sides[2].dashed,refs.box(cube,m,'D').dashed);
+    assert.equal(refs.box(cube,{...m,state:'ideal'},'box-space').sides.every(side=>side.dashed),true);
+    const profile=THREE.PyramidGeometry.getRegularBaseProfile(5);
+    const p={width:32,depth:32,height:60};
+    for(const id of ['pyramid-apothem','pyramid-edge']){
+        for(const side of refs.polygonConstruction(p,profile,{},id).sides){
+            assert.equal(side.dashed,refs.pyramid(p,profile,side.label).dashed);
+        }
+    }
+});

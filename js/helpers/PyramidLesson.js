@@ -78,7 +78,7 @@
         const wire=footprint.map(p=>'M '+top.join(' ')+' L '+p.join(' ')).join(' ');
         function section(width){
             const s=Math.min(54/m.h,64/width),top=[22,70-m.h*s],end=[22+width*s,70];
-            return {shape:points([[22,70],top,end]),top,end,h:[13,(top[1]+70)/2],base:[(22+end[0])/2,84],
+            return {shape:points([[22,70],top,end]),construction:[[22,70],top,end],top,end,h:[13,(top[1]+70)/2],base:[(22+end[0])/2,84],
                 slope:[(22+end[0])/2+6,(top[1]+70)/2-2]};
         }
         return {...baseDiagram(profile),
@@ -105,7 +105,8 @@
             height:[[31,91],[31,91-m.h*scale]],heightLabel:[23,94-m.h*scale/2],
             diagonalLabel:[(a[0]+c[0])/2+8,(a[1]+c[1])/2-4],
             face:{points:points([[21,72],[21+w,72],[21+w,72-h],[21,72-h]]),
-                diagonal:[[21,72],[21+w,72-h]],heightLabel:[13,75-h/2],sideLabel:[21+w/2,87],
+                construction:[[21+w,72],[21,72],[21+w,72-h]],
+                diagonal:[[21,72],[21+w,72-h]],heightLabel:[29+w,75-h/2],sideLabel:[21+w/2,87],
                 diagonalLabel:[27+w/2,68-h/2]}};
     }
     function measureCircular(p,axes,nativeCone){
