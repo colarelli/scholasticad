@@ -2916,7 +2916,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php $referenceEdit = 'squareSceneEdit'; require __DIR__ . '/includes/geometry-lesson-reference-note.php'; ?>
 <p id="ss-reference-note" class="ss-reference-note" ng-show="infoVisible">[[i18n.t('meshProperties.setSquare.referenceNote')]]</p>
 <div class="ss-reference-overview">
-<svg class="ss-reference-diagram py-diagram" viewBox="0 0 172 142" role="img" aria-labelledby="ss-diagram-title">
+<svg class="ss-reference-diagram py-diagram" ng-class="{'construction-active':squareSceneEdit.highlight === 'square-pythagoras'}" viewBox="0 0 172 142" role="img" aria-labelledby="ss-diagram-title">
 <title id="ss-diagram-title">[[i18n.t('meshProperties.setSquare.referenceDiagram')]]</title>
 <path class="ss-diagram-outline" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.top]] V [[triangle.diagram.base]] H [[triangle.diagram.right]] Z"/>
 <path class="ss-diagram-right-angle" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.base-9]] h 9 v 9"/>
@@ -2958,6 +2958,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php require __DIR__ . '/includes/geometry-lesson-rounding.php'; ?>
 <div class="ss-formula">
 <h5>[[i18n.t('meshProperties.setSquare.referencePythagoras')]]</h5>
+<div ng-if="getSquareSceneLesson()"><?php $constructionEdit = 'squareSceneEdit'; $constructionId = 'square-pythagoras'; $constructionLabel = 'a, b, c'; require __DIR__ . '/includes/geometry-lesson-construction-button.php'; ?></div>
 <div class="ss-formula-rule"><math><mi>c</mi><mo>=</mo><msqrt><mrow><msup><mi>a</mi><mn>2</mn></msup><mo>+</mo><msup><mi>b</mi><mn>2</mn></msup></mrow></msqrt></math></div>
 <div class="ss-formula-application">
 <math><mi>c</mi><mo>[[referenceEquality(triangle.a,triangle.b)]]</mo><msqrt><mrow><msup><mn>[[formatLessonOperand(triangle.a)]]</mn><mn>2</mn></msup><mo>+</mo><msup><mn>[[formatLessonOperand(triangle.b)]]</mn><mn>2</mn></msup></mrow></msqrt></math>

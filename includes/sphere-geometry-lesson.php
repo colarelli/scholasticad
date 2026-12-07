@@ -86,7 +86,7 @@
 <details class="ss-formula py-topic">
 <summary>[[i18n.t('meshProperties.sphereLesson.section')]]</summary>
 <p>[[i18n.t('meshProperties.sphereLesson.sectionNote')]]</p>
-<div class="round-lesson-small"><svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" role="img" ng-attr-aria-label="[[i18n.t('meshProperties.sphereLesson.sectionDiagram')]]">
+<div class="round-lesson-small"><svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" role="img" ng-attr-aria-label="[[i18n.t('meshProperties.sphereLesson.sectionDiagram')]]" ng-class="{'construction-active':sphereEdit.highlight === 'sphere-section'}">
 <circle class="ss-diagram-outline" cx="78" cy="58" r="43"/>
 <path class="sphere-equator" d="M21 36.5H135"/>
 <ellipse class="sphere-section" cx="78" cy="36.5" rx="37.24" ry="9"/>
@@ -94,8 +94,10 @@
 <path class="sphere-equator" d="M78 43H84.5V36.5"/>
 <text class="py-label" x="67" y="52">z</text><text class="py-label" x="95" y="30">ρ</text><text class="py-label" x="99" y="56">r</text>
 </svg></div>
+<?php $constructionEdit = 'sphereEdit'; $constructionId = 'sphere-section'; $constructionLabel = 'r, z, ρ'; require __DIR__ . '/geometry-lesson-construction-button.php'; ?>
+
 <div class="ss-formula-rule">ρ = √(r² − z²)<br>z = r / 2 ⇒ ρ = r√3 / 2</div>
-<div class="ss-formula-application">√([[formatLessonOperand(lesson.r)]]² − [[formatLessonOperand(lesson.r/2)]]²) <strong>≈ [[formatLessonOperand(lesson.sectionRadius)]] mm</strong></div>
+<div class="ss-formula-application">√([[formatLessonOperand(lesson.r)]]² − [[formatLessonOperand(lesson.sectionHeight)]]²) <strong>≈ [[formatLessonOperand(lesson.sectionRadius)]] mm</strong></div>
 </details>
 <details class="ss-formula py-topic">
 <summary>[[i18n.t('meshProperties.sphereLesson.arch')]]</summary>

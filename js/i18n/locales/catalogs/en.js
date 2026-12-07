@@ -1,5 +1,6 @@
 window.ScholastiCADBootstrapLocales.en = {
   translation: {
+    "meshProperties.geometryLesson.showInSolid": "Show on solid",
     "meshProperties.geometryLesson.sceneReference.lowerBase": "Bottom base",
     "meshProperties.geometryLesson.sceneReference.baseChoice": "Reference base",
     "meshProperties.geometryLesson.sceneReference.base": "Reference in the base plane",

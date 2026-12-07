@@ -37,8 +37,14 @@ sugarcadApp.directive('pyramidLesson', function(){
                 m.canBuild=!baked.length && [0,4,8].every(i=>Math.abs(Math.hypot(...world.elements.slice(i,i+3))-1)<1e-8);
                 if(m.state==='regular'){
                     const profile=circular?null:prism?api.prismProfile(p):THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides);
-                    m.reference=(symbol,base)=>circular?references.circular(p,m,symbol,base):
-                        prism?references.prism(p,profile,symbol,base):references.pyramid(p,profile,symbol);
+                    m.reference=(symbol,base)=>{
+                        if(symbol==='cone-axis'&&m.cone || symbol==='prism-face'&&prism ||
+                            !circular&&!prism&&['pyramid-apothem','pyramid-edge'].includes(symbol)){
+                            return references.polygonConstruction(p,profile,m,symbol);
+                        }
+                        return circular?references.circular(p,m,symbol,base):
+                            prism?references.prism(p,profile,symbol,base):references.pyramid(p,profile,symbol);
+                    };
                     m.referenceFrame=frame;
                 }
             }
@@ -105,5 +111,41 @@ sugarcadApp.directive('pyramidLesson', function(){
             }
             angular.extend(p,sizes,{regularBase:true});
         };
+    }};
+});
+
+sugarcadApp.directive('lessonConstruction',function(){
+    return {link:function(scope,element,attrs){
+        const button=element[0];
+        const id=attrs.lessonConstruction;
+        const toggle=()=>scope.$apply(()=>{
+            const edit=scope.$eval(attrs.lessonConstructionEdit);
+            edit.highlight=edit.highlight===id?null:id;
+        });
+        const keydown=event=>{
+            if(event.key!=='Enter'&&event.key!==' ') return;
+            event.preventDefault();
+            event.stopPropagation();
+            if(!event.repeat) toggle();
+        };
+        const close=event=>{
+            if(event.target.open) return;
+            scope.$evalAsync(()=>{
+                const edit=scope.$eval(attrs.lessonConstructionEdit);
+                if(edit?.highlight===id) edit.highlight=null;
+            });
+        };
+        const disclosures=[];
+        for(let parent=button.parentElement;parent&&!parent.classList.contains('ss-reference');parent=parent.parentElement){
+            if(parent.tagName==='DETAILS') disclosures.push(parent);
+        }
+        button.addEventListener('click',toggle);
+        button.addEventListener('keydown',keydown);
+        disclosures.forEach(details=>details.addEventListener('toggle',close));
+        scope.$on('$destroy',()=>{
+            button.removeEventListener('click',toggle);
+            button.removeEventListener('keydown',keydown);
+            disclosures.forEach(details=>details.removeEventListener('toggle',close));
+        });
     }};
 });

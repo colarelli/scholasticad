@@ -8853,6 +8853,13 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
 .lesson-base-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 5px; }
 .lesson-base-heading .py-heading { margin-bottom: 0; }
 .lesson-base-select.cad-select { width: auto; max-width: 100%; min-height: 28px; font-size: 12px; }
+.py-construction-actions { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.lesson-construction-button { text-align: start; font-size: 12px; }
+.py-diagram.construction-active .ss-diagram-outline:not(circle) { stroke: #a04712; stroke-width: 2.5; }
+.box-lesson .py-diagram.construction-active .ss-diagram-outline { stroke: #315e8a; stroke-width: 1.6; }
+.py-diagram.construction-active .py-measure,
+.py-diagram.construction-active .box-base-diagonal { stroke-width: 2.5; }
+.py-diagram.construction-space .box-solid-diagonal { stroke: #a04712; stroke-width: 3; }
 .py-measure-select {
     min-width: 24px;
     min-height: 24px;

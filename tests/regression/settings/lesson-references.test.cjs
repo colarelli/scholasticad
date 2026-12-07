@@ -47,6 +47,9 @@ test('ideal circles are closed and distinct from a base polygon',()=>{
         assert.equal(y,15);
         assert.ok(Math.abs(Math.hypot(x,z)-15)<1e-10);
     }
+    const lower=refs.circular(p,{cone:false},'C','lower');
+    assert.deepEqual(lower.points,base.points.map(([x,y,z])=>[x,-y,z]));
+    assert.deepEqual(refs.circular(p,{cone:false},'h','upper'),refs.circular(p,{cone:false},'h','lower'));
     assert.equal(refs.circular(p,{cone:false},'g'),null);
     assert.deepEqual(refs.circular({...p,radiusBottom:0},{cone:true,inverted:true},'g').points,
         [[15,15,0],[0,-15,0]]);
@@ -73,4 +76,41 @@ test('box and ellipsoid classification constrain reference semantics',()=>{
     assert.equal(refs.sphere({radius:8},'ellipsoid','C'),undefined);
     assert.deepEqual(refs.sphere({radius:8},'ellipsoid','c').points,[[0,0,0],[0,0,8]]);
     assert.deepEqual(refs.setSquare({a:50,b:30},4,'b').points,[[-25,2,15],[-25,2,-15]]);
+});
+
+test('construction legs, hypotenuse and right-angle mark follow the canonical frame',()=>{
+    const profile=THREE.PyramidGeometry.getRegularBaseProfile(5);
+    const p={width:profile.rawWidth*27,depth:profile.rawDepth*27,height:45,regularBase:true};
+    const prism={height:24,radiusTop:14,radialSegments:6,thetaStart:.34};
+    const cone={height:24,radius:14};
+    const box={width:10,height:18,depth:22};
+    const rotation=new THREE.Matrix4().makeRotationZ(.5);
+    const frame=new THREE.Matrix4().makeScale(-2,2,2).premultiply(rotation);
+    frame.setPosition(new THREE.Vector3(8,19,-7));
+    const at=(id,reference)=>refs.worldReference({referenceFrame:frame,reference},id);
+    const pyramid=id=>at(id,symbol=>refs.polygonConstruction(p,profile,{},symbol));
+    const apothem=pyramid('pyramid-apothem'), edge=pyramid('pyramid-edge');
+    assert.deepEqual(apothem.vertices.slice(0,2),edge.vertices.slice(0,2));
+    const axes=[[2,0,0],[0,2,0],[0,0,2]];
+    const m=lesson.measure(p,profile,axes);
+    const boxReference=id=>at(id,symbol=>refs.box(box,{cube:false,state:'regular'},symbol));
+    const flat=boxReference('box-base'), space=boxReference('box-space');
+    assert.deepEqual([flat.vertices[2],flat.vertices[1]],space.vertices.slice(0,2));
+    for(const [construction,expected] of [
+        [apothem,[m.h,m.r,m.a]],[edge,[m.h,m.R,m.e]],
+        [at('prism-face',id=>refs.polygonConstruction(prism,lesson.prismProfile(prism),{},id)),[28,48,Math.hypot(28,48)]],
+        [at('cone-axis',id=>refs.polygonConstruction(cone,null,{cone:true},id)),[48,28,Math.hypot(28,48)]],
+        [flat,[20,44,Math.hypot(20,44)]],[space,[Math.hypot(20,44),36,Math.hypot(20,44,36)]],
+        [at('square-pythagoras',id=>refs.setSquare({a:5,b:12},2,id)),[10,24,26]],
+        [at('sphere-section',()=>refs.sphereConstruction({radius:8},{r:16,sectionHeight:8,sectionRadius:8*Math.sqrt(3)})),[8,8*Math.sqrt(3),16]]
+    ]){
+        const [o,a,b]=construction.vertices;
+        const sides=[o.distanceTo(a),o.distanceTo(b),a.distanceTo(b)];
+        sides.forEach((value,i)=>assert.ok(Math.abs(value-expected[i])<1e-8));
+        assert.ok(Math.abs(a.clone().sub(o).dot(b.clone().sub(o)))<1e-8);
+        const [left,corner,right]=construction.angle;
+        assert.ok(Math.abs(corner.clone().sub(left).dot(right.clone().sub(corner)))<1e-8);
+        assert.ok(left.clone().sub(o).cross(a.clone().sub(o)).length()<1e-8);
+        assert.ok(right.clone().sub(o).cross(b.clone().sub(o)).length()<1e-8);
+    }
 });

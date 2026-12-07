@@ -1,5 +1,6 @@
 window.ScholastiCADBootstrapLocales.hr = {
   translation: {
+    "meshProperties.geometryLesson.showInSolid": "Prikaži na tijelu",
     "meshProperties.geometryLesson.sceneReference.lowerBase": "Donja baza",
     "meshProperties.geometryLesson.sceneReference.baseChoice": "Referentna baza",
     "meshProperties.geometryLesson.sceneReference.base": "Referenca u ravnini baze",

@@ -31,6 +31,7 @@
         const path=(...points)=>'M'+points.join('L');
         return {outline:path(p,q,r,v,w,t,p)+' '+path(t,u,v)+' '+path(q,u),
             hidden:path(p,s,r)+' '+path(s,w), base:path(p,r), diagonal:path(p,v), rise:path(r,v),
+            constructionBase:path(p,q,r,p),constructionSpace:path(p,r,v,p),
             references:{l:path(p,q),a:path(p,q),b:path(q,r),h:path(r,v),d:path(p,r),D:path(p,v),
                 dh:path(s,v),bh:path(q,v)},
             labels:[{x:(p[0]+q[0])/2,y:p[1]+12,symbol:'a'},{x:(q[0]+r[0])/2+8,y:(q[1]+r[1])/2+7,symbol:'b'},

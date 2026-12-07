@@ -20,7 +20,9 @@ sugarcadApp.directive('sphereLesson', function(){
             const axes=[0,4,8].map(i=>frame.elements.slice(i,i+3));
             lesson=api.measure(g.parameters,axes,modified);
             if(lesson.state==='sphere'||lesson.state==='ellipsoid'){
-                lesson.reference=symbol=>references.sphere(g.parameters,lesson.state,symbol);
+                lesson.reference=symbol=>symbol==='sphere-section'&&lesson.state==='sphere'
+                    ? references.sphereConstruction(g.parameters,lesson)
+                    : references.sphere(g.parameters,lesson.state,symbol);
                 lesson.referenceFrame=frame;
             }
             lesson.canRestore=lesson.state==='ellipsoid'&&

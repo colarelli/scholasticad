@@ -21,7 +21,7 @@
         // Each horizontal band is a frustum of similar regular polygons.
         const ratio=volumeRatio(columns,rows);
         return {state:'sphere',r:a,d:2*a,C:2*Math.PI*a,S:4*Math.PI*a*a,V,
-            meshV:V*ratio,meshDifference:100*(1-ratio),sectionRadius:a*Math.sqrt(3)/2,columns,rows,phiStart};
+            meshV:V*ratio,meshDifference:100*(1-ratio),sectionHeight:a/2,sectionRadius:a*Math.sqrt(3)/2,columns,rows,phiStart};
     }
     function volumeRatio(n,m){
         const sector=2*Math.PI/n;

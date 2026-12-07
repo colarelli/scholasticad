@@ -1,5 +1,6 @@
 window.ScholastiCADBootstrapLocales.tr = {
   translation: {
+    "meshProperties.geometryLesson.showInSolid": "Cisimde göster",
     "meshProperties.geometryLesson.sceneReference.lowerBase": "Alt taban",
     "meshProperties.geometryLesson.sceneReference.baseChoice": "Referans tabanı",
     "meshProperties.geometryLesson.sceneReference.base": "Taban düzlemindeki referans",

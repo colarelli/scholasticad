@@ -1,5 +1,6 @@
 window.ScholastiCADBootstrapLocales.sq = {
   translation: {
+    "meshProperties.geometryLesson.showInSolid": "Shfaq në trup",
     "meshProperties.geometryLesson.sceneReference.lowerBase": "Baza e poshtme",
     "meshProperties.geometryLesson.sceneReference.baseChoice": "Baza e referencës",
     "meshProperties.geometryLesson.sceneReference.base": "Referencë në planin e bazës",

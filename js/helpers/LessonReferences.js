@@ -24,8 +24,18 @@
         if(lesson.cachedReference?.symbol === symbol && lesson.cachedReference.base === base) return lesson.cachedReference;
         const reference = lesson.reference(symbol,base);
         if(!reference) return null;
-        const points = reference.points.map(point =>
-            new THREE.Vector3(...point).applyMatrix4(lesson.referenceFrame));
+        const toWorld = point => new THREE.Vector3(...point).applyMatrix4(lesson.referenceFrame);
+        if(reference.vertices){
+            const vertices=reference.vertices.map(toWorld);
+            const [corner,a,b]=vertices;
+            const first=a.clone().sub(corner), second=b.clone().sub(corner);
+            const size=Math.min(first.length(),second.length())*.14;
+            first.setLength(size);
+            second.setLength(size);
+            const angle=[corner.clone().add(first),corner.clone().add(first).add(second),corner.clone().add(second)];
+            return lesson.cachedReference={...reference,vertices,angle,symbol,base};
+        }
+        const points = reference.points.map(toWorld);
         const anchor = (reference.anchor
             ? new THREE.Vector3(...reference.anchor).applyMatrix4(lesson.referenceFrame)
             : points[0].clone().lerp(points[points.length - 1],.5));
@@ -69,6 +79,15 @@
     }
 
     function box(p,m,symbol){
+        if(symbol==='box-base'||symbol==='box-space'){
+            const regularBox={...m,cube:false};
+            const at=name=>box(p,regularBox,name).points;
+            const [start,corner]=at('d');
+            const kind=m.state==='ideal'?'ideal':'effective';
+            return symbol==='box-base'
+                ? triangle(at('a')[1],start,corner,[m.cube?'l':'a',m.cube?'l':'b','d'],kind,'base')
+                : triangle(corner,start,at('h')[1],['d',m.cube?'l':'h','D'],kind,'volume');
+        }
         const x=p.width/2,y=p.height/2,z=p.depth/2;
         const start=[-x,-y,z], right=[x,-y,z], corner=[x,-y,-z], upper=[x,y,-z];
         if(symbol==='l' && !m.cube || m.cube && ['a','b','h','dh','bh'].includes(symbol)) return null;
@@ -94,11 +113,40 @@
     function setSquare(m,thickness,symbol){
         const y=thickness/2;
         const origin=[-m.a/2,y,m.b/2], endA=[m.a/2,y,m.b/2], endB=[-m.a/2,y,-m.b/2];
+        if(symbol==='square-pythagoras') return triangle(origin,endA,endB,['a','b','c'],'ideal','base');
         const segments={a:[origin,endA],b:[origin,endB],c:[endA,endB]};
         return segments[symbol] && {points:segments[symbol],dashed:true,kind:'ideal',location:'base'};
     }
 
-    const api = {frame,pyramid,prism,circular,box,sphere,setSquare,worldReference};
+    function triangle(corner,a,b,labels,kind,location){
+        return {vertices:[corner,a,b],labels,kind,location};
+    }
+
+    function polygonConstruction(p,profile,m,symbol){
+        if(symbol==='pyramid-apothem'||symbol==='pyramid-edge'){
+            const [center,apex]=pyramid(p,profile,'h').points;
+            const apothem=symbol==='pyramid-apothem';
+            const [,foot]=pyramid(p,profile,apothem?'r':'R').points;
+            return triangle(center,apex,foot,apothem?['h','r','a']:['h','R','e'],'effective','volume');
+        }
+        if(symbol==='prism-face'){
+            const [first,second]=prism(p,profile,'l','lower').points;
+            return triangle(second,first,prism(p,profile,'h').points[1],['l','h','d'],'effective','surface');
+        }
+        if(symbol==='cone-axis'){
+            const [center,apex]=circular(p,m,'h').points;
+            return triangle(center,apex,circular(p,m,'R').points[1],['h','r','g'],'ideal','volume');
+        }
+    }
+
+    function sphereConstruction(p,m){
+        // The spherical lesson already derives the section radius from the fixed z = r/2.
+        const toCanonical=(p.radius||1)/m.r;
+        const sectionY=m.sectionHeight*toCanonical, sectionRadius=m.sectionRadius*toCanonical;
+        return triangle([0,sectionY,0],[0,0,0],[sectionRadius,sectionY,0],['z','ρ','r'],'ideal','volume');
+    }
+
+    const api = {frame,pyramid,prism,circular,box,sphere,setSquare,polygonConstruction,sphereConstruction,worldReference};
     if(typeof module === 'object' && module.exports) module.exports = api;
     else root.ScholastiCADLessonReferences = api;
 })(globalThis);

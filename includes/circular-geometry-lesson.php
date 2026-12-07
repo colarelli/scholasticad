@@ -74,14 +74,16 @@
 </details>
 <details class="ss-formula py-topic" ng-if="lesson.cone"><summary>[[i18n.t('meshProperties.circularLesson.pythagoras')]]</summary>
 <p>[[i18n.t('meshProperties.circularLesson.pythagorasNote')]]</p><div class="round-lesson-small">
-<svg class="ss-reference-diagram py-diagram" viewBox="0 0 112 101" role="img" aria-label="[[i18n.t('meshProperties.circularLesson.sectionDiagram')]]">
+<svg class="ss-reference-diagram py-diagram" viewBox="0 0 112 101" role="img" aria-label="[[i18n.t('meshProperties.circularLesson.sectionDiagram')]]" ng-class="{'construction-active':pyramidLessonEdit.highlight === 'cone-axis'}">
 <polygon class="ss-diagram-outline" ng-attr-points="[[lesson.diagram.section]]"/>
 <line class="py-measure py-h" ng-class="{'py-active':pyramidLessonEdit.highlight === 'h'}" x1="26" y1="78" x2="26" ng-attr-y2="[[lesson.diagram.sectionY ]]"/>
 <line class="py-measure py-g" ng-class="{'py-active':pyramidLessonEdit.highlight === 'g'}" x1="26" ng-attr-y1="[[lesson.diagram.sectionY ]]" ng-attr-x2="[[lesson.diagram.sectionX ]]" y2="78"/>
 <text class="py-label py-h" x="16" ng-attr-y="[[(lesson.diagram.sectionY+78)/2]]">h</text>
 <text class="py-label" ng-attr-x="[[(lesson.diagram.sectionX+26)/2]]" y="94">r</text>
 <text class="py-label py-g" ng-attr-x="[[(lesson.diagram.sectionX+26)/2+9]]" ng-attr-y="[[(lesson.diagram.sectionY+78)/2-4]]">g</text>
-</svg></div><div class="ss-formula-rule"><math><mi>g</mi><mo>=</mo><msqrt><mrow><msup><mi>r</mi><mn>2</mn></msup><mo>+</mo><msup><mi>h</mi><mn>2</mn></msup></mrow></msqrt></math></div>
+</svg></div>
+<?php $constructionEdit = 'pyramidLessonEdit'; $constructionId = 'cone-axis'; $constructionLabel = 'r, h, g'; require __DIR__ . '/geometry-lesson-construction-button.php'; ?>
+<div class="ss-formula-rule"><math><mi>g</mi><mo>=</mo><msqrt><mrow><msup><mi>r</mi><mn>2</mn></msup><mo>+</mo><msup><mi>h</mi><mn>2</mn></msup></mrow></msqrt></math></div>
 <div class="ss-formula-application">√([[formatLessonOperand(lesson.R)]]² + [[formatLessonOperand(lesson.h)]]²) <strong>[[referenceEquality(lesson.R,lesson.h,lesson.g)]] [[formatLessonOperand(lesson.g)]] mm</strong></div>
 </details>
 <details class="ss-formula py-topic"><summary>[[i18n.t('meshProperties.geometryLesson.surfaceTopic')]]</summary>
