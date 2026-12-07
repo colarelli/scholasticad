@@ -1,5 +1,8 @@
 window.ScholastiCADBootstrapLocales.sl = {
   translation: {
+    "meshProperties.geometryLesson.sceneReference.lowerBase": "Spodnja osnovna ploskev",
+    "meshProperties.geometryLesson.sceneReference.baseChoice": "Referenčna osnovna ploskev",
+    "meshProperties.geometryLesson.sceneReference.base": "Referenca v ravnini osnovne ploskve",
     "relief.alpha": "Alfa",
     "relief.alphaNewTab": "Odpri laboratorij alfa v novem zavihku",
     "relief.aiDepth": "Ocenjena globina (UI)",

@@ -11,7 +11,9 @@
 <p class="sr-only" id="round-measure-hint">[[i18n.t('meshProperties.geometryLesson.highlightMeasure')]]</p>
 <p class="round-ideal-label" ng-hide="pyramidLessonEdit.referenceKind === 'ideal'">[[i18n.t('meshProperties.circularLesson.idealLabel')]]</p>
 <?php $referenceEdit = 'pyramidLessonEdit'; require __DIR__ . '/geometry-lesson-reference-note.php'; ?>
-<h5 class="py-heading">[[i18n.t('meshProperties.polygonLesson.base')]]</h5>
+<div class="lesson-base-heading"><h5 class="py-heading">[[i18n.t('meshProperties.polygonLesson.base')]]</h5>
+<?php $baseSelectCondition = '!lesson.cone'; require __DIR__ . '/geometry-lesson-base-select.php'; ?>
+</div>
 <div class="ss-reference-overview"><svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" role="img" aria-label="[[i18n.t(!lesson.cone && pyramidLessonEdit.highlight === 'C' ? 'meshProperties.circularLesson.meshDiagram' : 'meshProperties.circularLesson.baseDiagram')]]">
 <circle class="ss-diagram-outline lesson-reference-dashed" ng-class="{'py-active':pyramidLessonEdit.highlight === 'C', 'round-compare-circle':!lesson.cone && pyramidLessonEdit.highlight === 'C'}" cx="78" cy="57" r="39"/>
 <polygon ng-if="!lesson.cone && pyramidLessonEdit.highlight === 'C'" class="round-compare-polygon" ng-attr-points="[[lesson.diagram.meshPolygon]]" transform="translate(78 57) scale(.9285714286) translate(-62 -53)"/>

@@ -92,8 +92,9 @@
             };
             const redraw = () => scope.render?.();
             scope.$watch(() => read(scope.actualObject,edit.highlight),reference=>{
-                edit.referenceKind = reference?.kind;
-                edit.upperReferenceBase = reference?.upperBase;
+                edit.referenceKind = reference?.kind==='effective'
+                    ? {base:'base',volume:'internal',surface:'effective'}[reference.location]
+                    : reference?.kind;
             });
             scope.$watchGroup([() => edit.highlight, () => scope.actualObject, () => scope.activeContextualTool], ([symbol,mesh,tool]) => {
                 if(tool !== 'settings') edit.highlight = null;

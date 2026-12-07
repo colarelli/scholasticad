@@ -4,7 +4,7 @@ sugarcadApp.directive('pyramidLesson', function(){
         const api=window.ScholastiCADPyramidLesson;
         const references=window.ScholastiCADLessonReferences;
         const locale=window.ScholastiCADI18n.getLocale;
-        const edit=scope.pyramidLessonEdit={mode:'l',text:'',highlight:null,error:null};
+        const edit=scope.pyramidLessonEdit={mode:'l',text:'',highlight:null,error:null,base:'upper'};
         const empty=[];
         let previousMesh, previousFrame, rows=empty;
         scope.getPyramidLesson=function(){
@@ -21,6 +21,7 @@ sugarcadApp.directive('pyramidLesson', function(){
             if(mesh!==previousMesh){
                 edit.mode=circular?'R':'l';
                 edit.highlight=null;
+                edit.base='upper';
             }
             previousMesh=mesh;
             previousFrame=key;
@@ -36,8 +37,8 @@ sugarcadApp.directive('pyramidLesson', function(){
                 m.canBuild=!baked.length && [0,4,8].every(i=>Math.abs(Math.hypot(...world.elements.slice(i,i+3))-1)<1e-8);
                 if(m.state==='regular'){
                     const profile=circular?null:prism?api.prismProfile(p):THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides);
-                    m.reference=symbol=>circular?references.circular(p,m,symbol):
-                        prism?references.prism(p,profile,symbol):references.pyramid(p,profile,symbol);
+                    m.reference=(symbol,base)=>circular?references.circular(p,m,symbol,base):
+                        prism?references.prism(p,profile,symbol,base):references.pyramid(p,profile,symbol);
                     m.referenceFrame=frame;
                 }
             }
@@ -45,8 +46,9 @@ sugarcadApp.directive('pyramidLesson', function(){
         };
         window.ScholastiCADLessonOverlay.bind(scope,edit,symbol=>{
             const m=scope.getPyramidLesson()[0];
-            return references.worldReference(m,symbol);
+            return references.worldReference(m,symbol,edit.base);
         });
+        scope.refreshLessonBase=()=>scope.render();
         function sync(){
             const m=scope.getPyramidLesson()[0],value=m?.[edit.mode];
             edit.initial=Number.isFinite(value)?scope.formatLessonInput(value):'';

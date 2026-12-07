@@ -57,11 +57,11 @@ test('prism base references use the canonical upper face without moving the late
     const profile=lesson.prismProfile(p);
     for(const symbol of ['l','R','r']){
         const reference=refs.prism(p,profile,symbol);
-        assert.ok(reference.upperBase);
         assert.ok(reference.points.every(point=>point[1]===15));
+        assert.ok(refs.prism(p,profile,symbol,'lower').points.every(point=>point[1]===-15));
     }
     assert.deepEqual(refs.prism(p,profile,'d').points.map(point=>point[1]),[-15,15]);
-    assert.equal(refs.prism(p,profile,'r').kind,'internal');
+    assert.equal(refs.prism(p,profile,'r').location,'base');
     assert.equal(refs.prism(p,profile,'l').kind,'effective');
 });
 

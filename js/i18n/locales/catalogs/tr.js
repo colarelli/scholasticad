@@ -1,5 +1,8 @@
 window.ScholastiCADBootstrapLocales.tr = {
   translation: {
+    "meshProperties.geometryLesson.sceneReference.lowerBase": "Alt taban",
+    "meshProperties.geometryLesson.sceneReference.baseChoice": "Referans tabanı",
+    "meshProperties.geometryLesson.sceneReference.base": "Taban düzlemindeki referans",
     "relief.alpha": "Alfa",
     "relief.alphaNewTab": "Alfa laboratuvarını yeni sekmede aç",
     "relief.aiDepth": "Tahmini derinlik (YZ)",

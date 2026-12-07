@@ -8850,6 +8850,9 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
 .py-diagram .lesson-reference-dashed { stroke-dasharray: 4 3; }
 .py-diagram .round-compare-circle { fill: none; stroke-width: 2; }
 .round-compare-polygon { fill: none; stroke: #315e8a; stroke-width: 1.2; }
+.lesson-base-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 5px; }
+.lesson-base-heading .py-heading { margin-bottom: 0; }
+.lesson-base-select.cad-select { width: auto; max-width: 100%; min-height: 28px; font-size: 12px; }
 .py-measure-select {
     min-width: 24px;
     min-height: 24px;

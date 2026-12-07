@@ -1,5 +1,8 @@
 window.ScholastiCADBootstrapLocales.el = {
   translation: {
+    "meshProperties.geometryLesson.sceneReference.lowerBase": "Κάτω βάση",
+    "meshProperties.geometryLesson.sceneReference.baseChoice": "Βάση αναφοράς",
+    "meshProperties.geometryLesson.sceneReference.base": "Αναφορά στο επίπεδο της βάσης",
     "relief.alpha": "Άλφα",
     "relief.alphaNewTab": "Άνοιγμα του εργαστηρίου άλφα σε νέα καρτέλα",
     "relief.aiDepth": "Εκτιμώμενο βάθος (ΤΝ)",

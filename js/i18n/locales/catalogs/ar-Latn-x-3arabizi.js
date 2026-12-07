@@ -1,5 +1,8 @@
 window.ScholastiCADBootstrapLocales["ar-Latn-x-3arabizi"] = {
   translation: {
+    "meshProperties.geometryLesson.sceneReference.lowerBase": "El qa3da el sofleyya",
+    "meshProperties.geometryLesson.sceneReference.baseChoice": "Qa3det el marg3",
+    "meshProperties.geometryLesson.sceneReference.base": "Marg3 fi mostawa el qa3da",
     "relief.alpha": "Alfa",
     "relief.alphaNewTab": "Efta7 ma3mal alfa fe tab gedida",
     "relief.aiDepth": "3om2 mota2addar (AI)",

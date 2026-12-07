@@ -1,5 +1,8 @@
 window.ScholastiCADBootstrapLocales.sq = {
   translation: {
+    "meshProperties.geometryLesson.sceneReference.lowerBase": "Baza e poshtme",
+    "meshProperties.geometryLesson.sceneReference.baseChoice": "Baza e referencës",
+    "meshProperties.geometryLesson.sceneReference.base": "Referencë në planin e bazës",
     "relief.alpha": "Alfa",
     "relief.alphaNewTab": "Hap laboratorin alfa në një skedë të re",
     "relief.aiDepth": "Thellësi e vlerësuar (IA)",

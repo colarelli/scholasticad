@@ -1,5 +1,8 @@
 window.ScholastiCADBootstrapLocales.hr = {
   translation: {
+    "meshProperties.geometryLesson.sceneReference.lowerBase": "Donja baza",
+    "meshProperties.geometryLesson.sceneReference.baseChoice": "Referentna baza",
+    "meshProperties.geometryLesson.sceneReference.base": "Referenca u ravnini baze",
     "relief.alpha": "Alfa",
     "relief.alphaNewTab": "Otvori alfa laboratorij u novoj kartici",
     "relief.aiDepth": "Procijenjena dubina (UI)",

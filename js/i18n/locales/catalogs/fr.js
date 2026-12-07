@@ -1,5 +1,8 @@
 window.ScholastiCADBootstrapLocales.fr = {
   translation: {
+    "meshProperties.geometryLesson.sceneReference.lowerBase": "Base inférieure",
+    "meshProperties.geometryLesson.sceneReference.baseChoice": "Base de référence",
+    "meshProperties.geometryLesson.sceneReference.base": "Référence dans le plan de la base",
     "relief.alpha": "Alpha",
     "relief.alphaNewTab": "Ouvrir le laboratoire alpha dans un nouvel onglet",
     "relief.aiDepth": "Profondeur estimée (IA)",
