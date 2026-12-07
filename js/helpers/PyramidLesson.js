@@ -95,6 +95,7 @@
         const mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];
         const center=[79,57],vertex=base[0],edge=mid(vertex,base[1]);
         return {base:points(base),center,vertex,edge,first:base[0],second:base[1],
+            perimeterLabel:edge.map((v,i)=>center[i]+1.29*(v-center[i])),
             baseLabels:{l:[edge[0],edge[1]-5],r:[edge[0]-9,mid(edge,center)[1]],R:[mid(vertex,center)[0]+5,mid(vertex,center)[1]+2]}};
     }
     function diagrams(m,profile){

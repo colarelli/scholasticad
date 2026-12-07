@@ -6,10 +6,22 @@
         return result.premultiply(mesh.matrixWorld);
     }
 
-    function pyramid(parameters, profile, symbol){
+    function contour(vertices,dashed=false,kind='effective'){
+        const [a,b]=vertices;
+        return {points:[...vertices,a],anchor:a.map((x,i)=>(x+b[i])/2),closed:true,dashed,kind,location:'base'};
+    }
+
+    function pyramid(parameters, profile, symbol, state='regular'){
         const {width, height, depth} = parameters;
         const y = -height / 2;
         const point = vertex => [vertex.x * width / profile.rawWidth, y, vertex.z * depth / profile.rawDepth];
+        if(symbol==='P'){
+            if(state==='nominal'){
+                const radius=(width/profile.rawWidth+depth/profile.rawDepth)/2;
+                return contour(profile.vertices.map(v=>[radius*v.x,y,radius*v.z]),true,'nominal');
+            }
+            return contour(profile.vertices.map(point),true);
+        }
         const first = point(profile.vertices[0]), second = point(profile.vertices[1]);
         const center = [0,y,0], top = [0,-y,0];
         const middle = first.map((value,i) => (value + second[i]) / 2);
@@ -43,9 +55,10 @@
     }
 
     function prism(p,profile,symbol,base='upper'){
-        const onBase=['l','R','r'].includes(symbol);
+        const onBase=['l','R','r','P'].includes(symbol);
         const y = p.height / 2 * (onBase&&base==='lower'?-1:1);
         const point = v => [v.x * p.radiusTop,y,v.z * p.radiusTop];
+        if(symbol==='P')return contour(profile.vertices.map(point),base==='lower');
         const first = point(profile.vertices[0]), second = point(profile.vertices[1]);
         const center = [0,y,0], middle = first.map((value,i)=>(value+second[i])/2);
         const lower = vertex => [vertex[0],-y,vertex[2]];
@@ -60,7 +73,7 @@
             return [radius*Math.cos(angle),y,radius*Math.sin(angle)];
         });
         points.push(points[0]);
-        return {points,dashed:true,kind:'ideal',location:'base',anchor:[radius,y,0]};
+        return {points,closed:true,dashed:true,kind:'ideal',location:'base',anchor:[radius,y,0]};
     }
 
     function circular(p,m,symbol,base='upper'){

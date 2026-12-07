@@ -27,6 +27,10 @@ test('pyramid references agree with the generator and lesson under composed tran
         const reference=symbol=>refs.worldReference(source,symbol).points;
         const actual=g.vertices.map(point=>point.clone().applyMatrix4(mesh.matrixWorld));
         const isVertex=point=>actual.some(vertex=>point.distanceTo(vertex)<1e-8);
+        const rim=reference('P');
+        assert.equal(rim.length,n+1);
+        assert.ok(rim.every(isVertex));
+        assert.ok(Math.abs(rim.slice(1).reduce((sum,p,i)=>sum+p.distanceTo(rim[i]),0)-measure.P)<1e-8);
         assert.ok(reference('l').every(isVertex));
         assert.ok(reference('e').every(isVertex));
         assert.ok(reference('a')[1].distanceTo(reference('h')[1])<1e-8);
@@ -34,6 +38,22 @@ test('pyramid references agree with the generator and lesson under composed tran
         for(const symbol of ['h','e','a','l','r','R']){
             const [a,b]=reference(symbol);
             assert.ok(Math.abs(a.distanceTo(b)-measure[symbol])<1e-8,`${n} lati, ${symbol}`);
+        }
+    }
+});
+
+test('prism perimeter follows every generator vertex on the selected cap',()=>{
+    for(let n=3;n<=12;n++){
+        const g=new THREE.CylinderGeometry(23,23,42,n,1,false,.37,2*Math.PI);
+        const profile=lesson.prismProfile(g.parameters);
+        for(const [base,y] of [['upper',21],['lower',-21]]){
+            const rim=refs.prism(g.parameters,profile,'P',base);
+            assert.equal(rim.points.length,n+1);
+            assert.deepEqual(rim.points[0],rim.points.at(-1));
+            for(const point of rim.points){
+                assert.equal(point[1],y);
+                assert.ok(g.vertices.some(vertex=>vertex.distanceTo(new THREE.Vector3(...point))<1e-6));
+            }
         }
     }
 });

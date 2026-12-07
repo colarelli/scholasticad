@@ -36,18 +36,17 @@ sugarcadApp.directive('pyramidLesson', function(){
                 m.diagram=circular?api.circularDiagram(m):prism?api.prismDiagrams(m,api.prismProfile(p)):
                     api.diagrams(m,THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides));
                 m.canBuild=!baked.length && [0,4,8].every(i=>Math.abs(Math.hypot(...world.elements.slice(i,i+3))-1)<1e-8);
-                if(m.state==='regular'){
-                    const profile=circular?null:prism?api.prismProfile(p):THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides);
-                    m.reference=(symbol,base)=>{
-                        if(symbol==='cone-axis'&&m.cone || symbol==='prism-face'&&prism ||
-                            !circular&&!prism&&['pyramid-apothem','pyramid-edge'].includes(symbol)){
-                            return references.polygonConstruction(p,profile,m,symbol);
-                        }
-                        return circular?references.circular(p,m,symbol,base):
-                            prism?references.prism(p,profile,symbol,base):references.pyramid(p,profile,symbol);
-                    };
-                    m.referenceFrame=frame;
-                }
+                const profile=circular?null:prism?api.prismProfile(p):THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides);
+                m.reference=(symbol,base)=>{
+                    if(m.state==='nominal')return symbol==='P'?references.pyramid(p,profile,symbol,m.state):null;
+                    if(symbol==='cone-axis'&&m.cone || symbol==='prism-face'&&prism ||
+                        !circular&&!prism&&['pyramid-apothem','pyramid-edge'].includes(symbol)){
+                        return references.polygonConstruction(p,profile,m,symbol);
+                    }
+                    return circular?references.circular(p,m,symbol,base):
+                        prism?references.prism(p,profile,symbol,base):references.pyramid(p,profile,symbol);
+                };
+                m.referenceFrame=frame;
             }
             return rows=[m];
         };
@@ -76,7 +75,7 @@ sugarcadApp.directive('pyramidLesson', function(){
         scope.$watchGroup(['getPyramidLesson()[0]',locale],sync);
         scope.$watchGroup([scope.getMaxRadiusLimit,'modelerSettings.gridSize.w','modelerSettings.gridSize.h'],scope.updatePyramidDraft);
         scope.selectPyramidLessonMode=function(){
-            edit.highlight=edit.mode==='B'||edit.mode==='P'?null:edit.mode;
+            edit.highlight=edit.mode==='B'?null:edit.mode;
             sync();
         };
         scope.highlightPyramidMeasure=function(symbol){
