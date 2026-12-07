@@ -7,6 +7,7 @@
 </div>
 <p class="ss-reference-history" ng-if="lesson.state && lesson.state !== 'sphere'">[[i18n.t('meshProperties.sphereLesson.' + (lesson.state === 'ellipsoid' ? 'ellipsoidNote' : lesson.state))]]</p>
 <div ng-if="lesson.state === 'ellipsoid'">
+<?php $referenceEdit = 'sphereEdit'; require __DIR__ . '/geometry-lesson-reference-note.php'; ?>
 <div class="ss-reference-overview">
 <svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" role="img" ng-attr-aria-label="[[i18n.t('meshProperties.sphereLesson.ellipsoid')]]">
 <ellipse class="ss-diagram-outline" cx="78" cy="58" rx="53" ry="40"/>
@@ -29,7 +30,8 @@
 </div>
 </div>
 <div ng-if="lesson.state === 'sphere'">
-<p class="round-ideal-label">[[i18n.t('meshProperties.sphereLesson.ideal')]]</p>
+<p class="round-ideal-label" ng-hide="sphereEdit.referenceKind === 'ideal'">[[i18n.t('meshProperties.sphereLesson.ideal')]]</p>
+<?php $referenceEdit = 'sphereEdit'; require __DIR__ . '/geometry-lesson-reference-note.php'; ?>
 <div class="ss-reference-overview">
 <svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" role="img" ng-attr-aria-label="[[i18n.t('meshProperties.sphereLesson.diagram')]]">
 <circle class="ss-diagram-outline" cx="78" cy="56" r="42"/>

@@ -8848,6 +8848,8 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
 .py-diagram .py-label.py-r, .py-diagram .py-label.py-a { fill: #246c57; stroke: none; }
 .py-diagram .py-active { stroke: #a04712; stroke-width: 3.5; }
 .py-diagram .lesson-reference-dashed { stroke-dasharray: 4 3; }
+.py-diagram .round-compare-circle { fill: none; stroke-width: 2; }
+.round-compare-polygon { fill: none; stroke: #315e8a; stroke-width: 1.2; }
 .py-measure-select {
     min-width: 24px;
     min-height: 24px;

@@ -44,12 +44,25 @@ test('ideal circles are closed and distinct from a base polygon',()=>{
     assert.ok(base.dashed);
     assert.deepEqual(base.points[0],base.points.at(-1));
     for(const [x,y,z] of base.points){
-        assert.equal(y,-15);
+        assert.equal(y,15);
         assert.ok(Math.abs(Math.hypot(x,z)-15)<1e-10);
     }
     assert.equal(refs.circular(p,{cone:false},'g'),null);
     assert.deepEqual(refs.circular({...p,radiusBottom:0},{cone:true,inverted:true},'g').points,
         [[15,15,0],[0,-15,0]]);
+});
+
+test('prism base references use the canonical upper face without moving the lateral diagonal',()=>{
+    const p={radiusTop:15,radiusBottom:15,height:30,radialSegments:6,thetaStart:.37};
+    const profile=lesson.prismProfile(p);
+    for(const symbol of ['l','R','r']){
+        const reference=refs.prism(p,profile,symbol);
+        assert.ok(reference.upperBase);
+        assert.ok(reference.points.every(point=>point[1]===15));
+    }
+    assert.deepEqual(refs.prism(p,profile,'d').points.map(point=>point[1]),[-15,15]);
+    assert.equal(refs.prism(p,profile,'r').kind,'internal');
+    assert.equal(refs.prism(p,profile,'l').kind,'effective');
 });
 
 test('box and ellipsoid classification constrain reference semantics',()=>{

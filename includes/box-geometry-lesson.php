@@ -7,6 +7,7 @@
 </div>
 <p class="ss-reference-history" ng-if="lesson.state !== 'regular'">[[i18n.t('meshProperties.boxLesson.' + lesson.state)]]</p>
 <div ng-if="lesson.diagram">
+<?php $referenceEdit = 'boxEdit'; require __DIR__ . '/geometry-lesson-reference-note.php'; ?>
 <div class="ss-reference-overview">
 <svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" role="img" ng-attr-aria-label="[[i18n.t(lesson.cube ? 'meshProperties.boxLesson.cubeDiagram' : 'meshProperties.boxLesson.boxDiagram')]]">
 <path class="ss-diagram-outline" ng-attr-d="[[lesson.diagram.outline]]"/>

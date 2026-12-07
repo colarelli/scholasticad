@@ -2913,6 +2913,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <p>[[i18n.t('meshProperties.setSquare.referenceIntro')]]</p>
 </div>
 <p class="round-ideal-label">[[i18n.t('meshProperties.setSquare.referenceProvenance')]]</p>
+<?php $referenceEdit = 'squareSceneEdit'; require __DIR__ . '/includes/geometry-lesson-reference-note.php'; ?>
 <p id="ss-reference-note" class="ss-reference-note" ng-show="infoVisible">[[i18n.t('meshProperties.setSquare.referenceNote')]]</p>
 <div class="ss-reference-overview">
 <svg class="ss-reference-diagram py-diagram" viewBox="0 0 172 142" role="img" aria-labelledby="ss-diagram-title">

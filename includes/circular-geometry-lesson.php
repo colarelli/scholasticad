@@ -9,10 +9,12 @@
 <p class="ss-reference-history" ng-if="!lesson.diagram">[[i18n.t('meshProperties.circularLesson.' + lesson.state)]]</p>
 <div ng-if="lesson.diagram">
 <p class="sr-only" id="round-measure-hint">[[i18n.t('meshProperties.geometryLesson.highlightMeasure')]]</p>
-<p class="round-ideal-label">[[i18n.t('meshProperties.circularLesson.idealLabel')]]</p>
+<p class="round-ideal-label" ng-hide="pyramidLessonEdit.referenceKind === 'ideal'">[[i18n.t('meshProperties.circularLesson.idealLabel')]]</p>
+<?php $referenceEdit = 'pyramidLessonEdit'; require __DIR__ . '/geometry-lesson-reference-note.php'; ?>
 <h5 class="py-heading">[[i18n.t('meshProperties.polygonLesson.base')]]</h5>
-<div class="ss-reference-overview"><svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" role="img" aria-label="[[i18n.t('meshProperties.circularLesson.baseDiagram')]]">
-<circle class="ss-diagram-outline lesson-reference-dashed" ng-class="{'py-active':pyramidLessonEdit.highlight === 'C'}" cx="78" cy="57" r="39"/>
+<div class="ss-reference-overview"><svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" role="img" aria-label="[[i18n.t(!lesson.cone && pyramidLessonEdit.highlight === 'C' ? 'meshProperties.circularLesson.meshDiagram' : 'meshProperties.circularLesson.baseDiagram')]]">
+<circle class="ss-diagram-outline lesson-reference-dashed" ng-class="{'py-active':pyramidLessonEdit.highlight === 'C', 'round-compare-circle':!lesson.cone && pyramidLessonEdit.highlight === 'C'}" cx="78" cy="57" r="39"/>
+<polygon ng-if="!lesson.cone && pyramidLessonEdit.highlight === 'C'" class="round-compare-polygon" ng-attr-points="[[lesson.diagram.meshPolygon]]" transform="translate(78 57) scale(.9285714286) translate(-62 -53)"/>
 <line class="py-measure py-D" ng-class="{'py-active':pyramidLessonEdit.highlight === 'D'}" x1="39" y1="57" x2="117" y2="57"/>
 <line class="py-measure py-R" ng-class="{'py-active':pyramidLessonEdit.highlight === 'R'}" x1="78" y1="57" x2="117" y2="57"/>
 <circle cx="78" cy="57" r="2.5" fill="#315e8a"/>
