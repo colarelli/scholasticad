@@ -11,6 +11,19 @@
         return {points:[...vertices,a],anchor:a.map((x,i)=>(x+b[i])/2),closed:true,dashed,kind,location:'base'};
     }
 
+    function surface(faces,label,location='surface'){
+        const face=faces[0];
+        const anchor=face[0].map((_,axis)=>face.reduce((sum,p)=>sum+p[axis],0)/face.length);
+        return {faces,anchor,label,kind:'effective',location};
+    }
+
+    function surfaceSet(bottom,top){
+        return bottom.map((p,i)=>{
+            const j=(i+1)%bottom.length;
+            return [p,bottom[j],top[j],top[i]];
+        });
+    }
+
     function pyramid(parameters, profile, symbol, state='regular'){
         const {width, height, depth} = parameters;
         const y = -height / 2;
@@ -37,6 +50,13 @@
         const reference = lesson.reference(symbol,base);
         if(!reference) return null;
         const toWorld = point => new THREE.Vector3(...point).applyMatrix4(lesson.referenceFrame);
+        if(reference.faces){
+            const faces=reference.faces.map(face=>face.map(toWorld));
+            const anchor=toWorld(reference.anchor), [a,b,c]=faces[0];
+            const normal=b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+            if(normal.dot(anchor.clone().sub(toWorld([0,0,0])))<0)normal.negate();
+            return lesson.cachedReference={...reference,faces,anchor,normal,symbol,base};
+        }
         if(reference.vertices){
             const vertices=reference.vertices.map(toWorld);
             const [corner,a,b]=vertices;
@@ -55,6 +75,16 @@
     }
 
     function prism(p,profile,symbol,base='upper'){
+        if(['B','prism-area-face','prism-area-lateral','prism-area-bases','S'].includes(symbol)){
+            const top=profile.vertices.map(v=>[v.x*p.radiusTop,p.height/2,v.z*p.radiusTop]);
+            const bottom=top.map(([x,y,z])=>[x,-y,z]);
+            const sides=surfaceSet(bottom,top);
+            if(symbol==='B')return surface([base==='lower'?bottom:top],'B','base');
+            if(symbol==='prism-area-face')return surface([sides[0]],'Sᶠ');
+            if(symbol==='prism-area-lateral')return surface(sides,'Sₗ');
+            if(symbol==='prism-area-bases')return surface([top,bottom],'2B','base');
+            return surface([top,bottom,...sides],'S');
+        }
         const onBase=['l','R','r','P'].includes(symbol);
         const y = p.height / 2 * (onBase&&base==='lower'?-1:1);
         const point = v => [v.x * p.radiusTop,y,v.z * p.radiusTop];

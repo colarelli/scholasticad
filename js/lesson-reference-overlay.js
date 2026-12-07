@@ -11,13 +11,15 @@
     function build(reference, symbol){
         const scene = new THREE.Scene();
         const resources=new Set(), lines=[], labels=[], markers=[];
-        function addLine(points,dashed,color){
+        let surfaceMaterial;
+        function addLine(points,dashed,color,surfaceEdge=false){
             const geometry = new THREE.LineGeometry().setPositions(points.flatMap(point=>point.toArray()));
             const length = points.reduce((sum,point,index,points) =>
                 index ? sum + point.distanceTo(points[index-1]) : sum,0);
             const dash = length / (points.length > 2 ? 40 : 12);
             const material = new THREE.LineMaterial({
-                color,linewidth:3,depthTest:false,depthWrite:false,dashSize:dash,gapSize:dash*.55
+                color,linewidth:surfaceEdge?1.8:3,depthTest:surfaceEdge,depthWrite:false,dashSize:dash,gapSize:dash*.55,
+                polygonOffset:surfaceEdge,polygonOffsetFactor:-2,polygonOffsetUnits:-2
             });
             const line = new THREE.Line2(geometry,material);
             if(dashed){
@@ -26,14 +28,14 @@
             }
             const outlineMaterial = material.clone();
             outlineMaterial.color.setHex(0xffffff);
-            outlineMaterial.linewidth = 5.5;
+            outlineMaterial.linewidth = surfaceEdge?3.5:5.5;
             const outline = new THREE.Line2(geometry,outlineMaterial);
             line.renderOrder = 1;
             scene.add(outline,line);
             lines.push(line,outline);
             for(const resource of [geometry,material,outlineMaterial]) resources.add(resource);
         }
-        function addLabel(symbol,anchor,color){
+        function addLabel(symbol,anchor,color,depthTest=false){
             const canvas = document.createElement('canvas');
             canvas.width = canvas.height = 64;
             const context = canvas.getContext('2d');
@@ -48,7 +50,7 @@
             context.textBaseline = 'middle';
             context.fillText(symbol,32,34);
             const label = new THREE.Sprite(new THREE.SpriteMaterial({
-                map:new THREE.CanvasTexture(canvas),depthTest:false,depthWrite:false,sizeAttenuation:false
+                map:new THREE.CanvasTexture(canvas),depthTest,depthWrite:false,sizeAttenuation:false
             }));
             label.position.copy(anchor);
             label.userData.anchor = anchor;
@@ -59,7 +61,44 @@
             resources.add(label.material.map);
         }
         const mainColor=0xa04712;
-        if(reference.vertices){
+        if(reference.faces){
+            const positions=[];
+            for(const face of reference.faces){
+                for(let i=1;i<face.length-1;i++){
+                    positions.push(...face[0].toArray(),...face[i].toArray(),...face[i+1].toArray());
+                }
+                addLine([...face,face[0]],false,mainColor,true);
+            }
+            const geometry=new THREE.BufferGeometry();
+            geometry.addAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+            // Screen-space spacing in CSS pixels. The surface triangles clip the
+            // pattern and the existing depth buffer hides it behind the solid.
+            surfaceMaterial=new THREE.ShaderMaterial({
+                uniforms:{pixelRatio:{value:1},hatch:{value:1},veil:{value:.16},ink:{value:new THREE.Color(mainColor)}},
+                vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+                fragmentShader:`
+                    uniform float pixelRatio,hatch,veil;
+                    uniform vec3 ink;
+                    void main(){
+                        vec2 pixel=gl_FragCoord.xy/pixelRatio;
+                        float lineDistance=abs(fract((pixel.x+pixel.y)/12.0+0.5)-0.5)*12.0;
+                        float edge=1.0-smoothstep(1.0,2.2,lineDistance);
+                        float stroke=1.0-smoothstep(0.35,1.2,lineDistance);
+                        vec3 color=mix(mix(ink,vec3(1.0),edge),ink,stroke);
+                        gl_FragColor=vec4(color,max(veil,edge*hatch*.88));
+                    }`,
+                transparent:true,depthTest:true,depthWrite:false,side:THREE.DoubleSide,
+                polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2
+            });
+            const surface=new THREE.Mesh(geometry,surfaceMaterial);
+            surface.name='lesson-surface';
+            surface.renderOrder=-1;
+            scene.add(surface);
+            resources.add(geometry);
+            resources.add(surfaceMaterial);
+            addLabel(symbol,reference.anchor,mainColor,true);
+            labels[0].userData.normal=reference.normal;
+        }else if(reference.vertices){
             const [corner,a,b]=reference.vertices;
             [[corner,a],[corner,b],[a,b]].forEach((points,i)=>{
                 const side=reference.sides[i];
@@ -71,7 +110,7 @@
             addLine(reference.points,reference.dashed,mainColor);
             addLabel(symbol,reference.anchor,mainColor);
         }
-        const vertices=reference.vertices || (reference.points.length===2 ? reference.points : []);
+        const vertices=reference.vertices || (reference.points?.length===2 ? reference.points : []);
         if(vertices.length){
             const disc = document.createElement('canvas');
             disc.width = disc.height = 32;
@@ -95,7 +134,7 @@
                 scene.add(marker);
             }
         }
-        return {scene,lines,labels,markers,resources,reference,symbol};
+        return {scene,lines,labels,markers,resources,reference,symbol,surfaceMaterial};
     }
     function sizeLabels(labels,camera,width,height){
         const labelSize = .07 / Math.abs(camera.projectionMatrix.elements[5]);
@@ -103,6 +142,17 @@
         for(const label of labels){
             label.scale.set(labelSize,labelSize,1);
             label.position.copy(label.userData.anchor);
+            if(label.material.depthTest){
+                const towardCamera=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,2);
+                let distance=1;
+                if(camera.isPerspectiveCamera){
+                    towardCamera.setFromMatrixPosition(camera.matrixWorld).sub(label.position);
+                    distance=towardCamera.length();
+                    towardCamera.normalize();
+                }
+                label.visible=label.userData.normal.dot(towardCamera)>.18;
+                label.position.addScaledVector(towardCamera,.65*labelSize*distance);
+            }
             if(labels.length<2) continue;
             const projected=label.position.clone().project(camera);
             if(!projected.toArray().every(Number.isFinite)||Math.abs(projected.z)>1) continue;
@@ -169,6 +219,7 @@
             const canvas = renderer.domElement;
             const width = Math.max(1,canvas.clientWidth), height = Math.max(1,canvas.clientHeight);
             for(const line of visual.lines) line.material.resolution.set(width,height);
+            if(visual.surfaceMaterial)visual.surfaceMaterial.uniforms.pixelRatio.value=renderer.getPixelRatio();
             // The sprite shader cancels depth attenuation in perspective only.
             sizeLabels(visual.labels,camera,width,height);
             const markerSize = 20 / (height * Math.abs(camera.projectionMatrix.elements[5]));

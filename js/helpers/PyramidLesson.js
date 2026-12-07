@@ -130,7 +130,12 @@
         };
         diagram.baseLabels.R=offset(diagram.vertex,1);
         diagram.baseLabels.r=offset(diagram.edge,-1);
-        return {...diagram,bottom:points(bottom),upper:points(top),wires,diagonal:[a,c],
+        const front=bottom.flatMap((p,i)=>{
+            const j=(i+1)%bottom.length;
+            return bottom[j][0]>p[0]?[points([p,bottom[j],top[j],top[i]])]:[];
+        });
+        return {...diagram,bottom:points(bottom),upper:points(top),front,wires,diagonal:[a,c],
+            netX:bottom.map((_,i)=>12+i*132/bottom.length),
             height:[[31,91],[31,91-m.h*scale]],heightLabel:[23,94-m.h*scale/2],
             diagonalLabel:[(a[0]+c[0])/2+8,(a[1]+c[1])/2-4],
             face:{points:points([[21,72],[21+w,72],[21+w,72-h],[21,72-h]]),

@@ -75,7 +75,8 @@ sugarcadApp.directive('pyramidLesson', function(){
         scope.$watchGroup(['getPyramidLesson()[0]',locale],sync);
         scope.$watchGroup([scope.getMaxRadiusLimit,'modelerSettings.gridSize.w','modelerSettings.gridSize.h'],scope.updatePyramidDraft);
         scope.selectPyramidLessonMode=function(){
-            edit.highlight=edit.mode==='B'?null:edit.mode;
+            const m=scope.getPyramidLesson()[0];
+            edit.highlight=edit.mode==='B'&&!m?.prism?null:edit.mode;
             sync();
         };
         scope.highlightPyramidMeasure=function(symbol){

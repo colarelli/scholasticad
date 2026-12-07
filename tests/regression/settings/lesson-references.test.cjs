@@ -58,6 +58,37 @@ test('prism perimeter follows every generator vertex on the selected cap',()=>{
     }
 });
 
+test('prism areas cover exactly their requested canonical faces after reflection and scaling',()=>{
+    for(let n=3;n<=12;n++){
+        const g=new THREE.CylinderGeometry(23,23,42,n,1,false,.37,2*Math.PI);
+        const mesh=new THREE.Mesh(g), matrix=new THREE.Matrix4().makeScale(-1.25,1.5,1.25);
+        g.applyMatrix(matrix);
+        mesh.transformations=[matrix];
+        mesh.rotation.z=.38;
+        mesh.position.set(12,-5,9);
+        mesh.updateMatrixWorld(true);
+        const referenceFrame=refs.frame(mesh), profile=lesson.prismProfile(g.parameters);
+        const axes=[0,4,8].map(i=>referenceFrame.elements.slice(i,i+3));
+        const m=lesson.measurePrism(g.parameters,axes);
+        const source={referenceFrame,reference:(symbol,base)=>refs.prism(g.parameters,profile,symbol,base)};
+        const vertices=g.vertices.map(v=>v.clone().applyMatrix4(mesh.matrixWorld));
+        for(const [symbol,count,expected] of [
+            ['B',1,m.B],['prism-area-face',1,m.l*m.h],['prism-area-lateral',n,m.L],
+            ['prism-area-bases',2,2*m.B],['S',n+2,m.S]
+        ]){
+            for(const base of ['upper','lower']){
+                const ref=refs.worldReference(source,symbol,base);
+                assert.equal(ref.faces.length,count);
+                assert.ok(ref.faces.flat().every(p=>vertices.some(v=>v.distanceTo(p)<1e-5)));
+                const area=ref.faces.reduce((sum,face)=>sum+face.slice(2).reduce((area,p,i)=>
+                    area+new THREE.Triangle(face[0],face[i+1],p).getArea(),0),0);
+                assert.ok(Math.abs(area-expected)<1e-8);
+                assert.ok(ref.normal.dot(ref.anchor.clone().sub(mesh.position))>0);
+            }
+        }
+    }
+});
+
 test('ideal circles are closed and distinct from a base polygon',()=>{
     const p={radiusTop:15,radiusBottom:15,height:30,radialSegments:13};
     const base=refs.circular(p,{cone:false},'C');
