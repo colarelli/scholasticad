@@ -13220,6 +13220,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				}else{
 					$scope.renderer.render( $scope.scene, $scope.camera );
 				}
+				window.ScholastiCADLessonOverlay.render($scope.renderer, $scope.camera);
 				$scope.updateOverlapBadges();
 				
 				// Aggiorna posizioni etichette TapeMeasure (mantiene dimensione costante durante zoom)

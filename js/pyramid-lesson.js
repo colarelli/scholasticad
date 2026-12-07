@@ -2,6 +2,7 @@
 sugarcadApp.directive('pyramidLesson', function(){
     return {scope:true, link:function(scope){
         const api=window.ScholastiCADPyramidLesson;
+        const references=window.ScholastiCADLessonReferences;
         const locale=window.ScholastiCADI18n.getLocale;
         const edit=scope.pyramidLessonEdit={mode:'l',text:'',highlight:null,error:null};
         const empty=[];
@@ -23,9 +24,7 @@ sugarcadApp.directive('pyramidLesson', function(){
             }
             previousMesh=mesh;
             previousFrame=key;
-            const frame=new THREE.Matrix4();
-            baked.forEach(matrix=>frame.premultiply(matrix));
-            frame.premultiply(world);
+            const frame=references.frame(mesh);
             const axes=[0,4,8].map(i=>frame.elements.slice(i,i+3));
             const m=modifier?{state:'modified'}:circular?api.measureCircular(p,axes,type==='ConeGeometry'):prism?api.measurePrism(p,axes):
                 api.measure(p,THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides),axes);
@@ -35,9 +34,18 @@ sugarcadApp.directive('pyramidLesson', function(){
                 m.diagram=circular?api.circularDiagram(m):prism?api.prismDiagrams(m,api.prismProfile(p)):
                     api.diagrams(m,THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides));
                 m.canBuild=!baked.length && [0,4,8].every(i=>Math.abs(Math.hypot(...world.elements.slice(i,i+3))-1)<1e-8);
+                if(m.state==='regular'&&!prism&&!circular){
+                    const profile=THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides);
+                    m.reference=symbol=>references.pyramid(p,profile,symbol);
+                    m.referenceFrame=frame;
+                }
             }
             return rows=[m];
         };
+        window.ScholastiCADLessonOverlay.bind(scope,edit,symbol=>{
+            const m=scope.getPyramidLesson()[0];
+            return references.worldReference(m,symbol);
+        });
         function sync(){
             const m=scope.getPyramidLesson()[0],value=m?.[edit.mode];
             edit.initial=Number.isFinite(value)?scope.formatLessonInput(value):'';
