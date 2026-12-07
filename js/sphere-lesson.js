@@ -1,6 +1,7 @@
 sugarcadApp.directive('sphereLesson', function(){
     return {scope:true,link:function(scope){
         const api=window.ScholastiCADSphereLesson;
+        const drafts=window.ScholastiCADLessonDimensionDraft;
         const locale=window.ScholastiCADI18n.getLocale;
         const edit=scope.sphereEdit={mode:'r',text:'',highlight:null};
         const references=window.ScholastiCADLessonReferences;
@@ -48,23 +49,22 @@ sugarcadApp.directive('sphereLesson', function(){
             const linear=mesh.matrixWorld.clone().setPosition(new THREE.Vector3());
             scope.restoreRegularSphere(mesh,frame.premultiply(linear));
         };
+        scope.updateSphereDraft=function(){
+            edit.draft=drafts.evaluate(edit.text,edit.initial,scope.parseLessonNumber,value=>
+                drafts.length(api.radius(edit.mode,value),0.1,scope.getMaxRadiusLimit()));
+        };
         scope.syncSphereMode=function(){
             const value=scope.getSphereLesson()?.[edit.mode];
             edit.initial=Number.isFinite(value)?scope.formatLessonInput(value):'';
             edit.text=edit.initial;
-            edit.error=false;
+            scope.updateSphereDraft();
         };
         scope.$watchGroup(['getSphereLesson()',locale],scope.syncSphereMode);
+        scope.$watch(scope.getMaxRadiusLimit,scope.updateSphereDraft);
         scope.applySphereLesson=function(){
-            const text=edit.text.trim();
-            if(!scope.getSphereLesson()?.canBuild||text===edit.initial)return;
-            const value=scope.parseLessonNumber(text);
-            const radius=api.radius(edit.mode,value);
-            if(!Number.isFinite(radius)||radius<0.1||radius>scope.getMaxRadiusLimit()){
-                edit.error=true;
-                return;
-            }
-            scope.meshProperties.parameters.radius=radius;
+            if(!scope.getSphereLesson()?.canBuild)return;
+            scope.updateSphereDraft();
+            if(edit.draft.state==='ready')scope.meshProperties.parameters.radius=edit.draft.result;
         };
     }};
 });

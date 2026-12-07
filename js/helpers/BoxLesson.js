@@ -21,6 +21,14 @@
         return value > 0 ? toEdge[mode]?.(value) : NaN;
     }
 
+    const drafts=typeof module==='object'&&module.exports
+        ? require('./LessonDimensionDraft.js') : root.ScholastiCADLessonDimensionDraft;
+    function evaluateDraft(mode,text,initial,parse,settings){
+        const max=Math.min(settings.gridSize.w,settings.gridSize.h,settings.maxPlaneHeight);
+        const {result,...draft}=drafts.evaluate(text,initial,parse,value=>drafts.length(edge(mode,value),0.1,max));
+        return result===undefined?draft:{...draft,side:result};
+    }
+
     function diagram({a,b,h}){
         const scale = Math.min(115/(a+.65*b),82/(h+.48*b));
         const x=a*scale, y=h*scale, dx=.65*b*scale, dy=.48*b*scale;
@@ -51,7 +59,7 @@
             [left+x,top+y,y,z,2], [left+2*x+y,top+y,y,z,2]
         ];
     }
-    const api={measure,edge,diagram,net};
+    const api={measure,edge,evaluateDraft,diagram,net};
     if(typeof module==='object' && module.exports) module.exports=api;
     else root.ScholastiCADBoxLesson=api;
 })(typeof window==='object'?window:globalThis);

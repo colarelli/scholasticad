@@ -22,7 +22,18 @@
         return Math.hypot(1,ratio);
     }
 
-    const api={measure,hypotenuseFactor};
+    function hypotenuseDraft(c,recipe,dimensions,limits=dimensions.editorLegLimits(recipe,'legA')){
+        const factor=hypotenuseFactor(recipe.type);
+        const parameters=dimensions.parameters({...recipe,legA:c/factor});
+        const {legA:a,legB:b}=parameters;
+        const [min,max]=limits;
+        if(c<min*factor)return {state:'below',a,b,limit:min};
+        if(c>max*factor)return {state:'above',a,b,limit:max};
+        const reason=dimensions.validate(parameters);
+        return {state:reason?'construction':'ready',a,b,reason};
+    }
+
+    const api={measure,hypotenuseFactor,hypotenuseDraft};
     if(typeof module==='object' && module.exports)module.exports=api;
     else root.ScholastiCADSetSquareReference=api;
 })(typeof globalThis==='undefined'?globalThis:this);

@@ -9,8 +9,6 @@
 <p class="ss-reference-history" ng-if="!lesson.diagram">[[i18n.t('meshProperties.circularLesson.' + lesson.state)]]</p>
 <div ng-if="lesson.diagram">
 <p class="sr-only" id="round-measure-hint">[[i18n.t('meshProperties.geometryLesson.highlightMeasure')]]</p>
-<p class="round-ideal-label" ng-hide="pyramidLessonEdit.referenceKind === 'ideal'">[[i18n.t('meshProperties.circularLesson.idealLabel')]]</p>
-<?php $referenceEdit = 'pyramidLessonEdit'; require __DIR__ . '/geometry-lesson-reference-note.php'; ?>
 <div class="lesson-base-heading"><h5 class="py-heading">[[i18n.t('meshProperties.polygonLesson.base')]]</h5>
 <?php $baseSelectCondition = '!lesson.cone'; require __DIR__ . '/geometry-lesson-base-select.php'; ?>
 </div>
@@ -49,20 +47,27 @@
 <dt>[[i18n.t('meshProperties.polygonLesson.volume')]]&nbsp;<var>V</var></dt><dd>[[formatLessonResult(lesson.V)]] <span>mm³</span></dd>
 </dl>
 </div>
-<details class="pyramid-inspector-v1-advanced ss-reference-disclosure py-build" ng-if="lesson.canBuild">
-<summary>[[i18n.t('meshProperties.polygonLesson.sizeBase')]]</summary>
-<label for="round-lesson-mode">[[i18n.t('meshProperties.polygonLesson.defineThrough')]]</label>
-<select id="round-lesson-mode" class="form-control" ng-model="pyramidLessonEdit.mode" ng-change="selectPyramidLessonMode()">
-<option value="R">[[i18n.t('meshProperties.circularLesson.radius')]]</option><option value="D">[[i18n.t('meshProperties.circularLesson.diameter')]]</option><option value="C">[[i18n.t('meshProperties.circularLesson.circumference')]]</option><option value="B">[[i18n.t('meshProperties.circularLesson.baseAreaMode')]]</option>
-</select>
-<label for="round-lesson-value" ng-if="pyramidLessonEdit.mode !== 'B'">[[i18n.t('meshProperties.polygonLesson.valueMm')]]</label>
-<label for="round-lesson-value" ng-if="pyramidLessonEdit.mode === 'B'">[[i18n.t('meshProperties.circularLesson.valueMm2')]]</label>
-<form class="py-apply" ng-submit="applyPyramidLesson()">
-<input id="round-lesson-value" class="form-control" type="text" inputmode="decimal" ng-model="pyramidLessonEdit.text" aria-describedby="round-lesson-error" ng-attr-aria-invalid="[[!!pyramidLessonEdit.error]]" ng-keydown="pyramidLessonKey($event)"/>
-<button type="submit" class="btn btn-default" ng-disabled="pyramidLessonEdit.text === pyramidLessonEdit.initial">[[i18n.t('meshProperties.polygonLesson.apply')]]</button>
-</form>
-<p id="round-lesson-error" role="status"><span ng-if="pyramidLessonEdit.error">[[i18n.t(pyramidLessonEdit.error)]]</span></p>
-</details>
+<p class="round-ideal-label" ng-hide="pyramidLessonEdit.referenceKind === 'ideal'">[[i18n.t('meshProperties.circularLesson.idealLabel')]]</p>
+<?php $referenceEdit = 'pyramidLessonEdit'; require __DIR__ . '/geometry-lesson-reference-note.php'; ?>
+<?php
+$dimensionEdit = 'pyramidLessonEdit';
+$dimensionId = 'round-lesson';
+$dimensionTitle = 'meshProperties.polygonLesson.sizeBase';
+$dimensionSync = 'selectPyramidLessonMode';
+$dimensionUpdate = 'updatePyramidDraft';
+$dimensionApply = 'applyPyramidLesson';
+$dimensionTarget = ['circularLesson.radius','r'];
+$dimensionCurrent = 'lesson.R';
+$dimensionEffect = "i18n.t(lesson.cone ? 'meshProperties.dimensionLesson.coneEffect' : 'meshProperties.dimensionLesson.doubleBaseEffect', {height: formatDimensionOperand(lesson.h)})";
+$dimensionNotes = [[null,'meshProperties.circularLesson.idealLabel']];
+$dimensionModes = [
+    'R'=>['circularLesson.radius','mm'],
+    'D'=>['circularLesson.diameter','mm',[['d = 2r','r = d / 2','%s / 2',null]]],
+    'C'=>['circularLesson.circumference','mm',[['C = 2πr','r = C / (2π)','%s / (2π)',null]]],
+    'B'=>['circularLesson.baseAreaMode','mm²',[['B = πr²','r = √(B / π)','√(%s / π)',null]]],
+];
+require __DIR__ . '/geometry-lesson-dimension.php';
+?>
 <details class="pyramid-inspector-v1-advanced ss-reference-disclosure py-formulas">
 <summary>[[i18n.t('meshProperties.setSquare.formulas')]]</summary>
 <?php require __DIR__ . '/geometry-lesson-rounding.php'; ?>
@@ -99,8 +104,8 @@
 <circle class="ss-diagram-outline" cx="78" ng-attr-cy="[[lesson.diagram.net.baseY]]" ng-attr-r="[[lesson.diagram.net.r]]"/>
 </svg>
 </div>
-<p class="round-net-values" ng-if="!lesson.cone">C [[referenceEquality(lesson.C)]] [[formatLessonOperand(lesson.C)]] mm · h [[referenceEquality(lesson.h)]] [[formatLessonOperand(lesson.h)]] mm · r [[referenceEquality(lesson.R)]] [[formatLessonOperand(lesson.R)]] mm</p>
-<p class="round-net-values" ng-if="lesson.cone">g [[referenceEquality(lesson.g)]] [[formatLessonOperand(lesson.g)]] mm · r [[referenceEquality(lesson.R)]] [[formatLessonOperand(lesson.R)]] mm · α [[referenceEquality(lesson.diagram.net.angleDegrees)]] [[formatLessonOperand(lesson.diagram.net.angleDegrees)]]°</p>
+<p class="round-net-values lesson-formula-list" ng-if="!lesson.cone"><span>C [[referenceEquality(lesson.C)]] [[formatLessonOperand(lesson.C)]] mm</span><span>h [[referenceEquality(lesson.h)]] [[formatLessonOperand(lesson.h)]] mm</span><span>r [[referenceEquality(lesson.R)]] [[formatLessonOperand(lesson.R)]] mm</span></p>
+<p class="round-net-values lesson-formula-list" ng-if="lesson.cone"><span>g [[referenceEquality(lesson.g)]] [[formatLessonOperand(lesson.g)]] mm</span><span>r [[referenceEquality(lesson.R)]] [[formatLessonOperand(lesson.R)]] mm</span><span>α [[referenceEquality(lesson.diagram.net.angleDegrees)]] [[formatLessonOperand(lesson.diagram.net.angleDegrees)]]°</span></p>
 <p ng-if="lesson.cone">α = 360° × r / g</p>
 <p ng-if="lesson.diagram.net.thin">[[i18n.t('meshProperties.circularLesson.thinNet')]]</p>
 <div ng-if="!lesson.cone"><div class="ss-formula-rule">L = C × h</div>

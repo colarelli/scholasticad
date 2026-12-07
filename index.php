@@ -237,6 +237,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php script_tag('js/helpers/IsometrieSerializedPartsBBoxWorkflow.js'); ?>
 <?php script_tag('js/helpers/IsometrieMergeMetadataAlignment.js'); ?>
 <?php script_tag('js/helpers/PyramidGeometry.js'); ?>
+<?php script_tag('js/helpers/LessonDimensionDraft.js'); ?>
 <?php script_tag('js/helpers/PyramidLesson.js'); ?>
 <?php script_tag('js/helpers/LessonReferences.js'); ?>
 <?php script_tag('js/lesson-reference-overlay.js'); ?>
@@ -2913,7 +2914,6 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <p>[[i18n.t('meshProperties.setSquare.referenceIntro')]]</p>
 </div>
 <p class="round-ideal-label">[[i18n.t('meshProperties.setSquare.referenceProvenance')]]</p>
-<?php $referenceEdit = 'squareSceneEdit'; require __DIR__ . '/includes/geometry-lesson-reference-note.php'; ?>
 <p id="ss-reference-note" class="ss-reference-note" ng-show="infoVisible">[[i18n.t('meshProperties.setSquare.referenceNote')]]</p>
 <div class="ss-reference-overview">
 <svg ng-attr-style="[[squareSceneEdit.constructionStyle]]" class="ss-reference-diagram py-diagram" ng-class="{'construction-active':squareSceneEdit.highlight === 'square-pythagoras'}" viewBox="0 0 172 142" role="img" aria-labelledby="ss-diagram-title">
@@ -2941,23 +2941,14 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <span ng-if="!getSquareSceneLesson()">[[i18n.t('meshProperties.setSquare.<?= $key === 'hypotenuse' ? 'hypotenuse' : 'referenceLeg' ?>')]]&nbsp;<var><?= $symbol ?></var></span>
 </dt><dd>[[formatLessonResult(triangle.<?= $key ?>)]] <span>mm</span></dd>
 <?php endforeach; ?>
-<dt>[[i18n.t('meshProperties.setSquare.referenceAngle')]]&nbsp;<var>α</var></dt><dd>[[formatLessonResult(triangle.angle)]]°</dd>
-<dt>[[i18n.t('meshProperties.setSquare.referenceAngle')]]&nbsp;<var>β</var></dt><dd>[[formatLessonResult(triangle.otherAngle)]]°</dd>
+<dt>[[i18n.t('meshProperties.setSquare.referenceAngle')]]&nbsp;<var>α</var></dt><dd>[[formatLessonResult(triangle.angle)]] <span>°</span></dd>
+<dt>[[i18n.t('meshProperties.setSquare.referenceAngle')]]&nbsp;<var>β</var></dt><dd>[[formatLessonResult(triangle.otherAngle)]] <span>°</span></dd>
 <dt>[[i18n.t('meshProperties.setSquare.referenceArea')]]&nbsp;<var>S</var></dt><dd>[[formatLessonResult(triangle.area)]] <span>mm²</span></dd>
 </dl>
 </div>
+<?php $referenceEdit = 'squareSceneEdit'; require __DIR__ . '/includes/geometry-lesson-reference-note.php'; ?>
 <p class="ss-reference-history" ng-if="!triangle.outerContract">[[i18n.t('meshProperties.setSquare.referenceHistorical')]]</p>
-<details ng-if="setSquareCanUseHypotenuse()" class="pyramid-inspector-v1-advanced ss-reference-disclosure">
-<summary>[[i18n.t('meshProperties.setSquare.defineHypotenuse')]]</summary>
-<label for="ss-hypotenuse-v2">[[i18n.t('meshProperties.setSquare.hypotenuse')]] (mm)</label>
-<form class="py-apply" ng-submit="applySetSquareHypotenuse()">
-<input id="ss-hypotenuse-v2" class="form-control" type="text" inputmode="decimal"
-    ng-model="squareHypotenuseEdit.text" ng-keydown="submitLessonOnEnter($event, applySetSquareHypotenuse)"
-    ng-attr-aria-invalid="[[squareHypotenuseEdit.error]]" aria-describedby="ss-hypotenuse-error"/>
-<button type="submit" class="btn btn-default" ng-disabled="squareHypotenuseEdit.text === squareHypotenuseEdit.initial">[[i18n.t('meshProperties.polygonLesson.apply')]]</button>
-</form>
-<p id="ss-hypotenuse-error" role="status"><span ng-if="squareHypotenuseEdit.error">[[i18n.t('meshProperties.setSquare.invalidHypotenuse')]]</span></p>
-</details>
+<?php require __DIR__ . '/includes/setsquare-geometry-dimension.php'; ?>
 <details class="pyramid-inspector-v1-advanced ss-reference-disclosure ss-reference-formulas">
 <summary>[[i18n.t('meshProperties.setSquare.formulas')]]</summary>
 <?php require __DIR__ . '/includes/geometry-lesson-rounding.php'; ?>

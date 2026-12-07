@@ -8,7 +8,6 @@
 <p class="ss-reference-history" ng-if="lesson.state !== 'regular'">[[i18n.t((lesson.prism ? 'meshProperties.prismLesson.' : 'meshProperties.pyramidLesson.') + lesson.state)]]</p>
 <div ng-if="lesson.diagram">
 <p class="sr-only" id="py-measure-hint">[[i18n.t('meshProperties.geometryLesson.highlightMeasure')]]</p>
-<?php $referenceEdit = 'pyramidLessonEdit'; require __DIR__ . '/geometry-lesson-reference-note.php'; ?>
 <div class="lesson-base-heading"><h5 class="py-heading">[[i18n.t('meshProperties.polygonLesson.base')]] · [[i18n.t('meshProperties.polygonLesson.polygon' + lesson.sides)]]</h5>
 <?php $baseSelectCondition = 'lesson.prism'; require __DIR__ . '/geometry-lesson-base-select.php'; ?>
 </div>
@@ -29,19 +28,33 @@
 <dt>[[i18n.t('meshProperties.polygonLesson.totalArea')]]</dt><dd>[[formatLessonResult(lesson.S)]] <span>mm²</span></dd>
 <dt>[[i18n.t('meshProperties.polygonLesson.volume')]]&nbsp;<var>V</var></dt><dd>[[formatLessonResult(lesson.V)]] <span>mm³</span></dd></dl>
 </div>
-<details class="pyramid-inspector-v1-advanced ss-reference-disclosure py-build" ng-if="lesson.canBuild">
-<summary>[[i18n.t('meshProperties.polygonLesson.sizeBase')]]</summary>
-<label for="py-lesson-mode">[[i18n.t('meshProperties.polygonLesson.defineThrough')]]</label>
-<select id="py-lesson-mode" class="form-control" ng-model="pyramidLessonEdit.mode" ng-change="selectPyramidLessonMode()">
-<option value="l">[[i18n.t('meshProperties.polygonLesson.side')]]</option><option value="R">[[i18n.t('meshProperties.polygonLesson.radius')]]</option><option value="r">[[i18n.t('meshProperties.polygonLesson.baseApothem')]]</option>
-</select>
-<label for="py-lesson-value">[[i18n.t('meshProperties.polygonLesson.valueMm')]]</label>
-<form class="py-apply" ng-submit="applyPyramidLesson()">
-<input id="py-lesson-value" class="form-control" type="text" inputmode="decimal" ng-model="pyramidLessonEdit.text" aria-describedby="py-lesson-error" ng-attr-aria-invalid="[[!!pyramidLessonEdit.error]]" ng-keydown="pyramidLessonKey($event)"/>
-<button type="submit" class="btn btn-default" ng-disabled="pyramidLessonEdit.text === pyramidLessonEdit.initial">[[i18n.t('meshProperties.polygonLesson.apply')]]</button>
-</form>
-<p id="py-lesson-error" role="status"><span ng-if="pyramidLessonEdit.error">[[i18n.t(pyramidLessonEdit.error)]]</span></p>
-</details>
+<?php $referenceEdit = 'pyramidLessonEdit'; require __DIR__ . '/geometry-lesson-reference-note.php'; ?>
+
+<?php
+$dimensionEdit = 'pyramidLessonEdit';
+$dimensionId = 'py-lesson';
+$dimensionTitle = 'meshProperties.polygonLesson.sizeBase';
+$dimensionSync = 'selectPyramidLessonMode';
+$dimensionUpdate = 'updatePyramidDraft';
+$dimensionApply = 'applyPyramidLesson';
+$dimensionTarget = ['polygonLesson.radius','R'];
+$dimensionCurrent = 'lesson.R';
+$dimensionEffect = "i18n.t(lesson.prism ? 'meshProperties.dimensionLesson.prismEffect' : 'meshProperties.dimensionLesson.pyramidEffect', {height: formatDimensionOperand(lesson.h), sides: lesson.sides})";
+$dimensionNotes = [
+    ["lesson.sides === 6 && pyramidLessonEdit.mode === 'l'",'meshProperties.dimensionLesson.hexagon'],
+    ["lesson.state === 'nominal'",'meshProperties.dimensionLesson.nominal'],
+];
+$sides = '[[lesson.sides]]';
+$dimensionModes = [
+    'l'=>['polygonLesson.side','mm',[
+        ['R = l',null,null,'lesson.sides === 6'],
+        ['l = 2R sin(180° / n)','R = l / (2 sin(180° / n))',"%s / (2 sin(180° / $sides))",'lesson.sides !== 6'],
+    ]],
+    'R'=>['polygonLesson.radius','mm'],
+    'r'=>['polygonLesson.baseApothem','mm',[['r = R cos(180° / n)','R = r / cos(180° / n)',"%s / cos(180° / $sides)",null]]],
+];
+require __DIR__ . '/geometry-lesson-dimension.php';
+?>
 <details class="pyramid-inspector-v1-advanced ss-reference-disclosure py-formulas">
 <summary>[[i18n.t('meshProperties.setSquare.formulas')]]</summary>
 <?php require __DIR__ . '/geometry-lesson-rounding.php'; ?>
@@ -76,7 +89,7 @@
 <details ng-if="!lesson.prism" class="ss-formula py-topic"><summary>[[i18n.t('meshProperties.geometryLesson.surfaceTopic')]]</summary><p>[[i18n.t('meshProperties.pyramidLesson.surfaceExplanation')]]</p><div class="ss-formula-rule">L = <math><mfrac><mrow><mi>P</mi><mo>×</mo><mi>a</mi></mrow><mn>2</mn></mfrac></math></div><div class="ss-formula-application">[[formatLessonOperand(lesson.P)]] × [[formatLessonOperand(lesson.a)]] / 2 <strong>[[referenceEquality(lesson.P,lesson.a,lesson.L)]] [[formatLessonOperand(lesson.L)]] mm²</strong></div><div class="ss-formula-rule">S = B + L</div><div class="ss-formula-application">[[formatLessonOperand(lesson.B)]] + [[formatLessonOperand(lesson.L)]] <strong>[[referenceEquality(lesson.B,lesson.L,lesson.S)]] [[formatLessonOperand(lesson.S)]] mm²</strong></div><div class="ss-formula-rule">V = <math><mfrac><mrow><mi>B</mi><mo>×</mo><mi>h</mi></mrow><mn>3</mn></mfrac></math></div><div class="ss-formula-application">[[formatLessonOperand(lesson.B)]] × [[formatLessonOperand(lesson.h)]] / 3 <strong>[[referenceEquality(lesson.B,lesson.h,lesson.V)]] [[formatLessonOperand(lesson.V)]] mm³</strong></div><p>[[i18n.t('meshProperties.pyramidLesson.prismNote')]]</p></details>
 <details ng-if="lesson.prism" class="ss-formula py-topic"><summary>[[i18n.t('meshProperties.prismLesson.faceTopic')]]</summary><p>[[i18n.t('meshProperties.prismLesson.faceNote')]]</p><div class="prism-face-diagram"><svg ng-attr-style="[[pyramidLessonEdit.constructionStyle]]" class="ss-reference-diagram py-diagram" viewBox="0 0 112 94" role="img" ng-class="{'construction-active':pyramidLessonEdit.highlight === 'prism-face'}" aria-label="[[i18n.t('meshProperties.prismLesson.faceDiagram')]]"><polygon class="ss-diagram-outline construction-outline" ng-attr-points="[[lesson.diagram.face.points]]"/><?php $constructionPoints = 'lesson.diagram.face.construction'; require __DIR__ . '/geometry-lesson-construction-edges.php'; ?><text class="py-label py-h construction-label construction-side-1" ng-attr-x="[[lesson.diagram.face.heightLabel[0] ]]" ng-attr-y="[[lesson.diagram.face.heightLabel[1] ]]">h</text><text class="py-label py-l construction-label construction-side-0" ng-attr-x="[[lesson.diagram.face.sideLabel[0] ]]" ng-attr-y="[[lesson.diagram.face.sideLabel[1] ]]">l</text><text class="py-label py-d construction-label construction-side-2" ng-attr-x="[[lesson.diagram.face.diagonalLabel[0] ]]" ng-attr-y="[[lesson.diagram.face.diagonalLabel[1] ]]">d</text></svg></div><?php $constructionEdit = 'pyramidLessonEdit'; $constructionId = 'prism-face'; $constructionLabel = 'l, h, d'; require __DIR__ . '/geometry-lesson-construction-button.php'; ?><div class="ss-formula-rule"><math><mi>d</mi><mo>=</mo><msqrt><mrow><msup><mi>l</mi><mn>2</mn></msup><mo>+</mo><msup><mi>h</mi><mn>2</mn></msup></mrow></msqrt></math></div><div class="ss-formula-application">√([[formatLessonOperand(lesson.l)]]² + [[formatLessonOperand(lesson.h)]]²) <strong>[[referenceEquality(lesson.l,lesson.h,lesson.d)]] [[formatLessonOperand(lesson.d)]] mm</strong></div></details>
 <details ng-if="lesson.prism" class="ss-formula py-topic"><summary>[[i18n.t('meshProperties.geometryLesson.surfaceTopic')]]</summary><p>[[i18n.t('meshProperties.prismLesson.surfaceNote')]]</p><div class="ss-formula-rule">L = P × h</div><div class="ss-formula-application">[[formatLessonOperand(lesson.P)]] × [[formatLessonOperand(lesson.h)]] <strong>[[referenceEquality(lesson.P,lesson.h,lesson.L)]] [[formatLessonOperand(lesson.L)]] mm²</strong></div><div class="ss-formula-rule">S = 2B + L</div><div class="ss-formula-application">2 × [[formatLessonOperand(lesson.B)]] + [[formatLessonOperand(lesson.L)]] <strong>[[referenceEquality(lesson.B,lesson.L,lesson.S)]] [[formatLessonOperand(lesson.S)]] mm²</strong></div><div class="ss-formula-rule">V = B × h</div><div class="ss-formula-application">[[formatLessonOperand(lesson.B)]] × [[formatLessonOperand(lesson.h)]] <strong>[[referenceEquality(lesson.B,lesson.h,lesson.V)]] [[formatLessonOperand(lesson.V)]] mm³</strong></div><p>[[i18n.t('meshProperties.prismLesson.pyramidNote')]]</p></details>
-<details class="ss-formula py-topic"><summary>[[i18n.t('meshProperties.polygonLesson.trigTopic')]]</summary><div class="ss-formula-rule">l = 2R sin(180° / n)</div><div class="ss-formula-application">2 × [[formatLessonOperand(lesson.R)]] × sin(180° / [[formatLessonOperand(lesson.sides)]]) <strong>[[referenceEquality(lesson.R,lesson.l)]] [[formatLessonOperand(lesson.l)]] mm</strong></div><div class="ss-formula-rule">r = R cos(180° / n)</div><div class="ss-formula-application">[[formatLessonOperand(lesson.R)]] × cos(180° / [[formatLessonOperand(lesson.sides)]]) <strong>[[referenceEquality(lesson.R,lesson.r)]] [[formatLessonOperand(lesson.r)]] mm</strong></div><p>[[i18n.t('meshProperties.polygonLesson.inverseNote')]]</p><div class="ss-formula-rule">R = <math><mfrac><mrow><mi>l</mi></mrow><mn>2 sin(180° / n)</mn></mfrac></math> · R = <math><mfrac><mrow><mi>r</mi></mrow><mn>cos(180° / n)</mn></mfrac></math></div></details>
+<details class="ss-formula py-topic"><summary>[[i18n.t('meshProperties.polygonLesson.trigTopic')]]</summary><div class="ss-formula-rule">l = 2R sin(180° / n)</div><div class="ss-formula-application">2 × [[formatLessonOperand(lesson.R)]] × sin(180° / [[formatLessonOperand(lesson.sides)]]) <strong>[[referenceEquality(lesson.R,lesson.l)]] [[formatLessonOperand(lesson.l)]] mm</strong></div><div class="ss-formula-rule">r = R cos(180° / n)</div><div class="ss-formula-application">[[formatLessonOperand(lesson.R)]] × cos(180° / [[formatLessonOperand(lesson.sides)]]) <strong>[[referenceEquality(lesson.R,lesson.r)]] [[formatLessonOperand(lesson.r)]] mm</strong></div><p>[[i18n.t('meshProperties.polygonLesson.inverseNote')]]</p><div class="ss-formula-rule lesson-formula-list"><span>R = <math><mfrac><mrow><mi>l</mi></mrow><mn>2 sin(180° / n)</mn></mfrac></math></span><span>R = <math><mfrac><mrow><mi>r</mi></mrow><mn>cos(180° / n)</mn></mfrac></math></span></div></details>
 </details>
 </div>
 </section>

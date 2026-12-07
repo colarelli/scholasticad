@@ -978,9 +978,9 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
     $scope.formatLessonOperand=function(value){
         return lessonRoundsToZero(value)?$scope.formatLessonInput(value):$scope.formatReferenceNumber(value);
     };
-    $scope.formatLessonInput=function(value){
+    $scope.formatLessonInput=function(value,scientific){
         return new Intl.NumberFormat(window.ScholastiCADI18n.getLocale(),{
-            maximumFractionDigits:2,useGrouping:false,notation:lessonRoundsToZero(value)?'scientific':'standard'
+            maximumFractionDigits:2,useGrouping:false,notation:scientific||lessonRoundsToZero(value)?'scientific':'standard'
         }).format(value);
     };
     $scope.parseLessonNumber=function(text){
@@ -998,6 +998,14 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
     $scope.referenceEquality=function(){
         return Array.prototype.every.call(arguments,function(value){return Number(value.toFixed(2))===value;})?'=':'≈';
     };
+    $scope.formatDimensionOperand=value=>value>=1e9?$scope.formatLessonInput(value,true):$scope.formatLessonOperand(value);
+    $scope.dimensionOperandExact=number=>number>=1e9||(number>0&&number<0.005)
+        ? Number(number.toExponential(2))===number
+        : $scope.referenceEquality(number)==='=';
+    $scope.formatDimensionLimit=value=>new Intl.NumberFormat(window.ScholastiCADI18n.getLocale(),{
+        maximumSignificantDigits:17
+    }).format(value);
+    $scope.isDimensionDraftInvalid=window.ScholastiCADLessonDimensionDraft.invalid;
     var squareReferenceGeometry, squareReferenceRows=[];
     const squareSceneEdit=$scope.squareSceneEdit={highlight:null};
     let squareSceneKey, squareSceneLesson;
@@ -1069,26 +1077,52 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
         var p=$scope.meshProperties?.parameters;
         return window.ScholastiCADSetSquareCSG.hasOuterProfile(p) && p.type!=='custom';
     };
-    var hypotenuseEdit=$scope.squareHypotenuseEdit={text:'',initial:'',error:false};
-    function squareHypotenuseFactor(){
-        return window.ScholastiCADSetSquareReference.hypotenuseFactor($scope.meshProperties.parameters.type);
-    }
-    function squareHypotenuse(){
-        if($scope.setSquareCanUseHypotenuse())return $scope.meshProperties.parameters.legA*squareHypotenuseFactor();
-    }
-    $scope.$watchGroup([squareHypotenuse,window.ScholastiCADI18n.getLocale,"actualObject"],function(values){
-        hypotenuseEdit.initial=Number.isFinite(values[0])?$scope.formatLessonInput(values[0]):'';
-        hypotenuseEdit.text=hypotenuseEdit.initial;
-        hypotenuseEdit.error=false;
+    const hypotenuseEdit=$scope.squareHypotenuseEdit={text:'',initial:''};
+    const squareDimensions=window.ScholastiCADSetSquareCSG;
+    const squareReference=window.ScholastiCADSetSquareReference;
+    const dimensionDrafts=window.ScholastiCADLessonDimensionDraft;
+    const squareAdmissionMessages={
+        WINDOW:'window',WINDOW_CLEARANCE:'windowClearance',RELIEF_CLEARANCE:'reliefClearance',
+        CUT_FLOOR:'cutFloor',CHAMFER_WALL:'chamferWall'
+    };
+    $scope.updateSquareHypotenuseDraft=function(){
+        if(!$scope.setSquareCanUseHypotenuse())return;
+        const recipe=$scope.meshProperties.parameters;
+        hypotenuseEdit.draft=dimensionDrafts.evaluate(hypotenuseEdit.text,hypotenuseEdit.initial,
+            $scope.parseLessonNumber,value=>squareReference.hypotenuseDraft(value,recipe,squareDimensions,
+                [$scope.setSquareLegLimit('legA',0),$scope.setSquareLegLimit('legA',1)]));
+        const reason=squareAdmissionMessages[hypotenuseEdit.draft.reason]||'recipe';
+        hypotenuseEdit.admissionKey='meshProperties.squareDimension.'+reason;
+    };
+    $scope.$watchCollection(()=>Object.values($scope.meshProperties?.parameters||{}),$scope.updateSquareHypotenuseDraft);
+    $scope.$watchGroup(['actualObject','actualObject.geometry',window.ScholastiCADI18n.getLocale],function(values,previous){
+        const [mesh,geometry,locale]=values;
+        const reset=mesh!==previous[0]||locale!==previous[2]||hypotenuseEdit.text===hypotenuseEdit.initial||
+            hypotenuseEdit.text===hypotenuseEdit.submittedText;
+        const c=$scope.setSquareReference()[0]?.hypotenuse;
+        hypotenuseEdit.initial=Number.isFinite(c)?$scope.formatLessonInput(c):'';
+        if(reset)hypotenuseEdit.text=hypotenuseEdit.initial;
+        hypotenuseEdit.submittedText=undefined;
+        $scope.updateSquareHypotenuseDraft();
     });
+    $scope.squareHypotenuseUsesRecipeFrame=function(){
+        const mesh=$scope.actualObject;
+        if(!mesh)return false;
+        const frame=squareReferences.frame(mesh);
+        const local=mesh.userData.setSquareCSGLocalFrame;
+        if(local?.length===16)frame.multiply(new THREE.Matrix4().fromArray(local));
+        const scale=window.ScholastiCADPyramidLesson.rightScale([0,4,8].map(i=>frame.elements.slice(i,i+3)));
+        return !scale||[scale[0],scale[2]].some(value=>Math.abs(value-1)>1e-8);
+    };
+    $scope.canApplySetSquareHypotenuse=function(){
+        if(!$scope.setSquareCanUseHypotenuse()||hypotenuseEdit.draft?.state!=='ready')return false;
+        return hypotenuseEdit.draft.a!==$scope.meshProperties.parameters.legA;
+    };
     $scope.applySetSquareHypotenuse=function(){
-        if(!$scope.setSquareCanUseHypotenuse()||hypotenuseEdit.text===hypotenuseEdit.initial)return;
-        var factor=squareHypotenuseFactor();
-        var value=$scope.parseLessonNumber(hypotenuseEdit.text);
-        var min=$scope.setSquareLegLimit('legA',0)*factor;
-        var max=$scope.setSquareLegLimit('legA',1)*factor;
-        hypotenuseEdit.error=!(value>=min && value<=max);
-        if(!hypotenuseEdit.error)$scope.meshProperties.parameters.legA=value/factor;
+        $scope.updateSquareHypotenuseDraft();
+        if(!$scope.canApplySetSquareHypotenuse())return;
+        hypotenuseEdit.submittedText=hypotenuseEdit.text;
+        $scope.meshProperties.parameters.legA=hypotenuseEdit.draft.a;
     };
     $scope.getSetSquareWorkerState=function(){return window.ScholastiCADSetSquareWorker && window.ScholastiCADSetSquareWorker.status($scope.actualObject)||{};};
     $scope.getSetSquareDraftState=function(){return window.ScholastiCADSetSquareDraft && window.ScholastiCADSetSquareDraft.status($scope.actualObject)||{};};
