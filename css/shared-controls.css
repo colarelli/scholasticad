@@ -3,6 +3,7 @@
 .cad-select,
 .cad-field,
 .cad-choice,
+.ss-reference .lesson-action,
 .inspector-thumb-value {
     --cad-surface: #eff7f9;
     --cad-context: #e6f0f3;

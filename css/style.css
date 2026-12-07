@@ -8631,6 +8631,9 @@ object:hover {
     container-type: inline-size;
     position: relative;
     color: #243246;
+    font-size: 14px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
 }
 
 /* The bundled Lato face needs a Greek fallback in the lesson panels. */
@@ -8639,22 +8642,23 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
     font-family: 'Lato', Arial, sans-serif;
 }
 
-.ss-reference h4 {
-    padding-right: 2rem;
+#mesh-properties-box .pyramid-inspector-v2 .ss-reference h4 {
+    padding-inline-end: 2rem;
+    font-size: 13px;
 }
 
 #mesh-properties-box .ss-reference-intro h5 {
     margin: 0 0 3px;
     text-align: left;
-    font-size: 13px;
+    font-size: 17px;
+    line-height: 1.3;
     font-weight: 700;
 }
 
 .ss-reference-intro p {
     margin: 0;
-    color: #405469;
-    font-size: 12px;
-    line-height: 1.4;
+    color: inherit;
+    line-height: 1.45;
 }
 
 .ss-reference-info {
@@ -8674,11 +8678,6 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
     cursor: pointer;
 }
 
-.ss-reference-info:focus-visible {
-    outline: 2px solid #245485;
-    outline-offset: 2px;
-}
-
 .ss-reference-note,
 .ss-reference-history {
     margin: 8px 0 0;
@@ -8692,7 +8691,7 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
 
 .ss-reference-overview {
     display: grid;
-    grid-template-columns: minmax(68px, .86fr) minmax(0, 1fr);
+    grid-template-columns: minmax(84px, .42fr) minmax(0, 1fr);
     align-items: center;
     gap: 8px;
     margin-top: 8px;
@@ -8736,19 +8735,24 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
 .ss-reference-values {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 3px 6px;
+    gap: 1px 8px;
+    align-items: start;
     margin: 0;
-    font-size: 12px;
-    line-height: 1.3;
+    font-size: 14px;
+    line-height: 20px;
 }
 
 .ss-reference-values dt {
     min-width: 0;
+    min-height: 24px;
+    padding-block: 2px;
+    text-align: start;
     font-weight: 400;
 }
 
 .ss-reference-values dd {
     margin: 0;
+    padding-block: 2px;
     text-align: right;
     white-space: nowrap;
     font-weight: 700;
@@ -8761,8 +8765,11 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
 }
 
 .ss-reference-values dd span {
+    display: inline-block;
+    min-width: 2.25em;
+    text-align: start;
     color: #526477;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 400;
 }
 
@@ -8771,11 +8778,18 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
 }
 
 #mesh-properties-box .pyramid-inspector-v2 .ss-reference .ss-reference-disclosure > summary {
-    min-height: 31px;
+    min-height: 32px;
+    padding: 3px 2px;
+    font-size: 13px;
+    gap: 4px;
+}
+
+#mesh-properties-box .pyramid-inspector-v2 .ss-reference .ss-reference-disclosure > summary::after {
+    flex: none;
 }
 
 #mesh-properties-box .ss-reference .ss-reference-disclosure > summary:focus-visible {
-    outline: 2px solid #245485;
+    outline: 2px solid #245485 !important;
     outline-offset: -2px;
 }
 
@@ -8794,21 +8808,75 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
 #mesh-properties-box .ss-formula h5 {
     margin: 0 0 5px;
     text-align: left;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 700;
 }
-
-.box-dimension-form button { margin-top: 6px; }
 .box-dimension-calculation {
-    margin-top: 6px;
-    padding: 6px 8px;
-    border-radius: 4px;
+    padding: 7px 8px;
+    border: 1px solid #dfe8f2;
+    border-radius: 5px;
     background: #f3f7fc;
     overflow-wrap: anywhere;
 }
 .box-dimension-calculation p { margin: 4px 0 0; }
-.box-dimension-rules { display: flex; flex-wrap: wrap; column-gap: 12px; }
-.box-dimension-calculation #box-lesson-error { color: #962e2e; }
+.lesson-formula-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
+}
+.box-dimension-calculation > strong { display: block; font-size: 15px; }
+.box-dimension-calculation .ss-formula-application { font-size: 16px; }
+.box-dimension-calculation .ss-formula-application strong { color: #183d66; }
+.box-dimension-calculation #box-lesson-effect { font-size: 13px; }
+.box-dimension-calculation .lesson-current-edge { display: block; }
+.ss-reference .py-build label {
+    display: block;
+    margin: 6px 0 3px;
+    color: #304050;
+    font: inherit;
+    font-weight: 700;
+}
+.ss-reference .py-build :is(.cad-select, .cad-field) { min-height: 32px; }
+.ss-reference .py-build .cad-select :is(option, selectedcontent) { white-space: normal; }
+@supports (appearance: base-select) and selector(select::picker(select)) {
+    .ss-reference .py-build .cad-select::picker(select) { max-inline-size: min(90vw, 360px); }
+}
+.ss-reference .box-dimension-form { display: grid; gap: 7px; }
+.ss-reference .py-apply .lesson-action { flex: none; }
+.ss-reference .lesson-action {
+    justify-self: end;
+    min-width: 24px;
+    min-height: 32px;
+    margin: 0;
+    padding: 5px 12px;
+    border: 1px solid var(--cad-edge);
+    border-radius: 4px;
+    background: var(--cad-surface);
+    color: var(--cad-ink);
+    font: inherit;
+    font-weight: 700;
+    text-transform: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.ss-reference .lesson-action:hover:enabled { background: var(--cad-context); }
+.ss-reference .lesson-action:focus-visible {
+    outline: 2px solid var(--cad-focus) !important;
+    outline-offset: 1px;
+}
+.ss-reference .lesson-action:disabled {
+    border-color: var(--cad-divider);
+    background: #f0f2f4;
+    color: #5c7078;
+    cursor: default;
+}
+.ss-reference .py-build [role="status"]:has(span) {
+    margin: 5px 0 0;
+    color: #962e2e;
+    font-size: 13px;
+}
+.ss-reference .py-build [role="status"]:not(:has(span)) { margin: 0; }
 .ss-formula-rule {
     font-size: 17px;
     color: #234a72;
@@ -8828,13 +8896,13 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
     font-variant-numeric: tabular-nums;
 }
 
-@container (max-width: 245px) {
+@container (max-width: 284px) {
     .ss-reference-overview {
         grid-template-columns: 1fr;
     }
 
     .ss-reference-diagram {
-        width: 124px;
+        width: min(100%, 132px);
         justify-self: center;
     }
 }
@@ -8843,7 +8911,7 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
 #mesh-properties-box .py-lesson .py-heading {
     margin: 10px 0 2px;
     text-align: left;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 700;
 }
 .py-wire, .py-measure, .py-right-angle {
@@ -8863,14 +8931,18 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
 .round-compare-polygon { fill: none; stroke: #315e8a; stroke-width: 1.2; }
 .lesson-base-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 5px; }
 .lesson-base-heading .py-heading { margin-bottom: 0; }
-.lesson-base-select.cad-select { width: auto; max-width: 100%; min-height: 28px; font-size: 12px; }
+.lesson-base-select.cad-select { width: auto; max-width: 100%; min-height: 28px; font-size: 13px; }
 .py-construction-actions { display: flex; flex-wrap: wrap; gap: 4px 10px; }
-.lesson-construction-button { text-align: start; font-size: 12px; }
+.lesson-construction-button { text-align: start; font-size: 13px; }
 .construction-row { display: grid; grid-template-columns: minmax(64px, 34%) minmax(0, 1fr); align-items: center; gap: 7px; padding: 5px 0; }
 .construction-row > .ss-reference-diagram { width: 100%; min-width: 0; max-width: 100%; height: auto; }
 .construction-row + .construction-row { border-top: 1px solid #d5e0ec; }
 .construction-row .ss-formula-rule { margin: 3px 0; }
 .construction-row .ss-formula-application { overflow-wrap: anywhere; }
+@container (max-width: 235px) {
+    .construction-row { grid-template-columns: minmax(0, 1fr); }
+    .construction-row > .ss-reference-diagram { width: min(100%, 120px); }
+}
 .construction-edge { fill: none; stroke: #315e8a; stroke-width: 1.6; }
 .construction-side-0 { --construction-color: var(--side-0); --construction-dash: var(--dash-0); }
 .construction-side-1 { --construction-color: var(--side-1); --construction-dash: var(--dash-1); }
@@ -8890,23 +8962,25 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
     text-decoration: underline dotted;
     text-underline-offset: 2px;
 }
+.ss-reference-values .py-measure-select {
+    display: block;
+    margin-block: -2px;
+    max-width: 100%;
+    padding: 2px 0;
+    text-align: start;
+}
 .py-measure-select[aria-pressed="true"] { color: #a04712; background: #fff3e7; text-decoration-style: solid; }
 .py-diagram line.py-R.py-active { stroke-dasharray: 4 3; }
 .py-diagram line.py-a.py-active { stroke-dasharray: none; }
-.py-measure-select:focus-visible { outline: 2px solid #245485; outline-offset: 2px; }
+.ss-reference :is(.py-measure-select, .ss-reference-info, .py-topic > summary):focus-visible {
+    outline: 2px solid #245485 !important;
+    outline-offset: 2px;
+}
 .py-sections, .py-apply { display: flex; gap: 8px; }
 .py-sections > svg, .py-apply > input { min-width: 0; }
-.py-topic > summary { font-size: 13px; font-weight: 700; cursor: pointer; }
+.py-topic > summary { min-height: 24px; font-size: 15px; font-weight: 700; cursor: pointer; }
 .py-topic[open] > summary { margin-bottom: 6px; }
-.py-topic p, .py-build p { margin: 5px 0; font-size: 12px; }
-.py-build label { display: block; margin: 4px 0 0; font-weight: 600; }
-
-.py-lesson .ss-reference-overview {
-    grid-template-columns: minmax(82px, .72fr) minmax(0, 1fr);
-}
-@container (max-width: 245px) {
-    .py-lesson .ss-reference-overview { grid-template-columns: 1fr; }
-}
+.py-topic p { margin: 5px 0; }
 
 .py-diagram .py-d { stroke: #246c57; stroke-dasharray: 5 2; }
 .py-diagram .py-label.py-d { fill: #246c57; stroke: none; }
@@ -8975,6 +9049,6 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
 .sphere-lesson .sphere-restore p { margin: 5px 0 0; font-size: 12px; }
 
 .ss-reference [role="status"]:empty { margin: 0; }
-.ss-reference [aria-invalid="true"] { border-color: #a84735; }
+.ss-reference .cad-field[aria-invalid="true"] { border-color: #a84735; }
 .py-diagram text.py-label { paint-order: stroke fill; stroke: #eef4fa; stroke-width: 2px; stroke-dasharray: none; }
 .py-diagram line.py-e:not(.py-active) { stroke-width: 2.25; }
