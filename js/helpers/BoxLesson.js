@@ -21,22 +21,12 @@
         return value > 0 ? toEdge[mode]?.(value) : NaN;
     }
 
+    const drafts=typeof module==='object'&&module.exports
+        ? require('./LessonDimensionDraft.js') : root.ScholastiCADLessonDimensionDraft;
     function evaluateDraft(mode,text,initial,parse,settings){
-        text=text.trim();
-        if(text===initial)return {state:'current'};
-        if(/^[+-]?[.,]?$|^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)[eE][+-]?$/.test(text)){
-            return {state:'incomplete'};
-        }
-        // Recognize negative numbers for feedback while retaining the CAD parser's grammar.
-        const negative=text.startsWith('-');
-        const value=parse(negative?text.slice(1):text);
-        if(!Number.isFinite(value)||(negative&&!/^-[\d.,]/.test(text)))return {state:'format'};
-        if(negative||value<=0)return {state:'domain'};
-        const side=edge(mode,value);
-        const min=0.1, max=Math.min(settings.gridSize.w,settings.gridSize.h,settings.maxPlaneHeight);
-        if(side<min)return {state:'below',value,side,limit:min};
-        if(side>max)return {state:'above',value,side,limit:max};
-        return {state:'ready',value,side};
+        const max=Math.min(settings.gridSize.w,settings.gridSize.h,settings.maxPlaneHeight);
+        const {result,...draft}=drafts.evaluate(text,initial,parse,value=>drafts.length(edge(mode,value),0.1,max));
+        return result===undefined?draft:{...draft,side:result};
     }
 
     function diagram({a,b,h}){

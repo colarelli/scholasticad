@@ -44,9 +44,9 @@
 <?php foreach ($boxModes as $mode=>$key): ?>
 <span ng-if="boxEdit.mode === '<?= $mode ?>'">[[i18n.t('meshProperties.<?= $key ?>')]]</span>
 <?php endforeach; ?> ([[boxEdit.mode === 'V' ? 'mm³' : (boxEdit.mode === 'B' || boxEdit.mode === 'S') ? 'mm²' : 'mm']])</label>
-<form class="box-dimension-form" ng-submit="applyBoxLesson()">
+<form class="lesson-dimension-form" ng-submit="applyBoxLesson()">
 <input id="box-lesson-value" class="cad-field" type="text" inputmode="decimal" ng-model="boxEdit.text" ng-change="updateBoxDraft()" aria-describedby="box-lesson-effect box-lesson-error" ng-attr-aria-invalid="[[!!boxEdit.invalid]]" ng-keydown="submitLessonOnEnter($event, applyBoxLesson)"/>
-<div class="box-dimension-calculation">
+<div class="box-dimension-calculation lesson-dimension-calculation">
 <strong>
 <?php foreach ($boxModes as $mode=>$key): ?>
 <span ng-if="boxEdit.mode === '<?= $mode ?>'">[[i18n.t('meshProperties.<?= $key ?>')]]</span>
@@ -61,14 +61,14 @@
 <div ng-if="boxEdit.mode === '<?= $mode ?>'">
 <div class="ss-formula-rule lesson-formula-list"><span><?= $relation ?></span><span>→ <?= $inverse ?></span></div>
 <div class="ss-formula-application" ng-if="boxEdit.draft.side !== undefined">
-<span>l [[boxOperandExact(boxEdit.draft.value) ? '=' : '≈']] <?= sprintf($substitution, '[[formatBoxOperand(boxEdit.draft.value)]]') ?></span>
-<strong>[[boxOperandExact(boxEdit.draft.value) && boxOperandExact(boxEdit.draft.side) ? '=' : '≈']] [[formatBoxOperand(boxEdit.draft.side)]] mm</strong>
+<span>l [[dimensionOperandExact(boxEdit.draft.value) ? '=' : '≈']] <?= sprintf($substitution, '[[formatDimensionOperand(boxEdit.draft.value)]]') ?></span>
+<strong>[[dimensionOperandExact(boxEdit.draft.value) && dimensionOperandExact(boxEdit.draft.side) ? '=' : '≈']] [[formatDimensionOperand(boxEdit.draft.side)]] mm</strong>
 </div>
 </div>
 <?php endforeach; ?>
 <p id="box-lesson-effect">
 <span class="lesson-current-edge" ng-if="boxEdit.draft.state === 'current'">[[i18n.t('meshProperties.boxLesson.currentEdge')]] <strong>[[formatLessonOperand(lesson.l)]] mm</strong></span>
-<strong class="lesson-current-edge" ng-if="boxEdit.mode === 'l' && boxEdit.draft.side !== undefined">[[boxOperandExact(boxEdit.draft.side) ? '' : '≈ ']][[formatBoxOperand(boxEdit.draft.side)]] mm</strong>
+<strong class="lesson-current-edge" ng-if="boxEdit.mode === 'l' && boxEdit.draft.side !== undefined">[[dimensionOperandExact(boxEdit.draft.side) ? '' : '≈ ']][[formatDimensionOperand(boxEdit.draft.side)]] mm</strong>
 [[i18n.t('meshProperties.boxLesson.edgeEffect')]]
 </p>
 <div id="box-lesson-error" role="status" ng-switch="boxEdit.draft.state">

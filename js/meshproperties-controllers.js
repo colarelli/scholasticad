@@ -1000,6 +1000,14 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
     $scope.referenceEquality=function(){
         return Array.prototype.every.call(arguments,function(value){return Number(value.toFixed(2))===value;})?'=':'≈';
     };
+    $scope.formatDimensionOperand=value=>value>=1e9?$scope.formatLessonInput(value,true):$scope.formatLessonOperand(value);
+    $scope.dimensionOperandExact=number=>number>=1e9||(number>0&&number<0.005)
+        ? Number(number.toExponential(2))===number
+        : $scope.referenceEquality(number)==='=';
+    $scope.formatDimensionLimit=value=>new Intl.NumberFormat(window.ScholastiCADI18n.getLocale(),{
+        maximumSignificantDigits:15
+    }).format(value);
+    $scope.isDimensionDraftInvalid=window.ScholastiCADLessonDimensionDraft.invalid;
     var squareReferenceGeometry, squareReferenceRows=[];
     const squareSceneEdit=$scope.squareSceneEdit={highlight:null};
     let squareSceneKey, squareSceneLesson;

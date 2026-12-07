@@ -237,6 +237,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php script_tag('js/helpers/IsometrieSerializedPartsBBoxWorkflow.js'); ?>
 <?php script_tag('js/helpers/IsometrieMergeMetadataAlignment.js'); ?>
 <?php script_tag('js/helpers/PyramidGeometry.js'); ?>
+<?php script_tag('js/helpers/LessonDimensionDraft.js'); ?>
 <?php script_tag('js/helpers/PyramidLesson.js'); ?>
 <?php script_tag('js/helpers/LessonReferences.js'); ?>
 <?php script_tag('js/lesson-reference-overlay.js'); ?>

@@ -8811,25 +8811,25 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
     font-size: 15px;
     font-weight: 700;
 }
-.box-dimension-calculation {
+.lesson-dimension-calculation {
     padding: 7px 8px;
     border: 1px solid #dfe8f2;
     border-radius: 5px;
     background: #f3f7fc;
     overflow-wrap: anywhere;
 }
-.box-dimension-calculation p { margin: 4px 0 0; }
+.lesson-dimension-calculation p { margin: 4px 0 0; }
 .lesson-formula-list {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 2px 12px;
 }
-.box-dimension-calculation > strong { display: block; font-size: 15px; }
-.box-dimension-calculation .ss-formula-application { font-size: 16px; }
-.box-dimension-calculation .ss-formula-application strong { color: #183d66; }
-.box-dimension-calculation #box-lesson-effect { font-size: 13px; }
-.box-dimension-calculation .lesson-current-edge { display: block; }
+.lesson-dimension-calculation > strong, .lesson-dimension-title { display: block; font-size: 15px; }
+.lesson-dimension-calculation .ss-formula-application { font-size: 16px; }
+.lesson-dimension-calculation .ss-formula-application strong { color: #183d66; }
+.lesson-dimension-calculation p { font-size: 13px; }
+.lesson-dimension-calculation .lesson-current-edge { display: block; }
 .ss-reference .py-build label {
     display: block;
     margin: 6px 0 3px;
@@ -8842,7 +8842,7 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
 @supports (appearance: base-select) and selector(select::picker(select)) {
     .ss-reference .py-build .cad-select::picker(select) { max-inline-size: min(90vw, 360px); }
 }
-.ss-reference .box-dimension-form { display: grid; gap: 7px; }
+.ss-reference .lesson-dimension-form { display: grid; gap: 7px; }
 .ss-reference .py-apply .lesson-action { flex: none; }
 .ss-reference .lesson-action {
     justify-self: end;

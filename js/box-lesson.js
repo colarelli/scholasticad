@@ -31,10 +31,6 @@ sugarcadApp.directive('boxLesson', function(){
         };
         window.ScholastiCADLessonOverlay.bind(scope,edit,symbol=>references.worldReference(scope.getBoxLesson(),symbol));
         const evaluate=()=>api.evaluateDraft(edit.mode,edit.text,edit.initial,scope.parseLessonNumber,scope.modelerSettings);
-        scope.formatBoxOperand=value=>value>=1e9?scope.formatLessonInput(value,true):scope.formatLessonOperand(value);
-        scope.boxOperandExact=number=>number>=1e9||(number>0&&number<0.005)
-            ? Number(number.toExponential(2))===number
-            : scope.referenceEquality(number)==='=';
         scope.updateBoxDraft=function(){
             edit.draft=evaluate();
             edit.invalid=['format','domain','below','above'].includes(edit.draft.state);

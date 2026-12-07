@@ -47,24 +47,26 @@
 </div>
 <p class="round-ideal-label" ng-hide="sphereEdit.referenceKind === 'ideal'">[[i18n.t('meshProperties.sphereLesson.ideal')]]</p>
 <?php $referenceEdit = 'sphereEdit'; require __DIR__ . '/geometry-lesson-reference-note.php'; ?>
-<details class="pyramid-inspector-v1-advanced ss-reference-disclosure py-build" ng-if="lesson.canBuild">
-<summary>[[i18n.t('meshProperties.sphereLesson.size')]]</summary>
-<label for="sphere-lesson-mode">[[i18n.t('meshProperties.polygonLesson.defineThrough')]]</label>
-<select id="sphere-lesson-mode" class="cad-select" ng-model="sphereEdit.mode" ng-change="syncSphereMode()">
-<?php foreach ($measures as $symbol=>[$key,$unit]): ?>
-<option value="<?= $symbol ?>">[[i18n.t('meshProperties.<?= $key ?>')]]</option>
-<?php endforeach; ?>
-</select>
-<label for="sphere-lesson-value">[[i18n.t(sphereEdit.mode === 'V' ? 'meshProperties.boxLesson.valueMm3' : sphereEdit.mode === 'S' ? 'meshProperties.circularLesson.valueMm2' : 'meshProperties.polygonLesson.valueMm')]]</label>
-<form class="py-apply" ng-submit="applySphereLesson()">
-<input id="sphere-lesson-value" class="cad-field" type="text" inputmode="decimal" ng-model="sphereEdit.text" aria-describedby="sphere-lesson-error" ng-attr-aria-invalid="[[!!sphereEdit.error]]" ng-keydown="submitLessonOnEnter($event, applySphereLesson)"/>
-<button type="submit" class="lesson-action" ng-disabled="sphereEdit.text === sphereEdit.initial">[[i18n.t('meshProperties.polygonLesson.apply')]]</button>
-</form>
-<?php foreach (['d'=>'d / 2','C'=>'C / (2π)','S'=>'√(S / (4π))','V'=>'∛(3V / (4π))'] as $mode=>$inverse): ?>
-<p class="ss-formula-rule" ng-if="sphereEdit.mode === '<?= $mode ?>'">r = <?= $inverse ?></p>
-<?php endforeach; ?>
-<p id="sphere-lesson-error" role="status"><span ng-if="sphereEdit.error">[[i18n.t('meshProperties.sphereLesson.invalid')]]</span></p>
-</details>
+<?php
+$dimensionEdit = 'sphereEdit';
+$dimensionId = 'sphere-lesson';
+$dimensionTitle = 'meshProperties.sphereLesson.size';
+$dimensionSync = 'syncSphereMode';
+$dimensionUpdate = 'updateSphereDraft';
+$dimensionApply = 'applySphereLesson';
+$dimensionTarget = ['circularLesson.radius','r'];
+$dimensionCurrent = 'lesson.r';
+$dimensionEffect = "i18n.t('meshProperties.dimensionLesson.sphereEffect')";
+$dimensionNotes = [[null,'meshProperties.sphereLesson.ideal']];
+$dimensionModes = [
+    'r'=>['circularLesson.radius','mm'],
+    'd'=>['circularLesson.diameter','mm',[['d = 2r','r = d / 2','%s / 2',null]]],
+    'C'=>['sphereLesson.circumference','mm',[['C = 2πr','r = C / (2π)','%s / (2π)',null]]],
+    'S'=>['sphereLesson.surface','mm²',[['S = 4πr²','r = √(S / (4π))','√(%s / (4π))',null]]],
+    'V'=>['polygonLesson.volume','mm³',[['V = 4πr³ / 3','r = ∛(3V / (4π))','∛(3 × %s / (4π))',null]]],
+];
+require __DIR__ . '/geometry-lesson-dimension.php';
+?>
 <details class="pyramid-inspector-v1-advanced ss-reference-disclosure py-formulas">
 <summary>[[i18n.t('meshProperties.setSquare.formulas')]]</summary>
 <?php require __DIR__ . '/geometry-lesson-rounding.php'; ?>
