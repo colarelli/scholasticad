@@ -1,0 +1,160 @@
+(function(root){
+    'use strict';
+    function frame(mesh){
+        const result = mesh.matrixWorld.clone().identity();
+        (mesh.transformations || []).forEach(matrix => result.premultiply(matrix));
+        return result.premultiply(mesh.matrixWorld);
+    }
+
+    function pyramid(parameters, profile, symbol){
+        const {width, height, depth} = parameters;
+        const y = -height / 2;
+        const point = vertex => [vertex.x * width / profile.rawWidth, y, vertex.z * depth / profile.rawDepth];
+        const first = point(profile.vertices[0]), second = point(profile.vertices[1]);
+        const center = [0,y,0], top = [0,-y,0];
+        const middle = first.map((value,i) => (value + second[i]) / 2);
+        const segments = {l:[first,second], R:[center,first], r:[center,middle],
+            h:[center,top], a:[middle,top], e:[first,top]};
+        const location = symbol==='h'?'volume':['l','R','r'].includes(symbol)?'base':'surface';
+        return segments[symbol] && {points:segments[symbol],dashed:['R','r','h'].includes(symbol),kind:'effective',location};
+    }
+
+    function worldReference(lesson,symbol,base){
+        if(!lesson?.reference) return null;
+        if(lesson.cachedReference?.symbol === symbol && lesson.cachedReference.base === base) return lesson.cachedReference;
+        const reference = lesson.reference(symbol,base);
+        if(!reference) return null;
+        const toWorld = point => new THREE.Vector3(...point).applyMatrix4(lesson.referenceFrame);
+        if(reference.vertices){
+            const vertices=reference.vertices.map(toWorld);
+            const [corner,a,b]=vertices;
+            const first=a.clone().sub(corner), second=b.clone().sub(corner);
+            const size=Math.min(first.length(),second.length())*.14;
+            first.setLength(size);
+            second.setLength(size);
+            const angle=[corner.clone().add(first),corner.clone().add(first).add(second),corner.clone().add(second)];
+            return lesson.cachedReference={...reference,vertices,angle,symbol,base};
+        }
+        const points = reference.points.map(toWorld);
+        const anchor = (reference.anchor
+            ? new THREE.Vector3(...reference.anchor).applyMatrix4(lesson.referenceFrame)
+            : points[0].clone().lerp(points[points.length - 1],.5));
+        return lesson.cachedReference = {...reference,points,anchor,symbol,base};
+    }
+
+    function prism(p,profile,symbol,base='upper'){
+        const onBase=['l','R','r'].includes(symbol);
+        const y = p.height / 2 * (onBase&&base==='lower'?-1:1);
+        const point = v => [v.x * p.radiusTop,y,v.z * p.radiusTop];
+        const first = point(profile.vertices[0]), second = point(profile.vertices[1]);
+        const center = [0,y,0], middle = first.map((value,i)=>(value+second[i])/2);
+        const lower = vertex => [vertex[0],-y,vertex[2]];
+        const segments = {l:[first,second],R:[center,first],r:[center,middle],h:[lower(second),second],d:[lower(first),second]};
+        return segments[symbol] && {points:segments[symbol],dashed:['R','r'].includes(symbol),kind:'effective',
+            location:onBase?'base':'surface'};
+    }
+
+    function circle(radius,y){
+        const points = Array.from({length:96},(_,i)=>{
+            const angle = 2*Math.PI*i/96;
+            return [radius*Math.cos(angle),y,radius*Math.sin(angle)];
+        });
+        points.push(points[0]);
+        return {points,dashed:true,kind:'ideal',location:'base',anchor:[radius,y,0]};
+    }
+
+    function circular(p,m,symbol,base='upper'){
+        const radius = p.radius ?? Math.max(p.radiusTop,p.radiusBottom);
+        const y = p.height/2 * ((m.cone?m.inverted:base!=='lower') ? 1 : -1);
+        const center = [0,y,0], rim = [radius,y,0], top = [0,-y,0];
+        const height = m.cone ? [center,top] : [[0,-p.height/2,0],[0,p.height/2,0]];
+        const segments = {R:[center,rim],D:[[-radius,y,0],rim],h:height,g:[rim,top]};
+        if(symbol === 'C') return circle(radius,y);
+        if(symbol === 'g' && !m.cone) return null;
+        return segments[symbol] && {
+            points:segments[symbol],dashed:true,label:{R:'r',D:'d'}[symbol],
+            kind:symbol==='h'?'effective':'ideal',
+            location:symbol==='h'?'volume':symbol==='g'?'surface':'base'
+        };
+    }
+
+    function box(p,m,symbol){
+        if(symbol==='box-base'||symbol==='box-space'){
+            const regularBox={...m,cube:false};
+            const at=name=>box(p,regularBox,name).points;
+            const [start,corner]=at('d');
+            const kind=m.state==='ideal'?'ideal':'effective';
+            return symbol==='box-base'
+                ? triangle(at('a')[1],start,corner,[m.cube?'l':'a',m.cube?'l':'b','d'],kind,'base',
+                    [0x315e8a,m.cube?0x315e8a:0x92506a,0x246c57])
+                : triangle(corner,start,at('h')[1],['d',m.cube?'l':'h','D'],kind,'volume',
+                    [0x246c57,m.cube?0x315e8a:0x92506a,0xa04712],[false,false,true]);
+        }
+        const x=p.width/2,y=p.height/2,z=p.depth/2;
+        const start=[-x,-y,z], right=[x,-y,z], corner=[x,-y,-z], upper=[x,y,-z];
+        if(symbol==='l' && !m.cube || m.cube && ['a','b','h','dh','bh'].includes(symbol)) return null;
+        const segments={l:[start,right],a:[start,right],b:[right,corner],h:[corner,upper],
+            d:[start,corner],D:[start,upper],dh:[[-x,-y,-z],upper],bh:[right,upper]};
+        const kind=m.state==='ideal'?'ideal':'effective';
+        const location=symbol==='D'?'volume':['l','a','b','d'].includes(symbol)?'base':'surface';
+        return segments[symbol] && {points:segments[symbol],dashed:kind==='ideal'||location==='volume',kind,location};
+    }
+
+    function sphere(p,state,symbol){
+        const r=p.radius||1;
+        const center=[0,0,0];
+        if(state==='ellipsoid'){
+            const end={a:[r,0,0],b:[0,r,0],c:[0,0,r]}[symbol];
+            return end && {points:[center,end],dashed:true,kind:'ideal',location:'volume'};
+        }
+        if(symbol==='C') return {...circle(r,0),location:'surface'};
+        const segments={r:[center,[.8*r,.6*r,0]],d:[[0,-r,0],[0,r,0]]};
+        return segments[symbol] && {points:segments[symbol],dashed:true,kind:'ideal',location:'volume'};
+    }
+
+    function setSquare(m,thickness,symbol){
+        const y=thickness/2;
+        const origin=[-m.a/2,y,m.b/2], endA=[m.a/2,y,m.b/2], endB=[-m.a/2,y,-m.b/2];
+        if(symbol==='square-pythagoras') return triangle(origin,endA,endB,['a','b','c'],'ideal','base',
+            [0x315e8a,0x246c57,0xa04712]);
+        const segments={a:[origin,endA],b:[origin,endB],c:[endA,endB]};
+        return segments[symbol] && {points:segments[symbol],dashed:true,kind:'ideal',location:'base'};
+    }
+
+    function triangle(corner,a,b,labels,kind,location,colors,dashed=[]){
+        const sides=labels.map((label,i)=>({label,color:colors[i],dashed:kind==='ideal'||!!dashed[i]}));
+        return {vertices:[corner,a,b],sides,kind,location};
+    }
+
+    function polygonConstruction(p,profile,m,symbol){
+        if(symbol==='pyramid-apothem'||symbol==='pyramid-edge'){
+            const [center,apex]=pyramid(p,profile,'h').points;
+            const apothem=symbol==='pyramid-apothem';
+            const [,foot]=pyramid(p,profile,apothem?'r':'R').points;
+            return triangle(center,apex,foot,apothem?['h','r','a']:['h','R','e'],'effective','volume',
+                [0x92506a,apothem?0x246c57:0x315e8a,0xa04712],[true,true,false]);
+        }
+        if(symbol==='prism-face'){
+            const [first,second]=prism(p,profile,'l','lower').points;
+            return triangle(second,first,prism(p,profile,'h').points[1],['l','h','d'],'effective','surface',
+                [0x315e8a,0x92506a,0xa04712]);
+        }
+        if(symbol==='cone-axis'){
+            const [center,apex]=circular(p,m,'h').points;
+            return triangle(center,apex,circular(p,m,'R').points[1],['h','r','g'],'ideal','volume',
+                [0x92506a,0x246c57,0xa04712]);
+        }
+    }
+
+    function sphereConstruction(p,m){
+        // The spherical lesson already derives the section radius from the fixed z = r/2.
+        const toCanonical=(p.radius||1)/m.r;
+        const sectionY=m.sectionHeight*toCanonical, sectionRadius=m.sectionRadius*toCanonical;
+        return triangle([0,sectionY,0],[0,0,0],[sectionRadius,sectionY,0],['z','ρ','r'],'ideal','volume',
+            [0x92506a,0x246c57,0xa04712]);
+    }
+
+    const api = {frame,pyramid,prism,circular,box,sphere,setSquare,polygonConstruction,sphereConstruction,worldReference};
+    if(typeof module === 'object' && module.exports) module.exports = api;
+    else root.ScholastiCADLessonReferences = api;
+})(globalThis);

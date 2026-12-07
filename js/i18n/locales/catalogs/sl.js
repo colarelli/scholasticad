@@ -1,5 +1,9 @@
 window.ScholastiCADBootstrapLocales.sl = {
   translation: {
+    "meshProperties.geometryLesson.showInSolid": "Prikaži na telesu",
+    "meshProperties.geometryLesson.sceneReference.lowerBase": "Spodnja osnovna ploskev",
+    "meshProperties.geometryLesson.sceneReference.baseChoice": "Referenčna osnovna ploskev",
+    "meshProperties.geometryLesson.sceneReference.base": "Referenca v ravnini osnovne ploskve",
     "relief.alpha": "Alfa",
     "relief.alphaNewTab": "Odpri laboratorij alfa v novem zavihku",
     "relief.aiDepth": "Ocenjena globina (UI)",
@@ -284,7 +288,11 @@ window.ScholastiCADBootstrapLocales.sl = {
     "meshProperties.prismLesson.deformed": "Trenutna oblika ni pokončna prizma s pravilnima osnovnima ploskvama.",
     "meshProperties.prismLesson.faceDiagram": "Pravokotna stranska ploskev s stranico l, višino h in diagonalo d",
     "meshProperties.prismLesson.faceNote": "Vsaka stranska ploskev je pravokotnik. Njegova širina je dolžina stranice večkotnika, višina pa je enaka višini prizme.",
-    "meshProperties.prismLesson.faceTopic": "Stranska ploskev",
+    "meshProperties.prismLesson.faceTopic": "Diagonala stranske ploskve",
+    "meshProperties.geometryLesson.sceneReference.internal": "Notranja daljica",
+    "meshProperties.geometryLesson.sceneReference.ideal": "Idealna referenca",
+    "meshProperties.geometryLesson.sceneReference.effective": "Referenca na površini",
+    "meshProperties.geometryLesson.sceneReference.upperBase": "Zgornja osnovna ploskev",
     "meshProperties.prismLesson.intro": "Pokončna prizma nastane s premikom večkotnika pravokotno na osnovno ploskev. Osnovni ploskvi sta skladni in vzporedni.",
     "meshProperties.prismLesson.invalidBase": "Vnesi mero, ki da polmer znotraj omejitev prizme.",
     "meshProperties.prismLesson.modified": "Modifikatorji spremenijo obliko. Formule za pokončno prizmo ne opisujejo spremenjenega predmeta.",

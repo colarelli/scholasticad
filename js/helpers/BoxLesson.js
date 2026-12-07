@@ -29,8 +29,14 @@
         const p=point(0,0,0), q=point(1,0,0), r=point(1,1,0), s=point(0,1,0);
         const t=point(0,0,1), u=point(1,0,1), v=point(1,1,1), w=point(0,1,1);
         const path=(...points)=>'M'+points.join('L');
+        const label=(first,second,dx,dy)=>[(first[0]+second[0])/2+dx,(first[1]+second[1])/2+dy];
         return {outline:path(p,q,r,v,w,t,p)+' '+path(t,u,v)+' '+path(q,u),
             hidden:path(p,s,r)+' '+path(s,w), base:path(p,r), diagonal:path(p,v), rise:path(r,v),
+            constructionBase:[q,p,r],constructionSpace:[r,p,v],
+            constructionBaseLabels:[label(q,p,0,13),label(q,r,10,5),label(p,r,-2,-6)],
+            constructionSpaceLabels:[label(r,p,-2,10),label(r,v,9,0),label(p,v,-9,-6)],
+            references:{l:path(p,q),a:path(p,q),b:path(q,r),h:path(r,v),d:path(p,r),D:path(p,v),
+                dh:path(s,v),bh:path(q,v)},
             labels:[{x:(p[0]+q[0])/2,y:p[1]+12,symbol:'a'},{x:(q[0]+r[0])/2+8,y:(q[1]+r[1])/2+7,symbol:'b'},
                 {x:v[0]+9,y:(v[1]+r[1])/2,symbol:'h'}]};
     }

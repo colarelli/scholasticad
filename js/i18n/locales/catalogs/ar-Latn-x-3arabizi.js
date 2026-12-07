@@ -1,5 +1,9 @@
 window.ScholastiCADBootstrapLocales["ar-Latn-x-3arabizi"] = {
   translation: {
+    "meshProperties.geometryLesson.showInSolid": "Warry 3ala el mogassam",
+    "meshProperties.geometryLesson.sceneReference.lowerBase": "El qa3da el sofleyya",
+    "meshProperties.geometryLesson.sceneReference.baseChoice": "Qa3det el marg3",
+    "meshProperties.geometryLesson.sceneReference.base": "Marg3 fi mostawa el qa3da",
     "relief.alpha": "Alfa",
     "relief.alphaNewTab": "Efta7 ma3mal alfa fe tab gedida",
     "relief.aiDepth": "3om2 mota2addar (AI)",
@@ -284,7 +288,11 @@ window.ScholastiCADBootstrapLocales["ar-Latn-x-3arabizi"] = {
     "meshProperties.prismLesson.deformed": "El shakl delwa2ti mesh manshoor qayem be qawa3ed montazema.",
     "meshProperties.prismLesson.faceDiagram": "Wegh ganbi mostatil be del3 l we irtifa3 h we qotr d",
     "meshProperties.prismLesson.faceNote": "Kol wegh ganbi mostatil. 3ardo tool del3 el modalla3, we irtifa3o zayy irtifa3 el manshoor.",
-    "meshProperties.prismLesson.faceTopic": "El wegh el ganbi",
+    "meshProperties.prismLesson.faceTopic": "Qotr el wegh el ganbi",
+    "meshProperties.geometryLesson.sceneReference.internal": "Qet3a gowwa el mogassam",
+    "meshProperties.geometryLesson.sceneReference.ideal": "Marg3 methali",
+    "meshProperties.geometryLesson.sceneReference.effective": "Marg3 3ala el sat7",
+    "meshProperties.geometryLesson.sceneReference.upperBase": "El qa3da el 3olweya",
     "meshProperties.prismLesson.intro": "El manshoor el qayem beyit3emel lamma nemadded modalla3 le fo2 3amoodi 3ala el qa3da. El qa3detein zayy ba3d we motawazyetein.",
     "meshProperties.prismLesson.invalidBase": "Dakhkhal qeyas yeddi nisf qotr gowwa 7odood el manshoor.",
     "meshProperties.prismLesson.modified": "El mo3addelat betghayyar el shakl. Qawanin el manshoor el qayem mesh lel shakl el metghayyar.",

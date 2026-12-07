@@ -1,5 +1,9 @@
 window.ScholastiCADBootstrapLocales.sq = {
   translation: {
+    "meshProperties.geometryLesson.showInSolid": "Shfaq në trup",
+    "meshProperties.geometryLesson.sceneReference.lowerBase": "Baza e poshtme",
+    "meshProperties.geometryLesson.sceneReference.baseChoice": "Baza e referencës",
+    "meshProperties.geometryLesson.sceneReference.base": "Referencë në planin e bazës",
     "relief.alpha": "Alfa",
     "relief.alphaNewTab": "Hap laboratorin alfa në një skedë të re",
     "relief.aiDepth": "Thellësi e vlerësuar (IA)",
@@ -284,7 +288,11 @@ window.ScholastiCADBootstrapLocales.sq = {
     "meshProperties.prismLesson.deformed": "Forma e tanishme nuk është prizëm i drejtë me baza të rregullta.",
     "meshProperties.prismLesson.faceDiagram": "Faqe anësore drejtkëndore me brinjë l, lartësi h dhe diagonale d",
     "meshProperties.prismLesson.faceNote": "Çdo faqe anësore është drejtkëndësh. Gjerësia e saj është gjatësia e brinjës së shumëkëndëshit dhe lartësia është ajo e prizmit.",
-    "meshProperties.prismLesson.faceTopic": "Faqja anësore",
+    "meshProperties.prismLesson.faceTopic": "Diagonalja e faqes anësore",
+    "meshProperties.geometryLesson.sceneReference.internal": "Segment i brendshëm",
+    "meshProperties.geometryLesson.sceneReference.ideal": "Referencë ideale",
+    "meshProperties.geometryLesson.sceneReference.effective": "Referencë në sipërfaqe",
+    "meshProperties.geometryLesson.sceneReference.upperBase": "Baza e sipërme",
     "meshProperties.prismLesson.intro": "Prizmi i drejtë formohet duke zhvendosur një shumëkëndësh pingul me bazën. Dy bazat janë kongruente dhe paralele.",
     "meshProperties.prismLesson.invalidBase": "Jep një matje që jep një rreze brenda kufijve të prizmit.",
     "meshProperties.prismLesson.modified": "Modifikuesit e ndryshojnë formën. Formulat e prizmit të drejtë nuk e përshkruajnë objektin e ndryshuar.",

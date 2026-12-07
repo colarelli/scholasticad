@@ -238,6 +238,8 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php script_tag('js/helpers/IsometrieMergeMetadataAlignment.js'); ?>
 <?php script_tag('js/helpers/PyramidGeometry.js'); ?>
 <?php script_tag('js/helpers/PyramidLesson.js'); ?>
+<?php script_tag('js/helpers/LessonReferences.js'); ?>
+<?php script_tag('js/lesson-reference-overlay.js'); ?>
 <?php script_tag('js/helpers/BoxLesson.js'); ?>
 <?php script_tag('js/helpers/SphereLesson.js'); ?>
 <?php script_tag('js/helpers/RoofGeometry.js'); ?>
@@ -2911,22 +2913,34 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <p>[[i18n.t('meshProperties.setSquare.referenceIntro')]]</p>
 </div>
 <p class="round-ideal-label">[[i18n.t('meshProperties.setSquare.referenceProvenance')]]</p>
+<?php $referenceEdit = 'squareSceneEdit'; require __DIR__ . '/includes/geometry-lesson-reference-note.php'; ?>
 <p id="ss-reference-note" class="ss-reference-note" ng-show="infoVisible">[[i18n.t('meshProperties.setSquare.referenceNote')]]</p>
 <div class="ss-reference-overview">
-<svg class="ss-reference-diagram" viewBox="0 0 172 142" role="img" aria-labelledby="ss-diagram-title">
+<svg ng-attr-style="[[squareSceneEdit.constructionStyle]]" class="ss-reference-diagram py-diagram" ng-class="{'construction-active':squareSceneEdit.highlight === 'square-pythagoras'}" viewBox="0 0 172 142" role="img" aria-labelledby="ss-diagram-title">
 <title id="ss-diagram-title">[[i18n.t('meshProperties.setSquare.referenceDiagram')]]</title>
-<path class="ss-diagram-outline" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.top]] V [[triangle.diagram.base]] H [[triangle.diagram.right]] Z"/>
+<path ng-class="{'construction-outline':squareSceneEdit.highlight === 'square-pythagoras'}" class="ss-diagram-outline" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.top]] V [[triangle.diagram.base]] H [[triangle.diagram.right]] Z"/>
+<g ng-if="squareSceneEdit.highlight === 'square-pythagoras'">
+<path class="construction-edge construction-side-0" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.base]] H [[triangle.diagram.right]]"/>
+<path class="construction-edge construction-side-1" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.base]] V [[triangle.diagram.top]]"/>
+<path class="construction-edge construction-side-2" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.top]] L [[triangle.diagram.right]] [[triangle.diagram.base]]"/>
+</g>
 <path class="ss-diagram-right-angle" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.base-9]] h 9 v 9"/>
-<text class="ss-diagram-side" text-anchor="middle" ng-attr-x="[[triangle.diagram.midX]]" ng-attr-y="[[triangle.diagram.base+17]]">a</text>
-<text class="ss-diagram-side" text-anchor="end" ng-attr-x="[[triangle.diagram.left-8]]" ng-attr-y="[[triangle.diagram.midY+4]]">b</text>
-<text class="ss-diagram-side" ng-attr-x="[[triangle.diagram.midX+6]]" ng-attr-y="[[triangle.diagram.midY-5]]">c</text>
+<path ng-if="squareSceneEdit.highlight === 'a'" class="py-measure py-active lesson-reference-dashed" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.base]] H [[triangle.diagram.right]]"/>
+<path ng-if="squareSceneEdit.highlight === 'b'" class="py-measure py-active lesson-reference-dashed" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.base]] V [[triangle.diagram.top]]"/>
+<path ng-if="squareSceneEdit.highlight === 'c'" class="py-measure py-active lesson-reference-dashed" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.top]] L [[triangle.diagram.right]] [[triangle.diagram.base]]"/>
+<text class="ss-diagram-side construction-label construction-side-0" text-anchor="middle" ng-attr-x="[[triangle.diagram.midX]]" ng-attr-y="[[triangle.diagram.base+17]]">a</text>
+<text class="ss-diagram-side construction-label construction-side-1" text-anchor="end" ng-attr-x="[[triangle.diagram.left-8]]" ng-attr-y="[[triangle.diagram.midY+4]]">b</text>
+<text class="ss-diagram-side construction-label construction-side-2" ng-attr-x="[[triangle.diagram.midX+6]]" ng-attr-y="[[triangle.diagram.midY-5]]">c</text>
 <text class="ss-diagram-angle" text-anchor="middle" ng-attr-x="[[triangle.diagram.right+12]]" ng-attr-y="[[triangle.diagram.base+3]]">α</text>
 <text class="ss-diagram-angle" text-anchor="middle" ng-attr-x="[[triangle.diagram.left]]" ng-attr-y="[[triangle.diagram.top-7]]">β</text>
 </svg>
 <dl class="ss-reference-values">
-<dt>[[i18n.t('meshProperties.setSquare.referenceLeg')]]&nbsp;<var>a</var></dt><dd>[[formatLessonResult(triangle.a)]] <span>mm</span></dd>
-<dt>[[i18n.t('meshProperties.setSquare.referenceLeg')]]&nbsp;<var>b</var></dt><dd>[[formatLessonResult(triangle.b)]] <span>mm</span></dd>
-<dt>[[i18n.t('meshProperties.setSquare.hypotenuse')]]&nbsp;<var>c</var></dt><dd>[[formatLessonResult(triangle.hypotenuse)]] <span>mm</span></dd>
+<?php foreach (['a'=>'a','b'=>'b','c'=>'hypotenuse'] as $symbol=>$key): ?>
+<dt>
+<button ng-if="getSquareSceneLesson()" type="button" class="py-measure-select" ng-click="toggleSquareSceneMeasure('<?= $symbol ?>')" ng-attr-aria-pressed="[[squareSceneEdit.highlight === '<?= $symbol ?>']]">[[i18n.t('meshProperties.setSquare.<?= $key === 'hypotenuse' ? 'hypotenuse' : 'referenceLeg' ?>')]]&nbsp;<var><?= $symbol ?></var></button>
+<span ng-if="!getSquareSceneLesson()">[[i18n.t('meshProperties.setSquare.<?= $key === 'hypotenuse' ? 'hypotenuse' : 'referenceLeg' ?>')]]&nbsp;<var><?= $symbol ?></var></span>
+</dt><dd>[[formatLessonResult(triangle.<?= $key ?>)]] <span>mm</span></dd>
+<?php endforeach; ?>
 <dt>[[i18n.t('meshProperties.setSquare.referenceAngle')]]&nbsp;<var>α</var></dt><dd>[[formatLessonResult(triangle.angle)]]°</dd>
 <dt>[[i18n.t('meshProperties.setSquare.referenceAngle')]]&nbsp;<var>β</var></dt><dd>[[formatLessonResult(triangle.otherAngle)]]°</dd>
 <dt>[[i18n.t('meshProperties.setSquare.referenceArea')]]&nbsp;<var>S</var></dt><dd>[[formatLessonResult(triangle.area)]] <span>mm²</span></dd>
@@ -2949,6 +2963,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php require __DIR__ . '/includes/geometry-lesson-rounding.php'; ?>
 <div class="ss-formula">
 <h5>[[i18n.t('meshProperties.setSquare.referencePythagoras')]]</h5>
+<div ng-if="getSquareSceneLesson()"><?php $constructionEdit = 'squareSceneEdit'; $constructionId = 'square-pythagoras'; $constructionLabel = 'a, b, c'; require __DIR__ . '/includes/geometry-lesson-construction-button.php'; ?></div>
 <div class="ss-formula-rule"><math><mi>c</mi><mo>=</mo><msqrt><mrow><msup><mi>a</mi><mn>2</mn></msup><mo>+</mo><msup><mi>b</mi><mn>2</mn></msup></mrow></msqrt></math></div>
 <div class="ss-formula-application">
 <math><mi>c</mi><mo>[[referenceEquality(triangle.a,triangle.b)]]</mo><msqrt><mrow><msup><mn>[[formatLessonOperand(triangle.a)]]</mn><mn>2</mn></msup><mo>+</mo><msup><mn>[[formatLessonOperand(triangle.b)]]</mn><mn>2</mn></msup></mrow></msqrt></math>

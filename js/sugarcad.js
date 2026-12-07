@@ -9640,7 +9640,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		var canvas = $scope.renderer && $scope.renderer.domElement;
 		window.ScholastiCADProjectJournalViewportCapture.captureCanvas(
 			canvas,
-			function(){ $scope.render(); }
+			function(){ $scope.render({omitLessonReference:true}); }
 		).then(function(capture){
 			return window.ScholastiCADProjectJournalImageOptimizer.optimize(capture.blob, {
 				source: "canvas-capture",
@@ -13197,7 +13197,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	}
 	
 	//aggiorna la scena
-	$scope.render = function(){
+	$scope.render = function(options){
 		if(!$scope.disableRender){
 			if($scope.orbit){
 				if($scope.camera && $scope.camera instanceof THREE.PerspectiveCamera && typeof $scope.orbit.getZoomConstraint === 'function'){
@@ -13227,6 +13227,9 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 					$scope.composer.render();
 				}else{
 					$scope.renderer.render( $scope.scene, $scope.camera );
+				}
+				if(!options?.omitLessonReference){
+					window.ScholastiCADLessonOverlay.render($scope.renderer, $scope.camera);
 				}
 				$scope.updateOverlapBadges();
 				

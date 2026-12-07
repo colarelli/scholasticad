@@ -9,19 +9,24 @@
 <p class="ss-reference-history" ng-if="!lesson.diagram">[[i18n.t('meshProperties.circularLesson.' + lesson.state)]]</p>
 <div ng-if="lesson.diagram">
 <p class="sr-only" id="round-measure-hint">[[i18n.t('meshProperties.geometryLesson.highlightMeasure')]]</p>
-<p class="round-ideal-label">[[i18n.t('meshProperties.circularLesson.idealLabel')]]</p>
-<h5 class="py-heading">[[i18n.t('meshProperties.polygonLesson.base')]]</h5>
-<div class="ss-reference-overview"><svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" role="img" aria-label="[[i18n.t('meshProperties.circularLesson.baseDiagram')]]">
-<circle class="ss-diagram-outline" cx="78" cy="57" r="39"/>
+<p class="round-ideal-label" ng-hide="pyramidLessonEdit.referenceKind === 'ideal'">[[i18n.t('meshProperties.circularLesson.idealLabel')]]</p>
+<?php $referenceEdit = 'pyramidLessonEdit'; require __DIR__ . '/geometry-lesson-reference-note.php'; ?>
+<div class="lesson-base-heading"><h5 class="py-heading">[[i18n.t('meshProperties.polygonLesson.base')]]</h5>
+<?php $baseSelectCondition = '!lesson.cone'; require __DIR__ . '/geometry-lesson-base-select.php'; ?>
+</div>
+<div class="ss-reference-overview"><svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" role="img" aria-label="[[i18n.t(!lesson.cone && pyramidLessonEdit.highlight === 'C' ? 'meshProperties.circularLesson.meshDiagram' : 'meshProperties.circularLesson.baseDiagram')]]">
+<circle class="ss-diagram-outline lesson-reference-dashed" ng-class="{'py-active':pyramidLessonEdit.highlight === 'C', 'round-compare-circle':!lesson.cone && pyramidLessonEdit.highlight === 'C'}" cx="78" cy="57" r="39"/>
+<polygon ng-if="!lesson.cone && pyramidLessonEdit.highlight === 'C'" class="round-compare-polygon" ng-attr-points="[[lesson.diagram.meshPolygon]]" transform="translate(78 57) scale(.9285714286) translate(-62 -53)"/>
 <line class="py-measure py-D" ng-class="{'py-active':pyramidLessonEdit.highlight === 'D'}" x1="39" y1="57" x2="117" y2="57"/>
 <line class="py-measure py-R" ng-class="{'py-active':pyramidLessonEdit.highlight === 'R'}" x1="78" y1="57" x2="117" y2="57"/>
 <circle cx="78" cy="57" r="2.5" fill="#315e8a"/>
 <text class="py-label" x="97" y="50">r</text><text class="py-label" x="57" y="75">d</text>
+<text ng-if="pyramidLessonEdit.highlight === 'C'" class="py-label" x="112" y="26">C</text>
 </svg>
 <dl class="ss-reference-values">
 <dt><button type="button" class="py-measure-select" aria-describedby="round-measure-hint" ng-click="highlightPyramidMeasure('R')" ng-keydown="pyramidLessonKey($event,'R')" ng-attr-aria-pressed="[[pyramidLessonEdit.highlight === 'R']]">[[i18n.t('meshProperties.circularLesson.radius')]]&nbsp;<var>r</var></button></dt><dd>[[formatLessonResult(lesson.R)]] <span>mm</span></dd>
 <dt><button type="button" class="py-measure-select" aria-describedby="round-measure-hint" ng-click="highlightPyramidMeasure('D')" ng-keydown="pyramidLessonKey($event,'D')" ng-attr-aria-pressed="[[pyramidLessonEdit.highlight === 'D']]">[[i18n.t('meshProperties.circularLesson.diameter')]]&nbsp;<var>d</var></button></dt><dd>[[formatLessonResult(lesson.D)]] <span>mm</span></dd>
-<dt>[[i18n.t('meshProperties.circularLesson.circumference')]]&nbsp;<var>C</var></dt><dd>[[formatLessonResult(lesson.C)]] <span>mm</span></dd>
+<dt><button type="button" class="py-measure-select" aria-describedby="round-measure-hint" ng-click="highlightPyramidMeasure('C')" ng-attr-aria-pressed="[[pyramidLessonEdit.highlight === 'C']]">[[i18n.t('meshProperties.circularLesson.circumference')]]&nbsp;<var>C</var></button></dt><dd>[[formatLessonResult(lesson.C)]] <span>mm</span></dd>
 <dt>[[i18n.t('meshProperties.polygonLesson.baseArea')]]&nbsp;<var>B</var></dt><dd>[[formatLessonResult(lesson.B)]] <span>mm²</span></dd>
 </dl>
 </div>
@@ -69,14 +74,17 @@
 </details>
 <details class="ss-formula py-topic" ng-if="lesson.cone"><summary>[[i18n.t('meshProperties.circularLesson.pythagoras')]]</summary>
 <p>[[i18n.t('meshProperties.circularLesson.pythagorasNote')]]</p><div class="round-lesson-small">
-<svg class="ss-reference-diagram py-diagram" viewBox="0 0 112 101" role="img" aria-label="[[i18n.t('meshProperties.circularLesson.sectionDiagram')]]">
-<polygon class="ss-diagram-outline" ng-attr-points="[[lesson.diagram.section]]"/>
-<line class="py-measure py-h" ng-class="{'py-active':pyramidLessonEdit.highlight === 'h'}" x1="26" y1="78" x2="26" ng-attr-y2="[[lesson.diagram.sectionY ]]"/>
-<line class="py-measure py-g" ng-class="{'py-active':pyramidLessonEdit.highlight === 'g'}" x1="26" ng-attr-y1="[[lesson.diagram.sectionY ]]" ng-attr-x2="[[lesson.diagram.sectionX ]]" y2="78"/>
-<text class="py-label py-h" x="16" ng-attr-y="[[(lesson.diagram.sectionY+78)/2]]">h</text>
-<text class="py-label" ng-attr-x="[[(lesson.diagram.sectionX+26)/2]]" y="94">r</text>
-<text class="py-label py-g" ng-attr-x="[[(lesson.diagram.sectionX+26)/2+9]]" ng-attr-y="[[(lesson.diagram.sectionY+78)/2-4]]">g</text>
-</svg></div><div class="ss-formula-rule"><math><mi>g</mi><mo>=</mo><msqrt><mrow><msup><mi>r</mi><mn>2</mn></msup><mo>+</mo><msup><mi>h</mi><mn>2</mn></msup></mrow></msqrt></math></div>
+<svg ng-attr-style="[[pyramidLessonEdit.constructionStyle]]" class="ss-reference-diagram py-diagram" viewBox="0 0 112 101" role="img" aria-label="[[i18n.t('meshProperties.circularLesson.sectionDiagram')]]" ng-class="{'construction-active':pyramidLessonEdit.highlight === 'cone-axis'}">
+<polygon class="ss-diagram-outline construction-outline" ng-attr-points="[[lesson.diagram.section]]"/>
+<line class="py-measure py-h construction-edge construction-side-0" ng-class="{'py-active':pyramidLessonEdit.highlight === 'h'}" x1="26" y1="78" x2="26" ng-attr-y2="[[lesson.diagram.sectionY ]]"/>
+<line class="py-measure py-g construction-edge construction-side-2" ng-class="{'py-active':pyramidLessonEdit.highlight === 'g'}" x1="26" ng-attr-y1="[[lesson.diagram.sectionY ]]" ng-attr-x2="[[lesson.diagram.sectionX ]]" y2="78"/>
+<line class="construction-edge construction-side-1" x1="26" y1="78" ng-attr-x2="[[lesson.diagram.sectionX]]" y2="78"/>
+<text class="py-label construction-label construction-side-0 py-h" x="16" ng-attr-y="[[(lesson.diagram.sectionY+78)/2]]">h</text>
+<text class="py-label construction-label construction-side-1" ng-attr-x="[[(lesson.diagram.sectionX+26)/2]]" y="94">r</text>
+<text class="py-label construction-label construction-side-2 py-g" ng-attr-x="[[(lesson.diagram.sectionX+26)/2+9]]" ng-attr-y="[[(lesson.diagram.sectionY+78)/2-4]]">g</text>
+</svg></div>
+<?php $constructionEdit = 'pyramidLessonEdit'; $constructionId = 'cone-axis'; $constructionLabel = 'r, h, g'; require __DIR__ . '/geometry-lesson-construction-button.php'; ?>
+<div class="ss-formula-rule"><math><mi>g</mi><mo>=</mo><msqrt><mrow><msup><mi>r</mi><mn>2</mn></msup><mo>+</mo><msup><mi>h</mi><mn>2</mn></msup></mrow></msqrt></math></div>
 <div class="ss-formula-application">√([[formatLessonOperand(lesson.R)]]² + [[formatLessonOperand(lesson.h)]]²) <strong>[[referenceEquality(lesson.R,lesson.h,lesson.g)]] [[formatLessonOperand(lesson.g)]] mm</strong></div>
 </details>
 <details class="ss-formula py-topic"><summary>[[i18n.t('meshProperties.geometryLesson.surfaceTopic')]]</summary>

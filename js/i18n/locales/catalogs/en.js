@@ -1,5 +1,9 @@
 window.ScholastiCADBootstrapLocales.en = {
   translation: {
+    "meshProperties.geometryLesson.showInSolid": "Show on solid",
+    "meshProperties.geometryLesson.sceneReference.lowerBase": "Bottom base",
+    "meshProperties.geometryLesson.sceneReference.baseChoice": "Reference base",
+    "meshProperties.geometryLesson.sceneReference.base": "Reference in the base plane",
     "relief.alpha": "Alpha",
     "relief.alphaNewTab": "Open the alpha lab in a new tab",
     "relief.aiDepth": "Estimated depth (AI)",
@@ -423,7 +427,11 @@ window.ScholastiCADBootstrapLocales.en = {
     "meshProperties.prismLesson.invalidBase": "Enter a measurement that gives a radius within the prism limits.",
     "meshProperties.prismLesson.solidDiagram": "Right prism with height h and lateral face diagonal d",
     "meshProperties.prismLesson.faceDiagram": "Rectangular lateral face with side l, height h and diagonal d",
-    "meshProperties.prismLesson.faceTopic": "The lateral face",
+    "meshProperties.prismLesson.faceTopic": "Lateral face diagonal",
+    "meshProperties.geometryLesson.sceneReference.internal": "Interior segment",
+    "meshProperties.geometryLesson.sceneReference.ideal": "Ideal reference",
+    "meshProperties.geometryLesson.sceneReference.effective": "Surface reference",
+    "meshProperties.geometryLesson.sceneReference.upperBase": "Top base",
     "meshProperties.prismLesson.faceNote": "Every lateral face is a rectangle. Its width is the polygon side length and its height is the prism height.",
     "meshProperties.prismLesson.surfaceNote": "Unfolded onto a plane, the lateral faces form a rectangle whose width is the base perimeter.",
     "meshProperties.prismLesson.pyramidNote": "A pyramid with the same base and height occupies one third of the prism volume.",

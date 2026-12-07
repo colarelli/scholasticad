@@ -999,6 +999,34 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
         return Array.prototype.every.call(arguments,function(value){return Number(value.toFixed(2))===value;})?'=':'≈';
     };
     var squareReferenceGeometry, squareReferenceRows=[];
+    const squareSceneEdit=$scope.squareSceneEdit={highlight:null};
+    let squareSceneKey, squareSceneLesson;
+    const squareReferences=window.ScholastiCADLessonReferences;
+    $scope.toggleSquareSceneMeasure=function(symbol){
+        squareSceneEdit.highlight=squareSceneEdit.highlight===symbol?null:symbol;
+    };
+    $scope.$watch('actualObject',function(mesh,previous){
+        if(mesh!==previous) squareSceneEdit.highlight=null;
+    });
+    $scope.getSquareSceneLesson=function(){
+        const mesh=$scope.actualObject, geometry=mesh?.geometry;
+        const p=geometry?.parameters, triangle=$scope.setSquareReference()[0];
+        if(!triangle?.outerContract || p.setSquareGenerator!=='csg-v1' ||
+            geometry.twist || geometry.bend || geometry.taper) return null;
+        const key=[geometry.uuid,...mesh.matrixWorld.elements,
+            ...(mesh.transformations||[]).flatMap(matrix=>matrix.elements)].join('|');
+        if(key===squareSceneKey) return squareSceneLesson;
+        const frame=squareReferences.frame(mesh);
+        const axes=[0,4,8].map(i=>frame.elements.slice(i,i+3));
+        const scale=window.ScholastiCADPyramidLesson.rightScale(axes);
+        squareSceneKey=key;
+        squareSceneLesson=scale&&[scale[0],scale[2]].every(value=>Math.abs(value-1)<1e-8)
+            ? {referenceFrame:frame,reference:symbol=>squareReferences.setSquare(triangle,p.thickness,symbol)}
+            : null;
+        return squareSceneLesson;
+    };
+    window.ScholastiCADLessonOverlay.bind($scope,squareSceneEdit,symbol=>
+        squareReferences.worldReference($scope.getSquareSceneLesson(),symbol));
     $scope.setSquareReference=function(){
         var geometry=$scope.actualObject?.geometry;
         if(geometry===squareReferenceGeometry)return squareReferenceRows;

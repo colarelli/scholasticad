@@ -2,8 +2,9 @@
 sugarcadApp.directive('pyramidLesson', function(){
     return {scope:true, link:function(scope){
         const api=window.ScholastiCADPyramidLesson;
+        const references=window.ScholastiCADLessonReferences;
         const locale=window.ScholastiCADI18n.getLocale;
-        const edit=scope.pyramidLessonEdit={mode:'l',text:'',highlight:null,error:null};
+        const edit=scope.pyramidLessonEdit={mode:'l',text:'',highlight:null,error:null,base:'upper'};
         const empty=[];
         let previousMesh, previousFrame, rows=empty;
         scope.getPyramidLesson=function(){
@@ -20,12 +21,11 @@ sugarcadApp.directive('pyramidLesson', function(){
             if(mesh!==previousMesh){
                 edit.mode=circular?'R':'l';
                 edit.highlight=null;
+                edit.base='upper';
             }
             previousMesh=mesh;
             previousFrame=key;
-            const frame=new THREE.Matrix4();
-            baked.forEach(matrix=>frame.premultiply(matrix));
-            frame.premultiply(world);
+            const frame=references.frame(mesh);
             const axes=[0,4,8].map(i=>frame.elements.slice(i,i+3));
             const m=modifier?{state:'modified'}:circular?api.measureCircular(p,axes,type==='ConeGeometry'):prism?api.measurePrism(p,axes):
                 api.measure(p,THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides),axes);
@@ -35,9 +35,26 @@ sugarcadApp.directive('pyramidLesson', function(){
                 m.diagram=circular?api.circularDiagram(m):prism?api.prismDiagrams(m,api.prismProfile(p)):
                     api.diagrams(m,THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides));
                 m.canBuild=!baked.length && [0,4,8].every(i=>Math.abs(Math.hypot(...world.elements.slice(i,i+3))-1)<1e-8);
+                if(m.state==='regular'){
+                    const profile=circular?null:prism?api.prismProfile(p):THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides);
+                    m.reference=(symbol,base)=>{
+                        if(symbol==='cone-axis'&&m.cone || symbol==='prism-face'&&prism ||
+                            !circular&&!prism&&['pyramid-apothem','pyramid-edge'].includes(symbol)){
+                            return references.polygonConstruction(p,profile,m,symbol);
+                        }
+                        return circular?references.circular(p,m,symbol,base):
+                            prism?references.prism(p,profile,symbol,base):references.pyramid(p,profile,symbol);
+                    };
+                    m.referenceFrame=frame;
+                }
             }
             return rows=[m];
         };
+        window.ScholastiCADLessonOverlay.bind(scope,edit,symbol=>{
+            const m=scope.getPyramidLesson()[0];
+            return references.worldReference(m,symbol,edit.base);
+        });
+        scope.refreshLessonBase=()=>scope.render();
         function sync(){
             const m=scope.getPyramidLesson()[0],value=m?.[edit.mode];
             edit.initial=Number.isFinite(value)?scope.formatLessonInput(value):'';
@@ -46,7 +63,7 @@ sugarcadApp.directive('pyramidLesson', function(){
         }
         scope.$watchGroup(['getPyramidLesson()[0]',locale],sync);
         scope.selectPyramidLessonMode=function(){
-            edit.highlight=edit.mode;
+            edit.highlight=edit.mode==='B'?null:edit.mode;
             sync();
         };
         scope.highlightPyramidMeasure=function(symbol){
@@ -94,5 +111,41 @@ sugarcadApp.directive('pyramidLesson', function(){
             }
             angular.extend(p,sizes,{regularBase:true});
         };
+    }};
+});
+
+sugarcadApp.directive('lessonConstruction',function(){
+    return {link:function(scope,element,attrs){
+        const button=element[0];
+        const id=attrs.lessonConstruction;
+        const toggle=()=>scope.$apply(()=>{
+            const edit=scope.$eval(attrs.lessonConstructionEdit);
+            edit.highlight=edit.highlight===id?null:id;
+        });
+        const keydown=event=>{
+            if(event.key!=='Enter'&&event.key!==' ') return;
+            event.preventDefault();
+            event.stopPropagation();
+            if(!event.repeat) toggle();
+        };
+        const close=event=>{
+            if(event.target.open) return;
+            scope.$evalAsync(()=>{
+                const edit=scope.$eval(attrs.lessonConstructionEdit);
+                if(edit?.highlight===id) edit.highlight=null;
+            });
+        };
+        const disclosures=[];
+        for(let parent=button.parentElement;parent&&!parent.classList.contains('ss-reference');parent=parent.parentElement){
+            if(parent.tagName==='DETAILS') disclosures.push(parent);
+        }
+        button.addEventListener('click',toggle);
+        button.addEventListener('keydown',keydown);
+        disclosures.forEach(details=>details.addEventListener('toggle',close));
+        scope.$on('$destroy',()=>{
+            button.removeEventListener('click',toggle);
+            button.removeEventListener('keydown',keydown);
+            disclosures.forEach(details=>details.removeEventListener('toggle',close));
+        });
     }};
 });

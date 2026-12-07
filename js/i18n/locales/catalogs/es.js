@@ -1,5 +1,9 @@
 window.ScholastiCADBootstrapLocales.es = {
   translation: {
+    "meshProperties.geometryLesson.showInSolid": "Mostrar en el sólido",
+    "meshProperties.geometryLesson.sceneReference.lowerBase": "Base inferior",
+    "meshProperties.geometryLesson.sceneReference.baseChoice": "Base de referencia",
+    "meshProperties.geometryLesson.sceneReference.base": "Referencia en el plano de la base",
     "relief.alpha": "Alfa",
     "relief.alphaNewTab": "Abrir el laboratorio alfa en una pestaña nueva",
     "relief.aiDepth": "Profundidad estimada (IA)",
@@ -284,7 +288,11 @@ window.ScholastiCADBootstrapLocales.es = {
     "meshProperties.prismLesson.deformed": "La geometría actual no corresponde a un prisma recto con bases regulares.",
     "meshProperties.prismLesson.faceDiagram": "Cara lateral rectangular con lado l, altura h y diagonal d",
     "meshProperties.prismLesson.faceNote": "Cada cara lateral es un rectángulo. Su anchura es el lado del polígono y su altura es la del prisma.",
-    "meshProperties.prismLesson.faceTopic": "La cara lateral",
+    "meshProperties.prismLesson.faceTopic": "Diagonal de la cara lateral",
+    "meshProperties.geometryLesson.sceneReference.internal": "Segmento interior",
+    "meshProperties.geometryLesson.sceneReference.ideal": "Referencia ideal",
+    "meshProperties.geometryLesson.sceneReference.effective": "Referencia en la superficie",
+    "meshProperties.geometryLesson.sceneReference.upperBase": "Base superior",
     "meshProperties.prismLesson.intro": "Un prisma recto se obtiene al desplazar un polígono en dirección perpendicular a la base. Sus dos bases son iguales y paralelas.",
     "meshProperties.prismLesson.invalidBase": "Introduce una medida que dé un radio dentro de los límites del prisma.",
     "meshProperties.prismLesson.modified": "Los modificadores cambian la forma. Las fórmulas del prisma recto no describen el objeto modificado.",

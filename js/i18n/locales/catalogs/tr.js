@@ -1,5 +1,9 @@
 window.ScholastiCADBootstrapLocales.tr = {
   translation: {
+    "meshProperties.geometryLesson.showInSolid": "Cisimde göster",
+    "meshProperties.geometryLesson.sceneReference.lowerBase": "Alt taban",
+    "meshProperties.geometryLesson.sceneReference.baseChoice": "Referans tabanı",
+    "meshProperties.geometryLesson.sceneReference.base": "Taban düzlemindeki referans",
     "relief.alpha": "Alfa",
     "relief.alphaNewTab": "Alfa laboratuvarını yeni sekmede aç",
     "relief.aiDepth": "Tahmini derinlik (YZ)",
@@ -284,7 +288,11 @@ window.ScholastiCADBootstrapLocales.tr = {
     "meshProperties.prismLesson.deformed": "Mevcut şekil, düzgün tabanlı bir dik prizmaya uymuyor.",
     "meshProperties.prismLesson.faceDiagram": "Kenar uzunluğu l, yüksekliği h, köşegeni d olan dikdörtgen yan yüz",
     "meshProperties.prismLesson.faceNote": "Her yan yüz bir dikdörtgendir. Genişliği çokgenin kenar uzunluğuna, yüksekliği prizmanın yüksekliğine eşittir.",
-    "meshProperties.prismLesson.faceTopic": "Yan yüz",
+    "meshProperties.prismLesson.faceTopic": "Yan yüz köşegeni",
+    "meshProperties.geometryLesson.sceneReference.internal": "İç doğru parçası",
+    "meshProperties.geometryLesson.sceneReference.ideal": "İdeal referans",
+    "meshProperties.geometryLesson.sceneReference.effective": "Yüzey üzerindeki referans",
+    "meshProperties.geometryLesson.sceneReference.upperBase": "Üst taban",
     "meshProperties.prismLesson.intro": "Dik prizma, bir çokgenin tabana dik yönde uzatılmasıyla oluşur. İki tabanı eş ve paraleldir.",
     "meshProperties.prismLesson.invalidBase": "Prizmanın sınırlarına uygun bir yarıçap veren ölçü gir.",
     "meshProperties.prismLesson.modified": "Değiştiriciler şekli değiştirir. Dik prizma formülleri değiştirilmiş cismi açıklamaz.",

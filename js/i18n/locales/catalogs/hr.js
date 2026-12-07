@@ -1,5 +1,9 @@
 window.ScholastiCADBootstrapLocales.hr = {
   translation: {
+    "meshProperties.geometryLesson.showInSolid": "Prikaži na tijelu",
+    "meshProperties.geometryLesson.sceneReference.lowerBase": "Donja baza",
+    "meshProperties.geometryLesson.sceneReference.baseChoice": "Referentna baza",
+    "meshProperties.geometryLesson.sceneReference.base": "Referenca u ravnini baze",
     "relief.alpha": "Alfa",
     "relief.alphaNewTab": "Otvori alfa laboratorij u novoj kartici",
     "relief.aiDepth": "Procijenjena dubina (UI)",
@@ -284,7 +288,11 @@ window.ScholastiCADBootstrapLocales.hr = {
     "meshProperties.prismLesson.deformed": "Trenutačni oblik nije uspravna prizma s pravilnim bazama.",
     "meshProperties.prismLesson.faceDiagram": "Pravokutna bočna ploha sa stranicom l, visinom h i dijagonalom d",
     "meshProperties.prismLesson.faceNote": "Svaka je bočna ploha pravokutnik. Širina mu je duljina stranice mnogokuta, a visina je visina prizme.",
-    "meshProperties.prismLesson.faceTopic": "Bočna ploha",
+    "meshProperties.prismLesson.faceTopic": "Dijagonala bočne plohe",
+    "meshProperties.geometryLesson.sceneReference.internal": "Unutarnja dužina",
+    "meshProperties.geometryLesson.sceneReference.ideal": "Idealna referenca",
+    "meshProperties.geometryLesson.sceneReference.effective": "Referenca na površini",
+    "meshProperties.geometryLesson.sceneReference.upperBase": "Gornja baza",
     "meshProperties.prismLesson.intro": "Uspravna prizma nastaje pomicanjem mnogokuta okomito na bazu. Baze su sukladne i paralelne.",
     "meshProperties.prismLesson.invalidBase": "Unesi mjeru koja daje polumjer unutar granica prizme.",
     "meshProperties.prismLesson.modified": "Modifikatori mijenjaju oblik. Formule za uspravnu prizmu ne opisuju izmijenjeni objekt.",

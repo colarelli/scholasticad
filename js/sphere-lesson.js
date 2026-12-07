@@ -2,7 +2,9 @@ sugarcadApp.directive('sphereLesson', function(){
     return {scope:true,link:function(scope){
         const api=window.ScholastiCADSphereLesson;
         const locale=window.ScholastiCADI18n.getLocale;
-        const edit=scope.sphereEdit={mode:'r',text:''};
+        const edit=scope.sphereEdit={mode:'r',text:'',highlight:null};
+        const references=window.ScholastiCADLessonReferences;
+        scope.highlightSphereMeasure=symbol=>{ edit.highlight=edit.highlight===symbol?null:symbol; };
         let previousMesh, previousKey, lesson, previousGridKey, grid;
         scope.getSphereLesson=function(){
             const mesh=scope.actualObject, g=mesh?.geometry;
@@ -11,14 +13,18 @@ sugarcadApp.directive('sphereLesson', function(){
             const modified=!!(g.twist||g.bend||g.taper||g.roundSize>0);
             const key=[g.uuid,modified,g.roundSize,...world.elements,...baked.flatMap(matrix=>matrix.elements)].join('|');
             if(mesh===previousMesh&&key===previousKey)return lesson;
-            if(mesh!==previousMesh) edit.mode='r';
+            if(mesh!==previousMesh){ edit.mode='r'; edit.highlight=null; }
             previousMesh=mesh;
             previousKey=key;
-            const frame=new THREE.Matrix4();
-            baked.forEach(matrix=>frame.premultiply(matrix));
-            frame.premultiply(world);
+            const frame=references.frame(mesh);
             const axes=[0,4,8].map(i=>frame.elements.slice(i,i+3));
             lesson=api.measure(g.parameters,axes,modified);
+            if(lesson.state==='sphere'||lesson.state==='ellipsoid'){
+                lesson.reference=symbol=>symbol==='sphere-section'&&lesson.state==='sphere'
+                    ? references.sphereConstruction(g.parameters,lesson)
+                    : references.sphere(g.parameters,lesson.state,symbol);
+                lesson.referenceFrame=frame;
+            }
             lesson.canRestore=lesson.state==='ellipsoid'&&
                 (!mesh.parent||mesh.parent.matrixWorld.equals(new THREE.Matrix4()));
             if(lesson.state==='sphere'){
@@ -32,6 +38,7 @@ sugarcadApp.directive('sphereLesson', function(){
             }
             return lesson;
         };
+        window.ScholastiCADLessonOverlay.bind(scope,edit,symbol=>references.worldReference(scope.getSphereLesson(),symbol));
         scope.restoreSphereLesson=function(){
             if(!scope.getSphereLesson()?.canRestore)return;
             const mesh=scope.actualObject;

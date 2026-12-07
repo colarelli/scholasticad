@@ -1,0 +1,135 @@
+'use strict';
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const THREE = global.THREE = require('../../../lib/threejs/three.js');
+require('../../../js/helpers/PyramidGeometry.js');
+const refs = require('../../../js/helpers/LessonReferences.js');
+const lesson = require('../../../js/helpers/PyramidLesson.js');
+
+test('pyramid references agree with the generator and lesson under composed transforms',()=>{
+    for(let n=3;n<=12;n++){
+        const profile = THREE.PyramidGeometry.getRegularBaseProfile(n);
+        const g = new THREE.PyramidGeometry(profile.rawWidth*27,45,profile.rawDepth*27,1,1,1,n,true);
+        const mesh = new THREE.Mesh(g);
+        const baked = new THREE.Matrix4().makeScale(-1.25,1.5,1.25);
+        const rotation = new THREE.Matrix4().makeRotationZ(.5);
+        for(const matrix of [baked,rotation]) g.applyMatrix(matrix);
+        mesh.transformations=[baked,rotation];
+        const parent = new THREE.Group();
+        parent.position.set(1,2,3);
+        parent.rotation.y=.4;
+        parent.add(mesh);
+        parent.updateMatrixWorld(true);
+        const referenceFrame=refs.frame(mesh);
+        const axes=[0,4,8].map(i=>referenceFrame.elements.slice(i,i+3));
+        const measure=lesson.measure(g.parameters,profile,axes);
+        const source={referenceFrame,reference:symbol=>refs.pyramid(g.parameters,profile,symbol)};
+        const reference=symbol=>refs.worldReference(source,symbol).points;
+        const actual=g.vertices.map(point=>point.clone().applyMatrix4(mesh.matrixWorld));
+        const isVertex=point=>actual.some(vertex=>point.distanceTo(vertex)<1e-8);
+        assert.ok(reference('l').every(isVertex));
+        assert.ok(reference('e').every(isVertex));
+        assert.ok(reference('a')[1].distanceTo(reference('h')[1])<1e-8);
+        assert.ok(reference('a')[0].distanceTo(reference('l')[0].clone().lerp(reference('l')[1],.5))<1e-8);
+        for(const symbol of ['h','e','a','l','r','R']){
+            const [a,b]=reference(symbol);
+            assert.ok(Math.abs(a.distanceTo(b)-measure[symbol])<1e-8,`${n} lati, ${symbol}`);
+        }
+    }
+});
+
+test('ideal circles are closed and distinct from a base polygon',()=>{
+    const p={radiusTop:15,radiusBottom:15,height:30,radialSegments:13};
+    const base=refs.circular(p,{cone:false},'C');
+    assert.ok(base.dashed);
+    assert.deepEqual(base.points[0],base.points.at(-1));
+    for(const [x,y,z] of base.points){
+        assert.equal(y,15);
+        assert.ok(Math.abs(Math.hypot(x,z)-15)<1e-10);
+    }
+    const lower=refs.circular(p,{cone:false},'C','lower');
+    assert.deepEqual(lower.points,base.points.map(([x,y,z])=>[x,-y,z]));
+    assert.deepEqual(refs.circular(p,{cone:false},'h','upper'),refs.circular(p,{cone:false},'h','lower'));
+    assert.equal(refs.circular(p,{cone:false},'g'),null);
+    assert.deepEqual(refs.circular({...p,radiusBottom:0},{cone:true,inverted:true},'g').points,
+        [[15,15,0],[0,-15,0]]);
+});
+
+test('prism base references use the canonical upper face without moving the lateral diagonal',()=>{
+    const p={radiusTop:15,radiusBottom:15,height:30,radialSegments:6,thetaStart:.37};
+    const profile=lesson.prismProfile(p);
+    for(const symbol of ['l','R','r']){
+        const reference=refs.prism(p,profile,symbol);
+        assert.ok(reference.points.every(point=>point[1]===15));
+        assert.ok(refs.prism(p,profile,symbol,'lower').points.every(point=>point[1]===-15));
+    }
+    assert.deepEqual(refs.prism(p,profile,'d').points.map(point=>point[1]),[-15,15]);
+    assert.equal(refs.prism(p,profile,'r').location,'base');
+    assert.equal(refs.prism(p,profile,'l').kind,'effective');
+});
+
+test('box and ellipsoid classification constrain reference semantics',()=>{
+    const p={width:10,depth:12,height:20};
+    assert.equal(refs.box(p,{cube:false,state:'regular'},'l'),null);
+    assert.deepEqual(refs.box(p,{cube:false,state:'regular'},'D').points,[[-5,-10,6],[5,10,-6]]);
+    assert.ok(refs.box(p,{cube:false,state:'ideal'},'a').dashed);
+    assert.equal(refs.sphere({radius:8},'ellipsoid','C'),undefined);
+    assert.deepEqual(refs.sphere({radius:8},'ellipsoid','c').points,[[0,0,0],[0,0,8]]);
+    assert.deepEqual(refs.setSquare({a:50,b:30},4,'b').points,[[-25,2,15],[-25,2,-15]]);
+});
+
+test('construction legs, hypotenuse and right-angle mark follow the canonical frame',()=>{
+    const profile=THREE.PyramidGeometry.getRegularBaseProfile(5);
+    const p={width:profile.rawWidth*27,depth:profile.rawDepth*27,height:45,regularBase:true};
+    const prism={height:24,radiusTop:14,radialSegments:6,thetaStart:.34};
+    const cone={height:24,radius:14};
+    const box={width:10,height:18,depth:22};
+    const rotation=new THREE.Matrix4().makeRotationZ(.5);
+    const frame=new THREE.Matrix4().makeScale(-2,2,2).premultiply(rotation);
+    frame.setPosition(new THREE.Vector3(8,19,-7));
+    const at=(id,reference)=>refs.worldReference({referenceFrame:frame,reference},id);
+    const pyramid=id=>at(id,symbol=>refs.polygonConstruction(p,profile,{},symbol));
+    const apothem=pyramid('pyramid-apothem'), edge=pyramid('pyramid-edge');
+    assert.deepEqual(apothem.vertices.slice(0,2),edge.vertices.slice(0,2));
+    const axes=[[2,0,0],[0,2,0],[0,0,2]];
+    const m=lesson.measure(p,profile,axes);
+    const boxReference=id=>at(id,symbol=>refs.box(box,{cube:false,state:'regular'},symbol));
+    const flat=boxReference('box-base'), space=boxReference('box-space');
+    assert.deepEqual([flat.vertices[2],flat.vertices[1]],space.vertices.slice(0,2));
+    for(const [construction,expected] of [
+        [apothem,[m.h,m.r,m.a]],[edge,[m.h,m.R,m.e]],
+        [at('prism-face',id=>refs.polygonConstruction(prism,lesson.prismProfile(prism),{},id)),[28,48,Math.hypot(28,48)]],
+        [at('cone-axis',id=>refs.polygonConstruction(cone,null,{cone:true},id)),[48,28,Math.hypot(28,48)]],
+        [flat,[20,44,Math.hypot(20,44)]],[space,[Math.hypot(20,44),36,Math.hypot(20,44,36)]],
+        [at('square-pythagoras',id=>refs.setSquare({a:5,b:12},2,id)),[10,24,26]],
+        [at('sphere-section',()=>refs.sphereConstruction({radius:8},{r:16,sectionHeight:8,sectionRadius:8*Math.sqrt(3)})),[8,8*Math.sqrt(3),16]]
+    ]){
+        const [o,a,b]=construction.vertices;
+        const sides=[o.distanceTo(a),o.distanceTo(b),a.distanceTo(b)];
+        sides.forEach((value,i)=>assert.ok(Math.abs(value-expected[i])<1e-8));
+        assert.ok(Math.abs(a.clone().sub(o).dot(b.clone().sub(o)))<1e-8);
+        const [left,corner,right]=construction.angle;
+        assert.ok(Math.abs(corner.clone().sub(left).dot(right.clone().sub(corner)))<1e-8);
+        assert.ok(left.clone().sub(o).cross(a.clone().sub(o)).length()<1e-8);
+        assert.ok(right.clone().sub(o).cross(b.clone().sub(o)).length()<1e-8);
+    }
+});
+
+test('construction strokes preserve individual reference semantics and equal cube sides',()=>{
+    const cube={width:55,height:55,depth:55};
+    const m={cube:true,state:'regular'};
+    const base=refs.box(cube,m,'box-base');
+    const space=refs.box(cube,m,'box-space');
+    assert.deepEqual(base.sides.slice(0,2).map(side=>side.label),['l','l']);
+    assert.equal(base.sides[0].color,base.sides[1].color);
+    assert.deepEqual(base.sides[2],space.sides[0]);
+    assert.equal(space.sides[2].dashed,refs.box(cube,m,'D').dashed);
+    assert.equal(refs.box(cube,{...m,state:'ideal'},'box-space').sides.every(side=>side.dashed),true);
+    const profile=THREE.PyramidGeometry.getRegularBaseProfile(5);
+    const p={width:32,depth:32,height:60};
+    for(const id of ['pyramid-apothem','pyramid-edge']){
+        for(const side of refs.polygonConstruction(p,profile,{},id).sides){
+            assert.equal(side.dashed,refs.pyramid(p,profile,side.label).dashed);
+        }
+    }
+});

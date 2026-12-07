@@ -162,7 +162,7 @@
 		}
 
 			scope.grid.visible = false;
-			scope.render();
+			scope.render({omitLessonReference:true});
 
 			//se si esporto solo le emesh selezionate, altrimenti tutte
 			if(onlySelected){
@@ -185,7 +185,7 @@
 				scope.selectionGroup.flush();
 				scope.selectedObjects = [];
 				scope.selectObjects();
-				scope.render();
+				scope.render({omitLessonReference:true});
 			}
 
 			if(scope.modelerSettings.projectName.length > 0){

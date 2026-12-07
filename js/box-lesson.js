@@ -2,7 +2,9 @@ sugarcadApp.directive('boxLesson', function(){
     return {scope:true,link:function(scope){
         const api=window.ScholastiCADBoxLesson;
         const locale=window.ScholastiCADI18n.getLocale;
-        const edit=scope.boxEdit={mode:'l',text:''};
+        const edit=scope.boxEdit={mode:'l',text:'',highlight:null};
+        const references=window.ScholastiCADLessonReferences;
+        scope.highlightBoxMeasure=symbol=>{ edit.highlight=edit.highlight===symbol?null:symbol; };
         let previousMesh, previousKey, lesson;
         scope.getBoxLesson=function(){
             const mesh=scope.actualObject, g=mesh?.geometry;
@@ -11,22 +13,23 @@ sugarcadApp.directive('boxLesson', function(){
             const modified=!!(g.twist||g.bend||g.taper);
             const key=[g.uuid,modified,g.roundSize,...world.elements,...baked.flatMap(matrix=>matrix.elements)].join('|');
             if(mesh===previousMesh&&key===previousKey)return lesson;
-            if(mesh!==previousMesh) edit.mode='l';
+            if(mesh!==previousMesh){ edit.mode='l'; edit.highlight=null; }
             previousMesh=mesh;
             previousKey=key;
-            const frame=new THREE.Matrix4();
-            baked.forEach(matrix=>frame.premultiply(matrix));
-            frame.premultiply(world);
+            const frame=references.frame(mesh);
             const axes=[0,4,8].map(i=>frame.elements.slice(i,i+3));
             lesson=api.measure(g.parameters,axes,modified,g.roundSize>0);
             if(lesson.state==='regular'||lesson.state==='ideal'){
                 lesson.diagram=api.diagram(lesson);
+                lesson.reference=symbol=>references.box(g.parameters,lesson,symbol);
+                lesson.referenceFrame=frame;
                 lesson.net=api.net(lesson);
                 lesson.canBuild=lesson.cube&&lesson.state==='regular'&&!baked.length&&
                     axes.every(axis=>Math.abs(Math.hypot(...axis)-1)<1e-8);
             }
             return lesson;
         };
+        window.ScholastiCADLessonOverlay.bind(scope,edit,symbol=>references.worldReference(scope.getBoxLesson(),symbol));
         scope.syncBoxMode=function(){
             const value=scope.getBoxLesson()?.[edit.mode];
             edit.initial=Number.isFinite(value)?scope.formatLessonInput(value):'';

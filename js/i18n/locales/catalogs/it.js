@@ -1,5 +1,9 @@
 window.ScholastiCADBootstrapLocales.it = {
   translation: {
+    "meshProperties.geometryLesson.showInSolid": "Mostra nel solido",
+    "meshProperties.geometryLesson.sceneReference.lowerBase": "Base inferiore",
+    "meshProperties.geometryLesson.sceneReference.baseChoice": "Base del riferimento",
+    "meshProperties.geometryLesson.sceneReference.base": "Riferimento sul piano di base",
     "relief.alpha": "Alfa",
     "relief.alphaNewTab": "Apri il laboratorio alfa in una nuova scheda",
     "relief.aiDepth": "Profondità stimata (AI)",
@@ -423,7 +427,11 @@ window.ScholastiCADBootstrapLocales.it = {
     "meshProperties.prismLesson.invalidBase": "Inserisci una misura che produca un raggio compreso nei limiti del prisma.",
     "meshProperties.prismLesson.solidDiagram": "Prisma retto con altezza h e diagonale laterale d",
     "meshProperties.prismLesson.faceDiagram": "Faccia laterale rettangolare con lato l, altezza h e diagonale d",
-    "meshProperties.prismLesson.faceTopic": "La faccia laterale",
+    "meshProperties.prismLesson.faceTopic": "Diagonale della faccia laterale",
+    "meshProperties.geometryLesson.sceneReference.internal": "Segmento interno",
+    "meshProperties.geometryLesson.sceneReference.ideal": "Riferimento ideale",
+    "meshProperties.geometryLesson.sceneReference.effective": "Riferimento sulla superficie",
+    "meshProperties.geometryLesson.sceneReference.upperBase": "Base superiore",
     "meshProperties.prismLesson.faceNote": "Ogni faccia laterale è un rettangolo con base pari al lato del poligono e altezza pari a quella del prisma.",
     "meshProperties.prismLesson.surfaceNote": "Sviluppate sul piano, le facce laterali formano un rettangolo con base pari al perimetro del poligono.",
     "meshProperties.prismLesson.pyramidNote": "Una piramide con la stessa base e la stessa altezza occupa un terzo del volume del prisma.",
