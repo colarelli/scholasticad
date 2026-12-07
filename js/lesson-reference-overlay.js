@@ -43,7 +43,6 @@
             map:new THREE.CanvasTexture(canvas),depthTest:false,depthWrite:false,sizeAttenuation:false
         }));
         label.position.copy(reference.anchor);
-        label.scale.set(.035,.035,1);
         label.renderOrder = 1;
         scene.add(label);
         return {scene,line,label,reference,symbol};
@@ -93,6 +92,9 @@
             const autoClear = renderer.autoClear;
             const canvas = renderer.domElement;
             visual.line.material.resolution.set(Math.max(1,canvas.clientWidth),Math.max(1,canvas.clientHeight));
+            // The sprite shader cancels depth attenuation in perspective only.
+            const labelSize = .07 / Math.abs(camera.projectionMatrix.elements[5]);
+            visual.label.scale.set(labelSize,labelSize,1);
             renderer.autoClear = false;
             try { renderer.render(visual.scene,camera); }
             finally { renderer.autoClear = autoClear; }
