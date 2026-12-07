@@ -39,7 +39,7 @@ $optionKey = static fn($key) => 'meshProperties.' . $key;
 <?php if ($substitution): ?>
 <span><?= $resultSymbol ?> [[dimensionOperandExact(<?= $draft ?>.value) ? '=' : '≈']] <?= sprintf($substitution, $operand) ?></span>
 <?php endif; ?>
-<strong>[[<?= $substitution ? "dimensionOperandExact($draft.value) && dimensionOperandExact($draft.result) ? '=' : '≈'" : "dimensionOperandExact($draft.result) ? '' : '≈ '" ?>]]
+<strong><?php if (!$substitution): ?><?= $resultSymbol ?> <?php endif; ?>[[dimensionOperandExact(<?= $draft ?>.value) && dimensionOperandExact(<?= $draft ?>.result) ? '=' : '≈']]
     [[formatDimensionOperand(<?= $draft ?>.result)]] mm</strong>
 </div>
 </div>
@@ -61,7 +61,7 @@ $optionKey = static fn($key) => 'meshProperties.' . $key;
 <span ng-switch-when="domain">[[i18n.t('meshProperties.dimensionLesson.positive')]]</span>
 <span ng-switch-when="below">[[i18n.t('meshProperties.dimensionLesson.minimum', {parameter: i18n.t('<?= $resultKey ?>')})]] [[formatDimensionLimit(<?= $draft ?>.limit)]] mm.</span>
 <span ng-switch-when="above">[[i18n.t('meshProperties.dimensionLesson.maximum', {parameter: i18n.t('<?= $resultKey ?>')})]] [[formatDimensionLimit(<?= $draft ?>.limit)]] mm.</span>
-<span ng-if="<?= $draft ?>.limit !== undefined && <?= $draft ?>.result !== undefined && !dimensionOperandExact(<?= $draft ?>.result)">[[i18n.t('meshProperties.dimensionLesson.proposal')]] [[formatDimensionLimit(<?= $draft ?>.result)]] mm.</span>
+<span ng-if="<?= $draft ?>.limit !== undefined && <?= $draft ?>.result !== undefined && formatDimensionOperand(<?= $draft ?>.result) === formatDimensionOperand(<?= $draft ?>.limit)">[[i18n.t('meshProperties.dimensionLesson.proposal')]] [[formatDimensionLimit(<?= $draft ?>.result)]] mm.</span>
 </div>
 </div>
 <button type="submit" class="lesson-action" ng-disabled="<?= $draft ?>.state !== 'ready'">[[i18n.t('meshProperties.polygonLesson.apply')]]</button>

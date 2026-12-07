@@ -1005,7 +1005,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
         ? Number(number.toExponential(2))===number
         : $scope.referenceEquality(number)==='=';
     $scope.formatDimensionLimit=value=>new Intl.NumberFormat(window.ScholastiCADI18n.getLocale(),{
-        maximumSignificantDigits:15
+        maximumSignificantDigits:17
     }).format(value);
     $scope.isDimensionDraftInvalid=window.ScholastiCADLessonDimensionDraft.invalid;
     var squareReferenceGeometry, squareReferenceRows=[];

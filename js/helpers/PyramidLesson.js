@@ -58,8 +58,20 @@
         return mode==='l'&&sides!==6?value/(2*Math.sin(k)):mode==='r'?value/Math.cos(k):value;
     }
     function dimensions(profile,mode,value){
-        const R=radius(profile.baseSides,mode,value);
+        return baseDimensions(profile,radius(profile.baseSides,mode,value));
+    }
+    function baseDimensions(profile,R){
         return {width:R*profile.rawWidth,depth:R*profile.rawDepth};
+    }
+    function pyramidBaseDraft(profile,R,grid){
+        const sizes=baseDimensions(profile,R);
+        if(sizes.width<0.1||sizes.depth<0.1){
+            return {state:'below',result:R,limit:Math.max(0.1/profile.rawWidth,0.1/profile.rawDepth)};
+        }
+        if(sizes.width>grid.w||sizes.depth>grid.h){
+            return {state:'above',result:Number.isFinite(R)?R:undefined,limit:Math.min(grid.w/profile.rawWidth,grid.h/profile.rawDepth)};
+        }
+        return {state:'ready',result:R,parameters:{...sizes,regularBase:true}};
     }
     const points=ps=>ps.map(p=>p.join(',')).join(' ');
     function baseDiagram(profile){
@@ -184,7 +196,7 @@
         return {r,g,sector,baseY:top+h*scale+gap+r,angleDegrees:angle*180/Math.PI,
             thin:Math.min(w*scale,2*r)<1};
     }
-    const api={measure,dimensions,diagrams,measurePrism,prismProfile,prismDiagrams,radius,measureCircular,circularRadius,circularDiagram,circularNet,rightScale};
+    const api={measure,dimensions,pyramidBaseDraft,diagrams,measurePrism,prismProfile,prismDiagrams,radius,measureCircular,circularRadius,circularDiagram,circularNet,rightScale};
     if(typeof module==='object'&&module.exports)module.exports=api;
     else root.ScholastiCADPyramidLesson=api;
 })(typeof globalThis==='undefined'?globalThis:this);

@@ -30,19 +30,31 @@
 </div>
 <?php $referenceEdit = 'pyramidLessonEdit'; require __DIR__ . '/geometry-lesson-reference-note.php'; ?>
 
-<details class="pyramid-inspector-v1-advanced ss-reference-disclosure py-build" ng-if="lesson.canBuild">
-<summary>[[i18n.t('meshProperties.polygonLesson.sizeBase')]]</summary>
-<label for="py-lesson-mode">[[i18n.t('meshProperties.polygonLesson.defineThrough')]]</label>
-<select id="py-lesson-mode" class="cad-select" ng-model="pyramidLessonEdit.mode" ng-change="selectPyramidLessonMode()">
-<option value="l">[[i18n.t('meshProperties.polygonLesson.side')]]</option><option value="R">[[i18n.t('meshProperties.polygonLesson.radius')]]</option><option value="r">[[i18n.t('meshProperties.polygonLesson.baseApothem')]]</option>
-</select>
-<label for="py-lesson-value">[[i18n.t('meshProperties.polygonLesson.valueMm')]]</label>
-<form class="py-apply" ng-submit="applyPyramidLesson()">
-<input id="py-lesson-value" class="cad-field" type="text" inputmode="decimal" ng-model="pyramidLessonEdit.text" aria-describedby="py-lesson-error" ng-attr-aria-invalid="[[!!pyramidLessonEdit.error]]" ng-keydown="pyramidLessonKey($event)"/>
-<button type="submit" class="lesson-action" ng-disabled="pyramidLessonEdit.text === pyramidLessonEdit.initial">[[i18n.t('meshProperties.polygonLesson.apply')]]</button>
-</form>
-<p id="py-lesson-error" role="status"><span ng-if="pyramidLessonEdit.error">[[i18n.t(pyramidLessonEdit.error)]]</span></p>
-</details>
+<?php
+$dimensionEdit = 'pyramidLessonEdit';
+$dimensionId = 'py-lesson';
+$dimensionTitle = 'meshProperties.polygonLesson.sizeBase';
+$dimensionSync = 'selectPyramidLessonMode';
+$dimensionUpdate = 'updatePyramidDraft';
+$dimensionApply = 'applyPyramidLesson';
+$dimensionTarget = ['polygonLesson.radius','R'];
+$dimensionCurrent = 'lesson.R';
+$dimensionEffect = "i18n.t(lesson.prism ? 'meshProperties.dimensionLesson.prismEffect' : 'meshProperties.dimensionLesson.pyramidEffect', {height: formatDimensionOperand(lesson.h), sides: lesson.sides})";
+$dimensionNotes = [
+    ["lesson.sides === 6 && pyramidLessonEdit.mode === 'l'",'meshProperties.dimensionLesson.hexagon'],
+    ["lesson.state === 'nominal'",'meshProperties.dimensionLesson.nominal'],
+];
+$sides = '[[lesson.sides]]';
+$dimensionModes = [
+    'l'=>['polygonLesson.side','mm',[
+        ['R = l',null,null,'lesson.sides === 6'],
+        ['l = 2R sin(180° / n)','R = l / (2 sin(180° / n))',"%s / (2 sin(180° / $sides))",'lesson.sides !== 6'],
+    ]],
+    'R'=>['polygonLesson.radius','mm'],
+    'r'=>['polygonLesson.baseApothem','mm',[['r = R cos(180° / n)','R = r / cos(180° / n)',"%s / cos(180° / $sides)",null]]],
+];
+require __DIR__ . '/geometry-lesson-dimension.php';
+?>
 <details class="pyramid-inspector-v1-advanced ss-reference-disclosure py-formulas">
 <summary>[[i18n.t('meshProperties.setSquare.formulas')]]</summary>
 <?php require __DIR__ . '/geometry-lesson-rounding.php'; ?>
