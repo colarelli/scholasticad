@@ -25,14 +25,14 @@
     }
 
     const midpoint=(a,b)=>a.map((x,i)=>(x+b[i])/2);
-    const segment=(a,b,color,label)=>({points:[a,b],color,label});
+    const segment=(a,b,color,label,awayFrom)=>({points:[a,b],color,label,awayFrom});
     const colors={rim:0xa04712,radial:0x315e8a,side:0x315e8a,apothem:0x246c57,diagonal:0xa04712};
     function rightAngle(corner,a,b){
         const unit=p=>{
             const v=p.map((x,i)=>x-corner[i]), length=Math.hypot(...v);
             return v.map(x=>x/length);
         };
-        const u=unit(a),v=unit(b), size=.11*Math.min(Math.hypot(...a.map((x,i)=>x-corner[i])),Math.hypot(...b.map((x,i)=>x-corner[i])));
+        const u=unit(a),v=unit(b), size=.17*Math.min(Math.hypot(...a.map((x,i)=>x-corner[i])),Math.hypot(...b.map((x,i)=>x-corner[i])));
         const at=(s,t)=>corner.map((x,i)=>x+size*(s*u[i]+t*v[i]));
         return {points:[at(1,0),at(1,1),at(0,1)],color:colors.radial};
     }
@@ -52,18 +52,18 @@
             const apex=rim[2];
             return {...reference,faces:[[apex,a,middle]],marks:[middle],
                 strokes:[segment(b,apex,colors.side,'l'),segment(apex,a,colors.rim),segment(b,middle,colors.side),
-                    segment(a,middle,colors.side,'l/2'),segment(apex,middle,colors.apothem,'H'),rightAngle(middle,a,apex)]};
+                    segment(a,middle,colors.side,'l/2',apex),segment(apex,middle,colors.apothem,'H',a),rightAngle(middle,a,apex)]};
         }
         if(symbol==='base-square'){
             const c=rim[2];
             return {...reference,faces:[[a,b,c]],
                 strokes:[{points:[c,rim[3],a],color:colors.rim},segment(a,b,colors.side,'l'),segment(b,c,colors.side,'l'),
-                    segment(a,c,colors.diagonal,'d'),rightAngle(b,a,c)]};
+                    segment(a,c,colors.diagonal,'d',b),rightAngle(b,a,c)]};
         }
         if(symbol==='base-hexagon'){
             return {...reference,faces:[[center,a,b]],marks:[center,middle],
                 strokes:[{points:[...rim.slice(1),a],color:colors.rim},...radials.slice(2),
-                    segment(a,b,colors.side,'l'),segment(center,a,colors.side,'R'),segment(center,b,colors.side),
+                    segment(a,b,colors.side,'l',center),segment(center,a,colors.side,'R',middle),segment(center,b,colors.side),
                     segment(center,middle,colors.apothem,'r'),rightAngle(middle,b,center)]};
         }
         if(symbol==='base-right'){
@@ -71,17 +71,17 @@
             const angle=Math.atan2(Math.sin(end-start),Math.cos(end-start));
             const arc=Array.from({length:13},(_,i)=>{
                 const t=start+angle*i/12;
-                return [.27*p.radiusTop*Math.cos(t),y,.27*p.radiusTop*Math.sin(t)];
+                return [.34*p.radiusTop*Math.cos(t),y,.34*p.radiusTop*Math.sin(t)];
             });
             return {...reference,faces:[[center,middle,a]],marks:[center,middle],
                 strokes:[{points:[...rim.slice(1),a],color:colors.rim},segment(b,middle,colors.rim),
-                    radials[1],segment(center,a,colors.diagonal,'R'),segment(center,middle,colors.apothem,'r'),
-                    segment(a,middle,colors.side,'l/2'),rightAngle(middle,a,center),
-                    {points:arc,color:colors.radial,label:'α'}]};
+                    radials[1],segment(center,a,colors.diagonal,'R',middle),segment(center,middle,colors.apothem,'r',a),
+                    segment(a,middle,colors.side,'l/2',center),rightAngle(middle,a,center),
+                    {points:arc,color:colors.radial,label:'α',awayFrom:middle}]};
         }
         return {...reference,
             faces:[[center,a,b]],marks:[center,middle],
-            strokes:[boundary,...radials,segment(a,b,colors.side,'l'),
+            strokes:[boundary,...radials,segment(a,b,colors.side,'l',center),
                 segment(center,middle,colors.apothem,'r'),rightAngle(middle,b,center)]};
     }
 
@@ -118,7 +118,8 @@
             const outward=anchor.clone().sub(toWorld([0,0,0]));
             if(normal.dot(outward)<0)normal.negate();
             const mixed=reference.mixed?{
-                strokes:reference.strokes.map(stroke=>({...stroke,points:stroke.points.map(toWorld)})),
+                strokes:reference.strokes.map(stroke=>({...stroke,points:stroke.points.map(toWorld),
+                    awayFrom:stroke.awayFrom&&toWorld(stroke.awayFrom)})),
                 marks:reference.marks.map(toWorld)
             }:{};
             return lesson.cachedReference={...reference,...mixed,faces,anchor,normal,symbol,base};

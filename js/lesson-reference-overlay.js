@@ -104,12 +104,13 @@
             }
         }
         if(reference.mixed){
-            for(const {points,color,label} of reference.strokes){
+            for(const {points,color,label,awayFrom} of reference.strokes){
                 addLine(points,false,color,true);
                 if(label){
-                    const anchor=points[0].clone().lerp(points.at(-1),.5);
+                    const anchor=points.length===2?points[0].clone().lerp(points[1],.5):points[Math.floor(points.length/2)];
                     addLabel(label,anchor,color,true);
                     labels.at(-1).userData.normal=reference.normal;
+                    labels.at(-1).userData.awayFrom=awayFrom;
                 }
             }
         }else if(reference.vertices){
@@ -170,6 +171,17 @@
             if(labels.length<2) continue;
             const projected=label.position.clone().project(camera);
             if(!projected.toArray().every(Number.isFinite)||Math.abs(projected.z)>1) continue;
+            const awayFrom=label.userData.awayFrom;
+            if(awayFrom){
+                const anchor=label.userData.anchor.clone().project(camera);
+                const origin=awayFrom.clone().project(camera);
+                const direction=new THREE.Vector2((anchor.x-origin.x)*width/height,anchor.y-origin.y);
+                if(direction.lengthSq()>1e-8){
+                    direction.setLength(.065);
+                    projected.x+=direction.x*height/width;
+                    projected.y+=direction.y;
+                }
+            }
             const step=.08;
             const candidates=[[0,0],[0,-1],[0,1],[1,0],[-1,0]];
             const position=candidates.map(([x,y])=>projected.clone().add(new THREE.Vector3(x*step*height/width,y*step,0)))
