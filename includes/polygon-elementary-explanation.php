@@ -14,7 +14,7 @@
 <p>[[i18n.t('meshProperties.polygonLesson.triangleCenter')]]</p>
 <div class="ss-formula-rule lesson-formula-list"><span>R = 2H / 3</span><span>r = H / 3</span></div>
 <div ng-if="lesson.prism">
-<?php $constructionId = 'base-equilateral'; $constructionLabel = 'H, l/2'; require __DIR__ . '/prism-polygon-construction.php'; ?>
+<?php $constructionId = 'base-equilateral'; require __DIR__ . '/prism-polygon-construction.php'; ?>
 </div>
 </div>
 <div ng-if="lesson.sides === 4" class="polygon-elementary">
@@ -30,7 +30,7 @@
 <p>[[i18n.t('meshProperties.polygonLesson.squareDiagonal')]]</p>
 <div class="ss-formula-rule lesson-formula-list"><span>d² = l² + l²</span><span>R = d / 2</span><span>r = l / 2</span><span>B = l²</span></div>
 <div ng-if="lesson.prism">
-<?php $constructionId = 'base-square'; $constructionLabel = 'l, d'; require __DIR__ . '/prism-polygon-construction.php'; ?>
+<?php $constructionId = 'base-square'; require __DIR__ . '/prism-polygon-construction.php'; ?>
 </div>
 </div>
 <div ng-if="lesson.sides === 6" class="polygon-elementary">
@@ -47,6 +47,6 @@
 <p>[[i18n.t('meshProperties.polygonLesson.hexagonArea')]]</p>
 <div class="ss-formula-rule">B = 6 × (l²√3 / 4) = 3√3 × l² / 2</div>
 <div ng-if="lesson.prism">
-<?php $constructionId = 'base-hexagon'; $constructionLabel = 'R = l'; require __DIR__ . '/prism-polygon-construction.php'; ?>
+<?php $constructionId = 'base-hexagon'; require __DIR__ . '/prism-polygon-construction.php'; ?>
 </div>
 </div>

@@ -39,7 +39,7 @@ sugarcadApp.directive('pyramidLesson', function(){
                 const profile=circular?null:prism?api.prismProfile(p):THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides);
                 if(prism){
                     const diagrams=new Map();
-                    const point=([x,,z])=>[79+43*x,57-43*z];
+                    const point=([x,,z])=>[62+43*x,62-43*z];
                     const points=vertices=>vertices.map(point).join(' ');
                     m.mixedDiagram=symbol=>{
                         if(!diagrams.has(symbol)){
@@ -47,10 +47,14 @@ sugarcadApp.directive('pyramidLesson', function(){
                             diagrams.set(symbol,ref&&{
                                 faces:ref.faces?.map(points),
                                 marks:ref.marks.map(point),
-                                strokes:ref.strokes.map(({points:vertices,color,label})=>{
+                                strokes:ref.strokes.map(({points:vertices,color,label,awayFrom})=>{
                                     const a=point(vertices[0]),b=point(vertices.at(-1));
+                                    const [x,y]=vertices.length===2?[(a[0]+b[0])/2,(a[1]+b[1])/2]:point(vertices[Math.floor(vertices.length/2)]);
+                                    const origin=awayFrom?point(awayFrom):[x-5,y+5];
+                                    const distance=Math.hypot(x-origin[0],y-origin[1])||1;
+                                    const offset=label==='α'?17:12;
                                     return {points:points(vertices),color:'#'+color.toString(16).padStart(6,'0'),label,
-                                        x:(a[0]+b[0])/2+7,y:(a[1]+b[1])/2-5};
+                                        x:x+offset*(x-origin[0])/distance,y:y+offset*(y-origin[1])/distance};
                                 })
                             });
                         }
