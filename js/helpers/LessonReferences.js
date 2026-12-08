@@ -38,13 +38,16 @@
     }
 
     function prismDecomposition(p,profile,symbol,base='upper'){
-        if(symbol!=='base-triangle')return null;
+        if(!['base-triangle','base-fan','base-sum'].includes(symbol))return null;
         const y=(base==='lower'?-1:1)*p.height/2;
         const rim=profile.vertices.map(v=>[p.radiusTop*v.x,y,p.radiusTop*v.z]);
         const center=[0,y,0], [a,b]=rim, middle=midpoint(a,b);
-        const boundary={points:[...rim.slice(1),a],color:colors.rim};
+        const boundary={points:symbol==='base-triangle'?[...rim.slice(1),a]:[...rim,a],color:colors.rim};
         const radials=rim.map(vertex=>segment(center,vertex,colors.radial));
-        return {mixed:true,kind:'effective',location:'base',anchor:center,
+        const reference={mixed:true,kind:'effective',location:'base',anchor:center,marks:[center],strokes:[boundary,...radials]};
+        if(symbol==='base-fan')return reference;
+        if(symbol==='base-sum')return {...reference,faces:[rim]};
+        return {...reference,
             faces:[[center,a,b]],marks:[center,middle],
             strokes:[boundary,...radials,segment(a,b,colors.side,'l'),
                 segment(center,middle,colors.apothem,'r'),rightAngle(middle,b,center)]};
