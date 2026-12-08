@@ -38,7 +38,7 @@
     }
 
     function prismDecomposition(p,profile,symbol,base='upper'){
-        if(!['base-triangle','base-fan','base-sum'].includes(symbol))return null;
+        if(!['base-triangle','base-fan','base-sum','base-right'].includes(symbol))return null;
         const y=(base==='lower'?-1:1)*p.height/2;
         const rim=profile.vertices.map(v=>[p.radiusTop*v.x,y,p.radiusTop*v.z]);
         const center=[0,y,0], [a,b]=rim, middle=midpoint(a,b);
@@ -47,6 +47,19 @@
         const reference={mixed:true,kind:'effective',location:'base',anchor:center,marks:[center],strokes:[boundary,...radials]};
         if(symbol==='base-fan')return reference;
         if(symbol==='base-sum')return {...reference,faces:[rim]};
+        if(symbol==='base-right'){
+            const start=Math.atan2(middle[2],middle[0]), end=Math.atan2(a[2],a[0]);
+            const angle=Math.atan2(Math.sin(end-start),Math.cos(end-start));
+            const arc=Array.from({length:13},(_,i)=>{
+                const t=start+angle*i/12;
+                return [.27*p.radiusTop*Math.cos(t),y,.27*p.radiusTop*Math.sin(t)];
+            });
+            return {...reference,faces:[[center,middle,a]],marks:[center,middle],
+                strokes:[{points:[...rim.slice(1),a],color:colors.rim},segment(b,middle,colors.rim),
+                    radials[1],segment(center,a,colors.diagonal,'R'),segment(center,middle,colors.apothem,'r'),
+                    segment(a,middle,colors.side,'l/2'),rightAngle(middle,a,center),
+                    {points:arc,color:colors.radial,label:'α'}]};
+        }
         return {...reference,
             faces:[[center,a,b]],marks:[center,middle],
             strokes:[boundary,...radials,segment(a,b,colors.side,'l'),
