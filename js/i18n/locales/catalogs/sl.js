@@ -1,5 +1,8 @@
 window.ScholastiCADBootstrapLocales.sl = {
   translation: {
+    "meshProperties.pyramidLesson.pyramid-area-face": "Prikaži eno stransko ploskev",
+    "meshProperties.pyramidLesson.pyramid-area-lateral": "Prikaži stransko površino",
+    "meshProperties.pyramidLesson.S": "Prikaži celotno površino",
     "meshProperties.geometryLesson.showInSolid": "Prikaži na telesu",
     "meshProperties.geometryLesson.sceneReference.lowerBase": "Spodnja osnovna ploskev",
     "meshProperties.geometryLesson.sceneReference.baseChoice": "Referenčna osnovna ploskev",

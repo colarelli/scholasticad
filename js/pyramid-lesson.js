@@ -39,11 +39,22 @@ sugarcadApp.directive('pyramidLesson', function(){
                 const profile=circular?null:prism?api.prismProfile(p):THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides);
                 if(!circular&&m.state==='regular'){
                     const diagrams=new Map();
-                    const point=([x,,z])=>[62+43*x,62-43*z];
-                    const points=vertices=>vertices.map(point).join(' ');
                     m.mixedDiagram=symbol=>{
                         if(!diagrams.has(symbol)){
-                            const ref=references.baseDecomposition(profile,symbol);
+                            const face=symbol==='pyramid-area-face';
+                            const ref=face?references.pyramid(p,profile,symbol):references.baseDecomposition(profile,symbol);
+                            let point=([x,,z])=>[62+43*x,62-43*z];
+                            if(face){
+                                const [a,b,apex]=ref.faces[0].map(v=>new THREE.Vector3(...v).applyMatrix4(frame));
+                                const middle=a.clone().lerp(b,.5), across=b.clone().sub(a).normalize();
+                                const up=apex.clone().sub(middle).normalize();
+                                const scale=Math.min(86/m.l,82/m.a);
+                                point=v=>{
+                                    const delta=new THREE.Vector3(...v).applyMatrix4(frame).sub(middle);
+                                    return [62+scale*delta.dot(across),22+scale*delta.dot(up)];
+                                };
+                            }
+                            const points=vertices=>vertices.map(point).join(' ');
                             diagrams.set(symbol,ref&&{
                                 faces:ref.faces?.map(points),
                                 marks:ref.marks.map(point),

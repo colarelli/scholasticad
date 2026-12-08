@@ -97,8 +97,24 @@
         }
         if(symbol.startsWith('base-'))return state==='regular'?
             baseDecomposition(profile,symbol,y,width/profile.rawWidth,depth/profile.rawDepth):null;
-        const first = point(profile.vertices[0]), second = point(profile.vertices[1]);
         const center = [0,y,0], top = [0,-y,0];
+        if(['B','pyramid-area-face','pyramid-area-lateral','S'].includes(symbol)){
+            if(state!=='regular')return null;
+            const rim=profile.vertices.map(point);
+            if(symbol==='B')return surface([rim],'B','base');
+            const faces=rim.map((vertex,i)=>[vertex,rim[(i+1)%rim.length],top]);
+            if(symbol!=='pyramid-area-face')return {
+                ...surface(symbol==='S'?[rim,...faces]:faces,symbol==='S'?'S':'L'),
+                mixed:true,marks:[],strokes:[{points:[...rim,rim[0]],color:colors.rim},
+                    ...rim.map(vertex=>segment(vertex,top,colors.rim))]
+            };
+            const [a,b]=rim, middle=midpoint(a,b);
+            return {...surface([faces[0]],'A△'),mixed:true,marks:[middle],strokes:[
+                {points:[a,top,b],color:colors.rim},
+                segment(a,b,colors.side,'l',top),segment(middle,top,colors.rim,'a',a),rightAngle(middle,b,top)
+            ]};
+        }
+        const first = point(profile.vertices[0]), second = point(profile.vertices[1]);
         const middle = first.map((value,i) => (value + second[i]) / 2);
         const segments = {l:[first,second], R:[center,first], r:[center,middle],
             h:[center,top], a:[middle,top], e:[first,top]};

@@ -1,5 +1,8 @@
 window.ScholastiCADBootstrapLocales.hr = {
   translation: {
+    "meshProperties.pyramidLesson.pyramid-area-face": "Prikaži jednu pobočku",
+    "meshProperties.pyramidLesson.pyramid-area-lateral": "Prikaži oplošje plašta",
+    "meshProperties.pyramidLesson.S": "Prikaži ukupno oplošje",
     "meshProperties.geometryLesson.showInSolid": "Prikaži na tijelu",
     "meshProperties.geometryLesson.sceneReference.lowerBase": "Donja baza",
     "meshProperties.geometryLesson.sceneReference.baseChoice": "Referentna baza",

@@ -1,5 +1,8 @@
 window.ScholastiCADBootstrapLocales["ar-Latn-x-3arabizi"] = {
   translation: {
+    "meshProperties.pyramidLesson.pyramid-area-face": "Warri wej jénbi wa7ed",
+    "meshProperties.pyramidLesson.pyramid-area-lateral": "Warri el-mese7a el-jénbiya",
+    "meshProperties.pyramidLesson.S": "Warri el-mese7a el-koll",
     "meshProperties.geometryLesson.showInSolid": "Warry 3ala el mogassam",
     "meshProperties.geometryLesson.sceneReference.lowerBase": "El qa3da el sofleyya",
     "meshProperties.geometryLesson.sceneReference.baseChoice": "Qa3det el marg3",

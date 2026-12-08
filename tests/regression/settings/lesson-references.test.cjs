@@ -42,6 +42,42 @@ test('pyramid references agree with the generator and lesson under composed tran
     }
 });
 
+test('pyramid base and lateral regions share the published edges and analytic areas',()=>{
+    for(let n=3;n<=12;n++){
+        const profile=THREE.PyramidGeometry.getRegularBaseProfile(n);
+        const p={width:profile.rawWidth*38,depth:profile.rawDepth*38,height:68,regularBase:true};
+        const referenceFrame=new THREE.Matrix4().makeRotationZ(.3)
+            .multiply(new THREE.Matrix4().makeScale(-1.25,1.5,1.25)).setPosition(new THREE.Vector3(10,55,-7));
+        const m=lesson.measure(p,profile,[0,4,8].map(i=>referenceFrame.elements.slice(i,i+3)));
+        const source={referenceFrame,reference:symbol=>refs.pyramid(p,profile,symbol,m.state)};
+        const read=symbol=>refs.worldReference(source,symbol);
+        const area=({faces})=>faces.reduce((sum,[a,b,...rest])=>
+            sum+rest.reduce((total,c,i)=>total+new THREE.Triangle(a,i?rest[i-1]:b,c).getArea(),0),0);
+        const base=read('B'), side=read('pyramid-area-face'), lateral=read('pyramid-area-lateral'), total=read('S');
+        for(const [ref,expected] of [[base,m.B],[side,m.L/n],[lateral,m.L],[total,m.S],
+            [read('base-triangle'),m.B/n],[read('base-sum'),m.B],[read('base-right'),m.B/(2*n)]]){
+            assert.ok(Math.abs(area(ref)-expected)<1e-8,n);
+        }
+        assert.equal(lateral.faces.length,n);
+        assert.equal(total.faces.length,n+1);
+        assert.equal(lateral.strokes.length,n+1);
+        const rim=base.faces[0], apex=read('h').points[1];
+        lateral.faces.forEach(([a,b,c],i)=>{
+            assert.ok(a.equals(rim[i])&&b.equals(rim[(i+1)%n])&&c.equals(apex));
+        });
+        const [a,b]=base.faces[0], [middle,top]=side.strokes.find(stroke=>stroke.label==='a').points;
+        assert.ok(middle.distanceTo(a.clone().lerp(b,.5))<1e-8);
+        assert.ok(Math.abs(b.clone().sub(a).dot(top.clone().sub(middle)))<1e-8);
+        assert.equal(read('base-equilateral')!==null,n===3);
+        assert.equal(read('base-square')!==null,n===4);
+        assert.equal(read('base-hexagon')!==null,n===6);
+        for(const id of ['B','S','pyramid-area-face','pyramid-area-lateral','base-sum']){
+            assert.equal(refs.pyramid(p,profile,id,'nominal'),null);
+            assert.equal(refs.pyramid(p,profile,id,'deformed'),null);
+        }
+    }
+});
+
 test('prism perimeter follows every generator vertex on the selected cap',()=>{
     for(let n=3;n<=12;n++){
         const g=new THREE.CylinderGeometry(23,23,42,n,1,false,.37,2*Math.PI);

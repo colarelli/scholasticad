@@ -1,5 +1,8 @@
 window.ScholastiCADBootstrapLocales.fr = {
   translation: {
+    "meshProperties.pyramidLesson.pyramid-area-face": "Afficher une face latérale",
+    "meshProperties.pyramidLesson.pyramid-area-lateral": "Afficher la surface latérale",
+    "meshProperties.pyramidLesson.S": "Afficher la surface totale",
     "meshProperties.geometryLesson.showInSolid": "Afficher sur le solide",
     "meshProperties.geometryLesson.sceneReference.lowerBase": "Base inférieure",
     "meshProperties.geometryLesson.sceneReference.baseChoice": "Base de référence",

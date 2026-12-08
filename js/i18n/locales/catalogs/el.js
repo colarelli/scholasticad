@@ -1,5 +1,8 @@
 window.ScholastiCADBootstrapLocales.el = {
   translation: {
+    "meshProperties.pyramidLesson.pyramid-area-face": "Εμφάνιση μίας παράπλευρης έδρας",
+    "meshProperties.pyramidLesson.pyramid-area-lateral": "Εμφάνιση της παράπλευρης επιφάνειας",
+    "meshProperties.pyramidLesson.S": "Εμφάνιση της ολικής επιφάνειας",
     "meshProperties.geometryLesson.showInSolid": "Προβολή στο στερεό",
     "meshProperties.geometryLesson.sceneReference.lowerBase": "Κάτω βάση",
     "meshProperties.geometryLesson.sceneReference.baseChoice": "Βάση αναφοράς",

@@ -1,5 +1,8 @@
 window.ScholastiCADBootstrapLocales.tr = {
   translation: {
+    "meshProperties.pyramidLesson.pyramid-area-face": "Bir yan yüzü göster",
+    "meshProperties.pyramidLesson.pyramid-area-lateral": "Yanal yüzeyi göster",
+    "meshProperties.pyramidLesson.S": "Toplam yüzeyi göster",
     "meshProperties.geometryLesson.showInSolid": "Cisimde göster",
     "meshProperties.geometryLesson.sceneReference.lowerBase": "Alt taban",
     "meshProperties.geometryLesson.sceneReference.baseChoice": "Referans tabanı",

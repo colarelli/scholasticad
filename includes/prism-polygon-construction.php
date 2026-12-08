@@ -11,9 +11,11 @@
 </svg>
 <button type="button" class="py-measure-select lesson-construction-button" lesson-construction="<?= $constructionId ?>"
     lesson-construction-edit="pyramidLessonEdit" ng-attr-aria-pressed="[[pyramidLessonEdit.highlight === '<?= $constructionId ?>']]">
-[[i18n.t('meshProperties.prismLesson.<?= $constructionId ?>')]]
+[[i18n.t('meshProperties.<?= $constructionId === 'pyramid-area-face' ? 'pyramidLesson' : 'prismLesson' ?>.<?= $constructionId ?>')]]
 </button>
+<?php if (strpos($constructionId, 'base-') === 0): ?>
 <p class="lesson-rounding-note" ng-if="pyramidLessonEdit.highlight === '<?= $constructionId ?>' && (!lesson.prism || pyramidLessonEdit.base === 'lower')">
 [[i18n.t('meshProperties.prismLesson.viewBase')]]
 </p>
+<?php endif; ?>
 </div>

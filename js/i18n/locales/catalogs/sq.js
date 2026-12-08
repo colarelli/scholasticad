@@ -1,5 +1,8 @@
 window.ScholastiCADBootstrapLocales.sq = {
   translation: {
+    "meshProperties.pyramidLesson.pyramid-area-face": "Shfaq një faqe anësore",
+    "meshProperties.pyramidLesson.pyramid-area-lateral": "Shfaq sipërfaqen anësore",
+    "meshProperties.pyramidLesson.S": "Shfaq sipërfaqen e përgjithshme",
     "meshProperties.geometryLesson.showInSolid": "Shfaq në trup",
     "meshProperties.geometryLesson.sceneReference.lowerBase": "Baza e poshtme",
     "meshProperties.geometryLesson.sceneReference.baseChoice": "Baza e referencës",
