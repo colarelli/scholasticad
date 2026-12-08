@@ -36,18 +36,52 @@ sugarcadApp.directive('pyramidLesson', function(){
                 m.diagram=circular?api.circularDiagram(m):prism?api.prismDiagrams(m,api.prismProfile(p)):
                     api.diagrams(m,THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides));
                 m.canBuild=!baked.length && [0,4,8].every(i=>Math.abs(Math.hypot(...world.elements.slice(i,i+3))-1)<1e-8);
-                if(m.state==='regular'){
-                    const profile=circular?null:prism?api.prismProfile(p):THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides);
-                    m.reference=(symbol,base)=>{
-                        if(symbol==='cone-axis'&&m.cone || symbol==='prism-face'&&prism ||
-                            !circular&&!prism&&['pyramid-apothem','pyramid-edge'].includes(symbol)){
-                            return references.polygonConstruction(p,profile,m,symbol);
+                const profile=circular?null:prism?api.prismProfile(p):THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides);
+                if(!circular&&m.state==='regular'){
+                    const diagrams=new Map();
+                    m.mixedDiagram=symbol=>{
+                        if(!diagrams.has(symbol)){
+                            const face=symbol==='pyramid-area-face';
+                            const ref=face?references.pyramid(p,profile,symbol):references.baseDecomposition(profile,symbol);
+                            let point=([x,,z])=>[62+43*x,62-43*z];
+                            if(face){
+                                const [a,b,apex]=ref.faces[0].map(v=>new THREE.Vector3(...v).applyMatrix4(frame));
+                                const middle=a.clone().lerp(b,.5), across=b.clone().sub(a).normalize();
+                                const up=apex.clone().sub(middle).normalize();
+                                const scale=Math.min(86/m.l,82/m.a);
+                                point=v=>{
+                                    const delta=new THREE.Vector3(...v).applyMatrix4(frame).sub(middle);
+                                    return [62+scale*delta.dot(across),22+scale*delta.dot(up)];
+                                };
+                            }
+                            const points=vertices=>vertices.map(point).join(' ');
+                            diagrams.set(symbol,ref&&{
+                                faces:ref.faces?.map(points),
+                                marks:ref.marks.map(point),
+                                strokes:ref.strokes.map(({points:vertices,color,label,awayFrom})=>{
+                                    const a=point(vertices[0]),b=point(vertices.at(-1));
+                                    const [x,y]=vertices.length===2?[(a[0]+b[0])/2,(a[1]+b[1])/2]:point(vertices[Math.floor(vertices.length/2)]);
+                                    const origin=awayFrom?point(awayFrom):[x-5,y+5];
+                                    const distance=Math.hypot(x-origin[0],y-origin[1])||1;
+                                    const offset=label==='α'?17:12;
+                                    return {points:points(vertices),color:'#'+color.toString(16).padStart(6,'0'),label,
+                                        x:x+offset*(x-origin[0])/distance,y:y+offset*(y-origin[1])/distance};
+                                })
+                            });
                         }
-                        return circular?references.circular(p,m,symbol,base):
-                            prism?references.prism(p,profile,symbol,base):references.pyramid(p,profile,symbol);
+                        return diagrams.get(symbol);
                     };
-                    m.referenceFrame=frame;
                 }
+                m.reference=(symbol,base)=>{
+                    if(m.state==='nominal')return symbol==='P'?references.pyramid(p,profile,symbol,m.state):null;
+                    if(symbol==='cone-axis'&&m.cone || symbol==='prism-face'&&prism ||
+                        !circular&&!prism&&['pyramid-apothem','pyramid-edge'].includes(symbol)){
+                        return references.polygonConstruction(p,profile,m,symbol);
+                    }
+                    return circular?references.circular(p,m,symbol,base):
+                        prism?references.prism(p,profile,symbol,base):references.pyramid(p,profile,symbol);
+                };
+                m.referenceFrame=frame;
             }
             return rows=[m];
         };
@@ -61,10 +95,10 @@ sugarcadApp.directive('pyramidLesson', function(){
             if(!m?.canBuild)return;
             edit.draft=drafts.evaluate(edit.text,edit.initial,scope.parseLessonNumber,value=>{
                 if(m.circular)return drafts.length(api.circularRadius(edit.mode,value),0.1,scope.getMaxRadiusLimit());
-                const R=api.radius(m.sides,edit.mode,value);
-                if(m.prism)return drafts.length(R,0.1,scope.getMaxRadiusLimit());
-                const profile=THREE.PyramidGeometry.getRegularBaseProfile(m.sides);
-                return api.pyramidBaseDraft(profile,R,scope.modelerSettings.gridSize);
+                const {R,side}=api.polygonDimension(m.sides,edit.mode,value);
+                const sized=m.prism ? drafts.length(R,0.1,scope.getMaxRadiusLimit()) :
+                    api.pyramidBaseDraft(THREE.PyramidGeometry.getRegularBaseProfile(m.sides),R,scope.modelerSettings.gridSize);
+                return {...sized,side:Number.isFinite(side)?side:undefined};
             });
         };
         function sync(){
@@ -76,7 +110,8 @@ sugarcadApp.directive('pyramidLesson', function(){
         scope.$watchGroup(['getPyramidLesson()[0]',locale],sync);
         scope.$watchGroup([scope.getMaxRadiusLimit,'modelerSettings.gridSize.w','modelerSettings.gridSize.h'],scope.updatePyramidDraft);
         scope.selectPyramidLessonMode=function(){
-            edit.highlight=edit.mode==='B'?null:edit.mode;
+            const m=scope.getPyramidLesson()[0];
+            edit.highlight=edit.mode==='B'&&!m?.prism?null:edit.mode;
             sync();
         };
         scope.highlightPyramidMeasure=function(symbol){

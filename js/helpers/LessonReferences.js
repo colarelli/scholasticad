@@ -6,12 +6,115 @@
         return result.premultiply(mesh.matrixWorld);
     }
 
-    function pyramid(parameters, profile, symbol){
+    function contour(vertices,dashed=false,kind='effective'){
+        const [a,b]=vertices;
+        return {points:[...vertices,a],anchor:a.map((x,i)=>(x+b[i])/2),closed:true,dashed,kind,location:'base'};
+    }
+
+    function surface(faces,label,location='surface'){
+        const face=faces[0];
+        const anchor=face[0].map((_,axis)=>face.reduce((sum,p)=>sum+p[axis],0)/face.length);
+        return {faces,anchor,label,kind:'effective',location};
+    }
+
+    function surfaceSet(bottom,top){
+        return bottom.map((p,i)=>{
+            const j=(i+1)%bottom.length;
+            return [p,bottom[j],top[j],top[i]];
+        });
+    }
+
+    const midpoint=(a,b)=>a.map((x,i)=>(x+b[i])/2);
+    const segment=(a,b,color,label,awayFrom)=>({points:[a,b],color,label,awayFrom});
+    const colors={rim:0xa04712,radial:0x315e8a,side:0x315e8a,apothem:0x246c57,diagonal:0xa04712};
+    function rightAngle(corner,a,b){
+        const unit=p=>{
+            const v=p.map((x,i)=>x-corner[i]), length=Math.hypot(...v);
+            return v.map(x=>x/length);
+        };
+        const u=unit(a),v=unit(b), size=.17*Math.min(Math.hypot(...a.map((x,i)=>x-corner[i])),Math.hypot(...b.map((x,i)=>x-corner[i])));
+        const at=(s,t)=>corner.map((x,i)=>x+size*(s*u[i]+t*v[i]));
+        return {points:[at(1,0),at(1,1),at(0,1)],color:colors.radial};
+    }
+
+    function baseDecomposition(profile,symbol,y=0,radiusX=1,radiusZ=radiusX){
+        const elementary={ 'base-equilateral':3, 'base-square':4, 'base-hexagon':6 };
+        if(!['base-triangle','base-fan','base-sum','base-right'].includes(symbol)&&elementary[symbol]!==profile.vertices.length)return null;
+        const rim=profile.vertices.map(v=>[radiusX*v.x,y,radiusZ*v.z]);
+        const center=[0,y,0], [a,b]=rim, middle=midpoint(a,b);
+        const boundary={points:symbol==='base-triangle'?[...rim.slice(1),a]:[...rim,a],color:colors.rim};
+        const radials=rim.map(vertex=>segment(center,vertex,colors.radial));
+        const reference={mixed:true,kind:'effective',location:'base',anchor:center,marks:[center],strokes:[boundary,...radials]};
+        if(symbol==='base-fan')return reference;
+        if(symbol==='base-sum')return {...reference,faces:[rim]};
+        if(symbol==='base-equilateral'){
+            const apex=rim[2];
+            return {...reference,faces:[[apex,a,middle]],marks:[middle],
+                strokes:[segment(b,apex,colors.side,'l'),segment(apex,a,colors.rim),segment(b,middle,colors.side),
+                    segment(a,middle,colors.side,'l/2',apex),segment(apex,middle,colors.apothem,'H',a),rightAngle(middle,a,apex)]};
+        }
+        if(symbol==='base-square'){
+            const c=rim[2];
+            return {...reference,faces:[[a,b,c]],
+                strokes:[{points:[c,rim[3],a],color:colors.rim},segment(a,b,colors.side,'l'),segment(b,c,colors.side,'l'),
+                    segment(a,c,colors.diagonal,'d',b),rightAngle(b,a,c)]};
+        }
+        if(symbol==='base-hexagon'){
+            return {...reference,faces:[[center,a,b]],marks:[center,middle],
+                strokes:[{points:[...rim.slice(1),a],color:colors.rim},...radials.slice(2),
+                    segment(a,b,colors.side,'l',center),segment(center,a,colors.side,'R',middle),segment(center,b,colors.side),
+                    segment(center,middle,colors.apothem,'r'),rightAngle(middle,b,center)]};
+        }
+        if(symbol==='base-right'){
+            const start=Math.atan2(middle[2]/radiusZ,middle[0]/radiusX), end=Math.atan2(a[2]/radiusZ,a[0]/radiusX);
+            const angle=Math.atan2(Math.sin(end-start),Math.cos(end-start));
+            const arc=Array.from({length:13},(_,i)=>{
+                const t=start+angle*i/12;
+                return [.34*radiusX*Math.cos(t),y,.34*radiusZ*Math.sin(t)];
+            });
+            return {...reference,faces:[[center,middle,a]],marks:[center,middle],
+                strokes:[{points:[...rim.slice(1),a],color:colors.rim},segment(b,middle,colors.rim),
+                    radials[1],segment(center,a,colors.diagonal,'R',middle),segment(center,middle,colors.apothem,'r',a),
+                    segment(a,middle,colors.side,'l/2',center),rightAngle(middle,a,center),
+                    {points:arc,color:colors.radial,label:'α',awayFrom:middle}]};
+        }
+        return {...reference,
+            faces:[[center,a,b]],marks:[center,middle],
+            strokes:[boundary,...radials,segment(a,b,colors.side,'l',center),
+                segment(center,middle,colors.apothem,'r'),rightAngle(middle,b,center)]};
+    }
+
+    function pyramid(parameters, profile, symbol, state='regular'){
         const {width, height, depth} = parameters;
         const y = -height / 2;
         const point = vertex => [vertex.x * width / profile.rawWidth, y, vertex.z * depth / profile.rawDepth];
-        const first = point(profile.vertices[0]), second = point(profile.vertices[1]);
+        if(symbol==='P'){
+            if(state==='nominal'){
+                const radius=(width/profile.rawWidth+depth/profile.rawDepth)/2;
+                return contour(profile.vertices.map(v=>[radius*v.x,y,radius*v.z]),true,'nominal');
+            }
+            return contour(profile.vertices.map(point),true);
+        }
+        if(symbol.startsWith('base-'))return state==='regular'?
+            baseDecomposition(profile,symbol,y,width/profile.rawWidth,depth/profile.rawDepth):null;
         const center = [0,y,0], top = [0,-y,0];
+        if(['B','pyramid-area-face','pyramid-area-lateral','S'].includes(symbol)){
+            if(state!=='regular')return null;
+            const rim=profile.vertices.map(point);
+            if(symbol==='B')return surface([rim],'B','base');
+            const faces=rim.map((vertex,i)=>[vertex,rim[(i+1)%rim.length],top]);
+            if(symbol!=='pyramid-area-face')return {
+                ...surface(symbol==='S'?[rim,...faces]:faces,symbol==='S'?'S':'L'),
+                mixed:true,marks:[],strokes:[{points:[...rim,rim[0]],color:colors.rim},
+                    ...rim.map(vertex=>segment(vertex,top,colors.rim))]
+            };
+            const [a,b]=rim, middle=midpoint(a,b);
+            return {...surface([faces[0]],'A△'),mixed:true,marks:[middle],strokes:[
+                {points:[a,top,b],color:colors.rim},
+                segment(a,b,colors.side,'l',top),segment(middle,top,colors.rim,'a',a),rightAngle(middle,b,top)
+            ]};
+        }
+        const first = point(profile.vertices[0]), second = point(profile.vertices[1]);
         const middle = first.map((value,i) => (value + second[i]) / 2);
         const segments = {l:[first,second], R:[center,first], r:[center,middle],
             h:[center,top], a:[middle,top], e:[first,top]};
@@ -25,6 +128,19 @@
         const reference = lesson.reference(symbol,base);
         if(!reference) return null;
         const toWorld = point => new THREE.Vector3(...point).applyMatrix4(lesson.referenceFrame);
+        if(reference.faces||reference.mixed){
+            const faces=reference.faces?.map(face=>face.map(toWorld));
+            const anchor=toWorld(reference.anchor), [a,b,c]=faces?.[0]??reference.strokes[0].points.map(toWorld);
+            const normal=b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+            const outward=anchor.clone().sub(toWorld([0,0,0]));
+            if(normal.dot(outward)<0)normal.negate();
+            const mixed=reference.mixed?{
+                strokes:reference.strokes.map(stroke=>({...stroke,points:stroke.points.map(toWorld),
+                    awayFrom:stroke.awayFrom&&toWorld(stroke.awayFrom)})),
+                marks:reference.marks.map(toWorld)
+            }:{};
+            return lesson.cachedReference={...reference,...mixed,faces,anchor,normal,symbol,base};
+        }
         if(reference.vertices){
             const vertices=reference.vertices.map(toWorld);
             const [corner,a,b]=vertices;
@@ -43,9 +159,21 @@
     }
 
     function prism(p,profile,symbol,base='upper'){
-        const onBase=['l','R','r'].includes(symbol);
+        if(symbol.startsWith('base-'))return baseDecomposition(profile,symbol,(base==='lower'?-1:1)*p.height/2,p.radiusTop);
+        if(['B','prism-area-face','prism-area-lateral','prism-area-bases','S'].includes(symbol)){
+            const top=profile.vertices.map(v=>[v.x*p.radiusTop,p.height/2,v.z*p.radiusTop]);
+            const bottom=top.map(([x,y,z])=>[x,-y,z]);
+            const sides=surfaceSet(bottom,top);
+            if(symbol==='B')return surface([base==='lower'?bottom:top],'B','base');
+            if(symbol==='prism-area-face')return surface([sides[0]],'S_f');
+            if(symbol==='prism-area-lateral')return surface(sides,'L');
+            if(symbol==='prism-area-bases')return surface([top,bottom],'2B','base');
+            return surface([top,bottom,...sides],'S');
+        }
+        const onBase=['l','R','r','P'].includes(symbol);
         const y = p.height / 2 * (onBase&&base==='lower'?-1:1);
         const point = v => [v.x * p.radiusTop,y,v.z * p.radiusTop];
+        if(symbol==='P')return contour(profile.vertices.map(point),base==='lower');
         const first = point(profile.vertices[0]), second = point(profile.vertices[1]);
         const center = [0,y,0], middle = first.map((value,i)=>(value+second[i])/2);
         const lower = vertex => [vertex[0],-y,vertex[2]];
@@ -60,7 +188,7 @@
             return [radius*Math.cos(angle),y,radius*Math.sin(angle)];
         });
         points.push(points[0]);
-        return {points,dashed:true,kind:'ideal',location:'base',anchor:[radius,y,0]};
+        return {points,closed:true,dashed:true,kind:'ideal',location:'base',anchor:[radius,y,0]};
     }
 
     function circular(p,m,symbol,base='upper'){
@@ -91,6 +219,12 @@
                     [0x246c57,m.cube?0x315e8a:0x92506a,0xa04712],[false,false,true]);
         }
         const x=p.width/2,y=p.height/2,z=p.depth/2;
+        if(symbol==='B'||symbol==='S'){
+            if(!m.cube||m.state!=='regular')return null;
+            const bottom=[[-x,-y,z],[x,-y,z],[x,-y,-z],[-x,-y,-z]];
+            const top=bottom.map(([x,y,z])=>[x,-y,z]);
+            return symbol==='B'?surface([top],'B','base'):surface([top,bottom,...surfaceSet(bottom,top)],'S');
+        }
         const start=[-x,-y,z], right=[x,-y,z], corner=[x,-y,-z], upper=[x,y,-z];
         if(symbol==='l' && !m.cube || m.cube && ['a','b','h','dh','bh'].includes(symbol)) return null;
         const segments={l:[start,right],a:[start,right],b:[right,corner],h:[corner,upper],
@@ -154,7 +288,7 @@
             [0x92506a,0x246c57,0xa04712]);
     }
 
-    const api = {frame,pyramid,prism,circular,box,sphere,setSquare,polygonConstruction,sphereConstruction,worldReference};
+    const api = {frame,baseDecomposition,pyramid,prism,circular,box,sphere,setSquare,polygonConstruction,sphereConstruction,worldReference};
     if(typeof module === 'object' && module.exports) module.exports = api;
     else root.ScholastiCADLessonReferences = api;
 })(globalThis);

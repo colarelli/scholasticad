@@ -53,9 +53,22 @@
         const L=base.P*h;
         return {...base,state:'regular',h,L,S:2*base.B+L,V:base.B*h,d:Math.hypot(base.l,h)};
     }
-    function radius(sides,mode,value){
+    function polygonDimension(sides,mode,value){
         const k=Math.PI/sides;
-        return mode==='l'&&sides!==6?value/(2*Math.sin(k)):mode==='r'?value/Math.cos(k):value;
+        const unit=polygon(sides,1);
+        if(mode==='P'||mode==='l'){
+            const side=mode==='P'?value/sides:value;
+            return {R:side/unit.l,side};
+        }
+        if(mode==='B'){
+            // Invert the area of the same regular polygon used by the lesson.
+            const R=Math.sqrt(value)/Math.sqrt(unit.B);
+            return {R,side:R*unit.l};
+        }
+        return {R:mode==='r'?value/Math.cos(k):value};
+    }
+    function radius(sides,mode,value){
+        return polygonDimension(sides,mode,value).R;
     }
     function dimensions(profile,mode,value){
         return baseDimensions(profile,radius(profile.baseSides,mode,value));
@@ -69,7 +82,10 @@
             return {state:'below',result:R,limit:Math.max(0.1/profile.rawWidth,0.1/profile.rawDepth)};
         }
         if(sizes.width>grid.w||sizes.depth>grid.h){
-            return {state:'above',result:Number.isFinite(R)?R:undefined,limit:Math.min(grid.w/profile.rawWidth,grid.h/profile.rawDepth)};
+            const widthLimited=grid.w/profile.rawWidth<=grid.h/profile.rawDepth;
+            const axis=widthLimited?'width':'depth';
+            return {state:'above',result:Number.isFinite(R)?R:undefined,limit:Math.min(grid.w/profile.rawWidth,grid.h/profile.rawDepth),
+                footprintLimit:{axis,max:widthLimited?grid.w:grid.h}};
         }
         return {state:'ready',result:R,parameters:{...sizes,regularBase:true}};
     }
@@ -79,6 +95,7 @@
         const mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];
         const center=[79,57],vertex=base[0],edge=mid(vertex,base[1]);
         return {base:points(base),center,vertex,edge,first:base[0],second:base[1],
+            perimeterLabel:edge.map((v,i)=>center[i]+1.29*(v-center[i])),
             baseLabels:{l:[edge[0],edge[1]-5],r:[edge[0]-9,mid(edge,center)[1]],R:[mid(vertex,center)[0]+5,mid(vertex,center)[1]+2]}};
     }
     function diagrams(m,profile){
@@ -113,7 +130,12 @@
         };
         diagram.baseLabels.R=offset(diagram.vertex,1);
         diagram.baseLabels.r=offset(diagram.edge,-1);
-        return {...diagram,bottom:points(bottom),upper:points(top),wires,diagonal:[a,c],
+        const front=bottom.flatMap((p,i)=>{
+            const j=(i+1)%bottom.length;
+            return bottom[j][0]>p[0]?[points([p,bottom[j],top[j],top[i]])]:[];
+        });
+        return {...diagram,bottom:points(bottom),upper:points(top),front,wires,diagonal:[a,c],
+            netX:bottom.map((_,i)=>12+i*132/bottom.length),
             height:[[31,91],[31,91-m.h*scale]],heightLabel:[23,94-m.h*scale/2],
             diagonalLabel:[(a[0]+c[0])/2+8,(a[1]+c[1])/2-4],
             face:{points:points([[21,72],[21+w,72],[21+w,72-h],[21,72-h]]),
@@ -196,7 +218,7 @@
         return {r,g,sector,baseY:top+h*scale+gap+r,angleDegrees:angle*180/Math.PI,
             thin:Math.min(w*scale,2*r)<1};
     }
-    const api={measure,dimensions,pyramidBaseDraft,diagrams,measurePrism,prismProfile,prismDiagrams,radius,measureCircular,circularRadius,circularDiagram,circularNet,rightScale};
+    const api={measure,dimensions,pyramidBaseDraft,diagrams,measurePrism,prismProfile,prismDiagrams,radius,polygonDimension,measureCircular,circularRadius,circularDiagram,circularNet,rightScale};
     if(typeof module==='object'&&module.exports)module.exports=api;
     else root.ScholastiCADPyramidLesson=api;
 })(typeof globalThis==='undefined'?globalThis:this);

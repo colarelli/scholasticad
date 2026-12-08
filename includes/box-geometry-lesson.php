@@ -9,7 +9,12 @@
 <div ng-if="lesson.diagram">
 <div class="ss-reference-overview">
 <svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" role="img" ng-attr-aria-label="[[i18n.t(lesson.cube ? 'meshProperties.boxLesson.cubeDiagram' : 'meshProperties.boxLesson.boxDiagram')]]">
-<path class="ss-diagram-outline" ng-attr-d="[[lesson.diagram.outline]]"/>
+<path class="ss-diagram-outline" ng-attr-d="[[lesson.diagram.outline]]"/><?php $surfacePattern = 'lesson-cube-solid-hatch'; require __DIR__ . '/geometry-lesson-surface-pattern.php'; ?>
+<g ng-if="boxEdit.highlight === 'B' || boxEdit.highlight === 'S'">
+<polygon ng-repeat="face in lesson.diagram.surfaceFaces track by $index" ng-if="$first || boxEdit.highlight === 'S'"
+    class="lesson-region-svg" fill="url(#lesson-cube-solid-hatch)" ng-attr-points="[[face]]"/>
+<text class="py-label" x="14" y="20">[[boxEdit.highlight]]</text>
+</g>
 <path class="box-hidden" ng-attr-d="[[lesson.diagram.hidden]]"/>
 <path ng-if="lesson.diagram.references[boxEdit.highlight]" class="py-measure py-active" ng-class="{'lesson-reference-dashed':lesson.state === 'ideal' || boxEdit.highlight === 'D'}" ng-attr-d="[[lesson.diagram.references[boxEdit.highlight] ]]"/>
 <text ng-if="lesson.diagram.references[boxEdit.highlight]" class="py-label" x="14" y="20">[[boxEdit.highlight]]</text>
@@ -23,8 +28,12 @@
 ?>
 <dt ng-if="<?= $condition ?>"><button type="button" class="py-measure-select" ng-click="highlightBoxMeasure('<?= $symbol ?>')" ng-attr-aria-pressed="[[boxEdit.highlight === '<?= $symbol ?>']]">[[i18n.t('meshProperties.<?= $key ?>')]]&nbsp;<var><?= $symbol ?></var></button></dt><dd ng-if="<?= $condition ?>">[[formatLessonResult(lesson.<?= $symbol ?>)]] <span>mm</span></dd>
 <?php endforeach; ?>
-<dt>[[i18n.t(lesson.cube ? 'meshProperties.boxLesson.faceArea' : 'meshProperties.polygonLesson.baseArea')]]</dt><dd>[[formatLessonResult(lesson.B)]] <span>mm²</span></dd>
-<dt>[[i18n.t('meshProperties.polygonLesson.totalArea')]]</dt><dd>[[formatLessonResult(lesson.S)]] <span>mm²</span></dd>
+<?php foreach (['B'=>'boxLesson.faceArea','S'=>'polygonLesson.totalArea'] as $symbol=>$key): ?>
+<dt><button ng-if="lesson.cube && lesson.state === 'regular'" type="button" class="py-measure-select"
+    ng-click="highlightBoxMeasure('<?= $symbol ?>')" ng-attr-aria-pressed="[[boxEdit.highlight === '<?= $symbol ?>']]">[[i18n.t('meshProperties.<?= $key ?>')]]&nbsp;<var><?= $symbol ?></var></button>
+<span ng-if="!lesson.cube || lesson.state !== 'regular'">[[i18n.t(<?= $symbol==='B' ? "lesson.cube ? 'meshProperties.boxLesson.faceArea' : 'meshProperties.polygonLesson.baseArea'" : "'meshProperties.polygonLesson.totalArea'" ?>)]]</span></dt>
+<dd>[[formatLessonResult(lesson.<?= $symbol ?>)]] <span>mm²</span></dd>
+<?php endforeach; ?>
 <dt>[[i18n.t('meshProperties.polygonLesson.volume')]]</dt><dd>[[formatLessonResult(lesson.V)]] <span>mm³</span></dd>
 </dl>
 </div>
@@ -130,15 +139,21 @@
 <summary>[[i18n.t('meshProperties.geometryLesson.surfaceTopic')]]</summary>
 <p>[[i18n.t(lesson.cube ? 'meshProperties.boxLesson.cubeNetNote' : 'meshProperties.boxLesson.boxNetNote')]]</p>
 <div class="round-lesson-small"><svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 108" role="img" ng-attr-aria-label="[[i18n.t('meshProperties.boxLesson.netDiagram')]]">
-<rect ng-repeat="face in lesson.net" class="box-net-face" ng-class="'box-net-' + face[4]" ng-attr-x="[[face[0] ]]" ng-attr-y="[[face[1] ]]" ng-attr-width="[[face[2] ]]" ng-attr-height="[[face[3] ]]"/>
+<?php $surfacePattern = 'lesson-cube-net-hatch'; require __DIR__ . '/geometry-lesson-surface-pattern.php'; ?>
+<rect ng-repeat="face in lesson.net" class="box-net-face"
+    ng-class="(boxEdit.highlight === 'S' || (boxEdit.highlight === 'B' && $first)) ? 'lesson-region-svg' : 'box-net-' + face[4]"
+    ng-attr-style="[[boxEdit.highlight === 'S' || (boxEdit.highlight === 'B' && $first) ? 'fill:url(#lesson-cube-net-hatch)' : undefined]]"
+    ng-attr-x="[[face[0] ]]" ng-attr-y="[[face[1] ]]" ng-attr-width="[[face[2] ]]" ng-attr-height="[[face[3] ]]"/>
 </svg></div>
 <div class="ss-formula-rule">B = [[lesson.cube ? 'l²' : 'a × b']]</div>
 <div class="ss-formula-application">[[formatLessonOperand(lesson.a)]] × [[formatLessonOperand(lesson.b)]] <strong>[[referenceEquality(lesson.a,lesson.b,lesson.B)]] [[formatLessonOperand(lesson.B)]] mm²</strong></div>
+<div ng-if="lesson.cube && lesson.state === 'regular'"><?php $constructionEdit = 'boxEdit'; $constructionId = 'B'; $constructionLabel = 'B'; require __DIR__ . '/geometry-lesson-construction-button.php'; ?></div>
 <div ng-if="!lesson.cube" class="ss-formula-rule">S<sub>L</sub> = 2(a + b)h</div>
 <div ng-if="!lesson.cube" class="ss-formula-application">2 × ([[formatLessonOperand(lesson.a)]] + [[formatLessonOperand(lesson.b)]]) × [[formatLessonOperand(lesson.h)]] <strong>[[referenceEquality(lesson.a,lesson.b,lesson.h,lesson.L)]] [[formatLessonOperand(lesson.L)]] mm²</strong></div>
 <div class="ss-formula-rule">S = [[lesson.cube ? '6l²' : '2B + S']]<sub ng-if="!lesson.cube">L</sub></div>
 <div class="ss-formula-application" ng-if="lesson.cube">6 × [[formatLessonOperand(lesson.l)]]² <strong>[[referenceEquality(lesson.l,lesson.S)]] [[formatLessonOperand(lesson.S)]] mm²</strong></div>
 <div class="ss-formula-application" ng-if="!lesson.cube">2 × [[formatLessonOperand(lesson.B)]] + [[formatLessonOperand(lesson.L)]] <strong>[[referenceEquality(lesson.B,lesson.L,lesson.S)]] [[formatLessonOperand(lesson.S)]] mm²</strong></div>
+<div ng-if="lesson.cube && lesson.state === 'regular'"><?php $constructionEdit = 'boxEdit'; $constructionId = 'S'; $constructionLabel = 'S'; require __DIR__ . '/geometry-lesson-construction-button.php'; ?></div>
 <div class="ss-formula-rule">V = [[lesson.cube ? 'l³' : 'B × h']]</div>
 <div class="ss-formula-application" ng-if="lesson.cube">[[formatLessonOperand(lesson.l)]]³ <strong>[[referenceEquality(lesson.l,lesson.V)]] [[formatLessonOperand(lesson.V)]] mm³</strong></div>
 <div class="ss-formula-application" ng-if="!lesson.cube">[[formatLessonOperand(lesson.B)]] × [[formatLessonOperand(lesson.h)]] <strong>[[referenceEquality(lesson.B,lesson.h,lesson.V)]] [[formatLessonOperand(lesson.V)]] mm³</strong></div>

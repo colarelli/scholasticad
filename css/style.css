@@ -8866,9 +8866,10 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
     outline-offset: 1px;
 }
 .ss-reference .lesson-action:disabled {
-    border-color: var(--cad-divider);
-    background: #f0f2f4;
-    color: #5c7078;
+    border-color: transparent;
+    background: transparent;
+    color: #63717a;
+    font-weight: 400;
     cursor: default;
 }
 .ss-reference .py-build [role="status"]:has(span) {
@@ -8927,6 +8928,33 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
 .py-diagram .py-label.py-r, .py-diagram .py-label.py-a { fill: #246c57; stroke: none; }
 .py-diagram .py-active { stroke: #a04712; stroke-width: 3.5; }
 .py-diagram .lesson-reference-dashed { stroke-dasharray: 4 3; }
+.lesson-region-svg { stroke: #a04712; stroke-width: 1.8; stroke-linejoin: round; }
+.lesson-mixed-example {
+    display: grid;
+    grid-template-columns: minmax(0, 148px) minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 8px;
+    margin: 4px 0 8px;
+}
+.ss-reference .lesson-mixed-example > .py-diagram {
+    width: min(100%, 148px);
+    max-height: none;
+    height: auto;
+    min-width: 0;
+}
+.lesson-mixed-example .py-diagram .py-label {
+    font-size: 13px;
+    dominant-baseline: central;
+    paint-order: stroke;
+    stroke: #f2f7fd;
+    stroke-width: 2px;
+    stroke-linejoin: round;
+}
+.lesson-mixed-example > button { justify-self: start; }
+.lesson-mixed-example > p { grid-column: 1 / -1; }
+@container (max-width: 260px) {
+    .lesson-mixed-example { grid-template-columns: minmax(0, 1fr); }
+}
 .py-diagram .round-compare-circle { fill: none; stroke-width: 2; }
 .round-compare-polygon { fill: none; stroke: #315e8a; stroke-width: 1.2; }
 .lesson-base-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 5px; }

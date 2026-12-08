@@ -27,6 +27,10 @@ test('pyramid references agree with the generator and lesson under composed tran
         const reference=symbol=>refs.worldReference(source,symbol).points;
         const actual=g.vertices.map(point=>point.clone().applyMatrix4(mesh.matrixWorld));
         const isVertex=point=>actual.some(vertex=>point.distanceTo(vertex)<1e-8);
+        const rim=reference('P');
+        assert.equal(rim.length,n+1);
+        assert.ok(rim.every(isVertex));
+        assert.ok(Math.abs(rim.slice(1).reduce((sum,p,i)=>sum+p.distanceTo(rim[i]),0)-measure.P)<1e-8);
         assert.ok(reference('l').every(isVertex));
         assert.ok(reference('e').every(isVertex));
         assert.ok(reference('a')[1].distanceTo(reference('h')[1])<1e-8);
@@ -34,6 +38,89 @@ test('pyramid references agree with the generator and lesson under composed tran
         for(const symbol of ['h','e','a','l','r','R']){
             const [a,b]=reference(symbol);
             assert.ok(Math.abs(a.distanceTo(b)-measure[symbol])<1e-8,`${n} lati, ${symbol}`);
+        }
+    }
+});
+
+test('pyramid base and lateral regions share the published edges and analytic areas',()=>{
+    for(let n=3;n<=12;n++){
+        const profile=THREE.PyramidGeometry.getRegularBaseProfile(n);
+        const p={width:profile.rawWidth*38,depth:profile.rawDepth*38,height:68,regularBase:true};
+        const referenceFrame=new THREE.Matrix4().makeRotationZ(.3)
+            .multiply(new THREE.Matrix4().makeScale(-1.25,1.5,1.25)).setPosition(new THREE.Vector3(10,55,-7));
+        const m=lesson.measure(p,profile,[0,4,8].map(i=>referenceFrame.elements.slice(i,i+3)));
+        const source={referenceFrame,reference:symbol=>refs.pyramid(p,profile,symbol,m.state)};
+        const read=symbol=>refs.worldReference(source,symbol);
+        const area=({faces})=>faces.reduce((sum,[a,b,...rest])=>
+            sum+rest.reduce((total,c,i)=>total+new THREE.Triangle(a,i?rest[i-1]:b,c).getArea(),0),0);
+        const base=read('B'), side=read('pyramid-area-face'), lateral=read('pyramid-area-lateral'), total=read('S');
+        for(const [ref,expected] of [[base,m.B],[side,m.L/n],[lateral,m.L],[total,m.S],
+            [read('base-triangle'),m.B/n],[read('base-sum'),m.B],[read('base-right'),m.B/(2*n)]]){
+            assert.ok(Math.abs(area(ref)-expected)<1e-8,n);
+        }
+        assert.equal(lateral.faces.length,n);
+        assert.equal(total.faces.length,n+1);
+        assert.equal(lateral.strokes.length,n+1);
+        const rim=base.faces[0], apex=read('h').points[1];
+        lateral.faces.forEach(([a,b,c],i)=>{
+            assert.ok(a.equals(rim[i])&&b.equals(rim[(i+1)%n])&&c.equals(apex));
+        });
+        const [a,b]=base.faces[0], [middle,top]=side.strokes.find(stroke=>stroke.label==='a').points;
+        assert.ok(middle.distanceTo(a.clone().lerp(b,.5))<1e-8);
+        assert.ok(Math.abs(b.clone().sub(a).dot(top.clone().sub(middle)))<1e-8);
+        assert.equal(read('base-equilateral')!==null,n===3);
+        assert.equal(read('base-square')!==null,n===4);
+        assert.equal(read('base-hexagon')!==null,n===6);
+        for(const id of ['B','S','pyramid-area-face','pyramid-area-lateral','base-sum']){
+            assert.equal(refs.pyramid(p,profile,id,'nominal'),null);
+            assert.equal(refs.pyramid(p,profile,id,'deformed'),null);
+        }
+    }
+});
+
+test('prism perimeter follows every generator vertex on the selected cap',()=>{
+    for(let n=3;n<=12;n++){
+        const g=new THREE.CylinderGeometry(23,23,42,n,1,false,.37,2*Math.PI);
+        const profile=lesson.prismProfile(g.parameters);
+        for(const [base,y] of [['upper',21],['lower',-21]]){
+            const rim=refs.prism(g.parameters,profile,'P',base);
+            assert.equal(rim.points.length,n+1);
+            assert.deepEqual(rim.points[0],rim.points.at(-1));
+            for(const point of rim.points){
+                assert.equal(point[1],y);
+                assert.ok(g.vertices.some(vertex=>vertex.distanceTo(new THREE.Vector3(...point))<1e-6));
+            }
+        }
+    }
+});
+
+test('prism areas cover exactly their requested canonical faces after reflection and scaling',()=>{
+    for(let n=3;n<=12;n++){
+        const g=new THREE.CylinderGeometry(23,23,42,n,1,false,.37,2*Math.PI);
+        const mesh=new THREE.Mesh(g), matrix=new THREE.Matrix4().makeScale(-1.25,1.5,1.25);
+        g.applyMatrix(matrix);
+        mesh.transformations=[matrix];
+        mesh.rotation.z=.38;
+        mesh.position.set(12,-5,9);
+        mesh.updateMatrixWorld(true);
+        const referenceFrame=refs.frame(mesh), profile=lesson.prismProfile(g.parameters);
+        const axes=[0,4,8].map(i=>referenceFrame.elements.slice(i,i+3));
+        const m=lesson.measurePrism(g.parameters,axes);
+        const source={referenceFrame,reference:(symbol,base)=>refs.prism(g.parameters,profile,symbol,base)};
+        const vertices=g.vertices.map(v=>v.clone().applyMatrix4(mesh.matrixWorld));
+        for(const [symbol,count,expected] of [
+            ['B',1,m.B],['prism-area-face',1,m.l*m.h],['prism-area-lateral',n,m.L],
+            ['prism-area-bases',2,2*m.B],['S',n+2,m.S]
+        ]){
+            for(const base of ['upper','lower']){
+                const ref=refs.worldReference(source,symbol,base);
+                assert.equal(ref.faces.length,count);
+                assert.ok(ref.faces.flat().every(p=>vertices.some(v=>v.distanceTo(p)<1e-5)));
+                const area=ref.faces.reduce((sum,face)=>sum+face.slice(2).reduce((area,p,i)=>
+                    area+new THREE.Triangle(face[0],face[i+1],p).getArea(),0),0);
+                assert.ok(Math.abs(area-expected)<1e-8);
+                assert.ok(ref.normal.dot(ref.anchor.clone().sub(mesh.position))>0);
+            }
         }
     }
 });
@@ -76,6 +163,20 @@ test('box and ellipsoid classification constrain reference semantics',()=>{
     assert.equal(refs.sphere({radius:8},'ellipsoid','C'),undefined);
     assert.deepEqual(refs.sphere({radius:8},'ellipsoid','c').points,[[0,0,0],[0,0,8]]);
     assert.deepEqual(refs.setSquare({a:50,b:30},4,'b').points,[[-25,2,15],[-25,2,-15]]);
+});
+
+test('cube overlays describe one face or all six only for the regular cube',()=>{
+    const p={width:42,height:42,depth:42};
+    for(const [symbol,count] of [['B',1],['S',6]]){
+        const result=refs.box(p,{cube:true,state:'regular'},symbol);
+        assert.equal(result.faces.length,count);
+        assert.ok(result.faces.every(face=>face.length===4));
+        for(const [a,b,c,d] of result.faces.map(face=>face.map(v=>new THREE.Vector3(...v)))){
+            assert.equal(new THREE.Triangle(a,b,c).getArea()+new THREE.Triangle(a,c,d).getArea(),42**2);
+        }
+        assert.equal(refs.box(p,{cube:true,state:'ideal'},symbol),null);
+        assert.equal(refs.box(p,{cube:false,state:'regular'},symbol),null);
+    }
 });
 
 test('construction legs, hypotenuse and right-angle mark follow the canonical frame',()=>{
@@ -130,6 +231,50 @@ test('construction strokes preserve individual reference semantics and equal cub
     for(const id of ['pyramid-apothem','pyramid-edge']){
         for(const side of refs.polygonConstruction(p,profile,{},id).sides){
             assert.equal(side.dashed,refs.pyramid(p,profile,side.label).dashed);
+        }
+    }
+});
+
+test('prism decompositions reconstruct the base and the half-sector for every admissible polygon',()=>{
+    for(let n=3;n<=12;n++){
+        const p={radiusTop:33,radiusBottom:33,height:60,radialSegments:n,thetaStart:.37};
+        const profile=lesson.prismProfile(p);
+        const axes=[[1,0,0],[0,1,0],[0,0,1]];
+        const m=lesson.measurePrism(p,axes);
+        const mesh=new THREE.Mesh(new THREE.CylinderGeometry(33,33,60,n,1,false,.37,2*Math.PI));
+        mesh.geometry.applyMatrix(new THREE.Matrix4().makeScale(-1.25,1.5,1.25));
+        mesh.transformations=[new THREE.Matrix4().makeScale(-1.25,1.5,1.25)];
+        mesh.rotation.z=.38;
+        mesh.position.set(12,-5,9);
+        mesh.updateMatrixWorld(true);
+        const source={referenceFrame:refs.frame(mesh),reference:(id,base)=>refs.prism(p,profile,id,base)};
+        for(const base of ['upper','lower']){
+            const fan=refs.worldReference(source,'base-fan',base);
+            const [boundary,...rays]=fan.strokes.map(s=>s.points);
+            const center=fan.marks[0];
+            assert.equal(rays.length,n);
+            let area=0;
+            for(let i=0;i<n;i++){
+                assert.ok(rays[i][0].equals(center)&&rays[i][1].equals(boundary[i]));
+                const part=new THREE.Triangle(center,boundary[i],boundary[i+1]).getArea();
+                assert.ok(Math.abs(part-m.B*1.25**2/n)<1e-8);
+                area+=part;
+            }
+            assert.ok(Math.abs(area-m.B*1.25**2)<1e-8);
+            const sum=refs.worldReference(source,'base-sum',base);
+            assert.deepEqual(sum.faces[0],boundary.slice(0,-1));
+            const right=refs.worldReference(source,'base-right',base);
+            const [o,mid,a]=right.faces[0];
+            assert.ok(Math.abs(o.clone().sub(mid).dot(a.clone().sub(mid)))<1e-8);
+            const arc=right.strokes.at(-1).points.map(p=>p.clone().sub(o));
+            assert.ok(Math.abs(arc[0].angleTo(arc.at(-1))-Math.PI/n)<1e-10);
+            assert.ok(Math.abs(new THREE.Triangle(o,mid,a).getArea()-area/(2*n))<1e-8);
+            assert.ok(right.normal.dot(mid.clone().sub(mesh.position))>0);
+            for(const [id,sides] of [['base-equilateral',3],['base-square',4],['base-hexagon',6]]){
+                const result=refs.worldReference(source,id,base);
+                if(n!==sides){assert.equal(result,null);continue;}
+                assert.ok(Math.abs(new THREE.Triangle(...result.faces[0]).getArea()-area/(n===6?6:2))<1e-8);
+            }
         }
     }
 });
