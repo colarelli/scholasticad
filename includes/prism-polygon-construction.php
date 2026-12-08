@@ -13,7 +13,7 @@
     lesson-construction-edit="pyramidLessonEdit" ng-attr-aria-pressed="[[pyramidLessonEdit.highlight === '<?= $constructionId ?>']]">
 [[i18n.t('meshProperties.prismLesson.<?= $constructionId ?>')]]
 </button>
-<p class="lesson-rounding-note" ng-if="pyramidLessonEdit.highlight === '<?= $constructionId ?>' && pyramidLessonEdit.base === 'lower'">
+<p class="lesson-rounding-note" ng-if="pyramidLessonEdit.highlight === '<?= $constructionId ?>' && (!lesson.prism || pyramidLessonEdit.base === 'lower')">
 [[i18n.t('meshProperties.prismLesson.viewBase')]]
 </p>
 </div>

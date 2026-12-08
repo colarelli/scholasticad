@@ -37,13 +37,13 @@ sugarcadApp.directive('pyramidLesson', function(){
                     api.diagrams(m,THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides));
                 m.canBuild=!baked.length && [0,4,8].every(i=>Math.abs(Math.hypot(...world.elements.slice(i,i+3))-1)<1e-8);
                 const profile=circular?null:prism?api.prismProfile(p):THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides);
-                if(prism){
+                if(!circular&&m.state==='regular'){
                     const diagrams=new Map();
                     const point=([x,,z])=>[62+43*x,62-43*z];
                     const points=vertices=>vertices.map(point).join(' ');
                     m.mixedDiagram=symbol=>{
                         if(!diagrams.has(symbol)){
-                            const ref=references.prism({radiusTop:1,height:2},profile,symbol);
+                            const ref=references.baseDecomposition(profile,symbol);
                             diagrams.set(symbol,ref&&{
                                 faces:ref.faces?.map(points),
                                 marks:ref.marks.map(point),

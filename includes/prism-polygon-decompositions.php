@@ -1,4 +1,4 @@
-<div ng-if="lesson.prism">
+<div ng-if="lesson.state === 'regular'">
 <p>[[i18n.t('meshProperties.prismLesson.fanExplanation')]]</p>
 <?php $constructionId = 'base-fan'; require __DIR__ . '/prism-polygon-construction.php'; ?>
 <div class="ss-formula-rule">A<sub>△</sub> = l × r / 2</div>

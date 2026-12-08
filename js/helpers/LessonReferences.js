@@ -37,11 +37,10 @@
         return {points:[at(1,0),at(1,1),at(0,1)],color:colors.radial};
     }
 
-    function prismDecomposition(p,profile,symbol,base='upper'){
+    function baseDecomposition(profile,symbol,y=0,radiusX=1,radiusZ=radiusX){
         const elementary={ 'base-equilateral':3, 'base-square':4, 'base-hexagon':6 };
         if(!['base-triangle','base-fan','base-sum','base-right'].includes(symbol)&&elementary[symbol]!==profile.vertices.length)return null;
-        const y=(base==='lower'?-1:1)*p.height/2;
-        const rim=profile.vertices.map(v=>[p.radiusTop*v.x,y,p.radiusTop*v.z]);
+        const rim=profile.vertices.map(v=>[radiusX*v.x,y,radiusZ*v.z]);
         const center=[0,y,0], [a,b]=rim, middle=midpoint(a,b);
         const boundary={points:symbol==='base-triangle'?[...rim.slice(1),a]:[...rim,a],color:colors.rim};
         const radials=rim.map(vertex=>segment(center,vertex,colors.radial));
@@ -67,11 +66,11 @@
                     segment(center,middle,colors.apothem,'r'),rightAngle(middle,b,center)]};
         }
         if(symbol==='base-right'){
-            const start=Math.atan2(middle[2],middle[0]), end=Math.atan2(a[2],a[0]);
+            const start=Math.atan2(middle[2]/radiusZ,middle[0]/radiusX), end=Math.atan2(a[2]/radiusZ,a[0]/radiusX);
             const angle=Math.atan2(Math.sin(end-start),Math.cos(end-start));
             const arc=Array.from({length:13},(_,i)=>{
                 const t=start+angle*i/12;
-                return [.34*p.radiusTop*Math.cos(t),y,.34*p.radiusTop*Math.sin(t)];
+                return [.34*radiusX*Math.cos(t),y,.34*radiusZ*Math.sin(t)];
             });
             return {...reference,faces:[[center,middle,a]],marks:[center,middle],
                 strokes:[{points:[...rim.slice(1),a],color:colors.rim},segment(b,middle,colors.rim),
@@ -96,6 +95,8 @@
             }
             return contour(profile.vertices.map(point),true);
         }
+        if(symbol.startsWith('base-'))return state==='regular'?
+            baseDecomposition(profile,symbol,y,width/profile.rawWidth,depth/profile.rawDepth):null;
         const first = point(profile.vertices[0]), second = point(profile.vertices[1]);
         const center = [0,y,0], top = [0,-y,0];
         const middle = first.map((value,i) => (value + second[i]) / 2);
@@ -142,7 +143,7 @@
     }
 
     function prism(p,profile,symbol,base='upper'){
-        if(symbol.startsWith('base-'))return prismDecomposition(p,profile,symbol,base);
+        if(symbol.startsWith('base-'))return baseDecomposition(profile,symbol,(base==='lower'?-1:1)*p.height/2,p.radiusTop);
         if(['B','prism-area-face','prism-area-lateral','prism-area-bases','S'].includes(symbol)){
             const top=profile.vertices.map(v=>[v.x*p.radiusTop,p.height/2,v.z*p.radiusTop]);
             const bottom=top.map(([x,y,z])=>[x,-y,z]);
@@ -271,7 +272,7 @@
             [0x92506a,0x246c57,0xa04712]);
     }
 
-    const api = {frame,pyramid,prism,circular,box,sphere,setSquare,polygonConstruction,sphereConstruction,worldReference};
+    const api = {frame,baseDecomposition,pyramid,prism,circular,box,sphere,setSquare,polygonConstruction,sphereConstruction,worldReference};
     if(typeof module === 'object' && module.exports) module.exports = api;
     else root.ScholastiCADLessonReferences = api;
 })(globalThis);
