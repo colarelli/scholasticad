@@ -1,5 +1,7 @@
 window.ScholastiCADBootstrapLocales.el = {
   translation: {
+    "meshProperties.pyramidLesson.compareApothems": "Η πλευρά l είναι η βάση και των δύο τριγώνων. Τα ύψη τους είναι το απόστημα της βάσης r και το απόστημα της πυραμίδας a.",
+    "meshProperties.pyramidLesson.showBaseTriangle": "Εμφάνιση του τριγώνου της βάσης",
     "meshProperties.pyramidLesson.pyramid-area-face": "Εμφάνιση μίας παράπλευρης έδρας",
     "meshProperties.pyramidLesson.pyramid-area-lateral": "Εμφάνιση της παράπλευρης επιφάνειας",
     "meshProperties.pyramidLesson.S": "Εμφάνιση της ολικής επιφάνειας",

@@ -1,5 +1,7 @@
 window.ScholastiCADBootstrapLocales.sl = {
   translation: {
+    "meshProperties.pyramidLesson.compareApothems": "Stranica l je osnovnica obeh trikotnikov. Njuni višini sta apotema osnovne ploskve r in apotema piramide a.",
+    "meshProperties.pyramidLesson.showBaseTriangle": "Prikaži trikotnik osnovne ploskve",
     "meshProperties.pyramidLesson.pyramid-area-face": "Prikaži eno stransko ploskev",
     "meshProperties.pyramidLesson.pyramid-area-lateral": "Prikaži stransko površino",
     "meshProperties.pyramidLesson.S": "Prikaži celotno površino",

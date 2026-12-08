@@ -1,5 +1,7 @@
 window.ScholastiCADBootstrapLocales.sq = {
   translation: {
+    "meshProperties.pyramidLesson.compareApothems": "Brinja l është baza e të dy trekëndëshave. Lartësitë e tyre janë apotema e bazës r dhe apotema e piramidës a.",
+    "meshProperties.pyramidLesson.showBaseTriangle": "Shfaq trekëndëshin e bazës",
     "meshProperties.pyramidLesson.pyramid-area-face": "Shfaq një faqe anësore",
     "meshProperties.pyramidLesson.pyramid-area-lateral": "Shfaq sipërfaqen anësore",
     "meshProperties.pyramidLesson.S": "Shfaq sipërfaqen e përgjithshme",

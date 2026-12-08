@@ -1,5 +1,7 @@
 window.ScholastiCADBootstrapLocales.fr = {
   translation: {
+    "meshProperties.pyramidLesson.compareApothems": "Le côté l est la base des deux triangles. Leurs hauteurs sont l’apothème de la base r et l’apothème de la pyramide a.",
+    "meshProperties.pyramidLesson.showBaseTriangle": "Afficher le triangle de base",
     "meshProperties.pyramidLesson.pyramid-area-face": "Afficher une face latérale",
     "meshProperties.pyramidLesson.pyramid-area-lateral": "Afficher la surface latérale",
     "meshProperties.pyramidLesson.S": "Afficher la surface totale",

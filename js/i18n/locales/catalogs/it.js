@@ -1,5 +1,7 @@
 window.ScholastiCADBootstrapLocales.it = {
   translation: {
+    "meshProperties.pyramidLesson.compareApothems": "Il lato l è la base di entrambi i triangoli. Nel poligono l’altezza del triangolo è l’apotema della base r; sulla faccia è l’apotema della piramide a.",
+    "meshProperties.pyramidLesson.showBaseTriangle": "Mostra il triangolo di base",
     "meshProperties.pyramidLesson.pyramid-area-face": "Mostra la faccia laterale",
     "meshProperties.pyramidLesson.pyramid-area-lateral": "Mostra la superficie laterale",
     "meshProperties.pyramidLesson.S": "Mostra la superficie totale",

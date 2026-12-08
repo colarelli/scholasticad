@@ -1,5 +1,7 @@
 window.ScholastiCADBootstrapLocales.tr = {
   translation: {
+    "meshProperties.pyramidLesson.compareApothems": "l kenarı iki üçgenin de tabanıdır. Yükseklikleri sırasıyla tabanın apotemi r ve piramidin apotemi a’dır.",
+    "meshProperties.pyramidLesson.showBaseTriangle": "Taban üçgenini göster",
     "meshProperties.pyramidLesson.pyramid-area-face": "Bir yan yüzü göster",
     "meshProperties.pyramidLesson.pyramid-area-lateral": "Yanal yüzeyi göster",
     "meshProperties.pyramidLesson.S": "Toplam yüzeyi göster",

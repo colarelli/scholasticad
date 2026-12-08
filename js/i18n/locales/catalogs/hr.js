@@ -1,5 +1,7 @@
 window.ScholastiCADBootstrapLocales.hr = {
   translation: {
+    "meshProperties.pyramidLesson.compareApothems": "Stranica l osnovica je obaju trokuta. Njihove su visine apotema baze r i apotema piramide a.",
+    "meshProperties.pyramidLesson.showBaseTriangle": "Prikaži trokut baze",
     "meshProperties.pyramidLesson.pyramid-area-face": "Prikaži jednu pobočku",
     "meshProperties.pyramidLesson.pyramid-area-lateral": "Prikaži oplošje plašta",
     "meshProperties.pyramidLesson.S": "Prikaži ukupno oplošje",
