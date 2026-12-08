@@ -326,6 +326,8 @@ window.ScholastiCADBootstrapLocales.tr = {
     "meshProperties.prismLesson.solid": "Prizma",
     "meshProperties.prismLesson.solidDiagram": "Yüksekliği h ve yan yüz köşegeni d olan dik prizma",
     "meshProperties.prismLesson.subtitle": "Çokgenden prizmaya",
+    "meshProperties.prismLesson.viewBase": "Tabanı görmek için görünümü döndür.",
+    "meshProperties.prismLesson.surfaceParts": "Yüzey ayrıştırma şeması",
     "meshProperties.prismLesson.surfaceNote": "Açınımda yan yüzler, genişliği taban çevresine eşit olan bir dikdörtgen oluşturur.",
     "meshProperties.prismLesson.tapered": "Tabanların çevrel çember yarıçapları farklıdır. Eş tabanlı dik prizmanın ölçüleri burada geçerli değildir.",
     "meshProperties.pyramidLesson.apothemTriangle": "Tepe noktasından bir kenarın orta noktasına uzanan kesit",

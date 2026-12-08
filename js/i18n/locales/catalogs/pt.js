@@ -326,6 +326,8 @@ window.ScholastiCADBootstrapLocales.pt = {
     "meshProperties.prismLesson.solid": "O prisma",
     "meshProperties.prismLesson.solidDiagram": "Prisma reto com altura h e diagonal d da face lateral",
     "meshProperties.prismLesson.subtitle": "Do polígono ao prisma",
+    "meshProperties.prismLesson.viewBase": "Roda a vista para observar a base.",
+    "meshProperties.prismLesson.surfaceParts": "Esquema de decomposição das superfícies",
     "meshProperties.prismLesson.surfaceNote": "Na planificação, as faces laterais formam um retângulo cuja largura é o perímetro da base.",
     "meshProperties.prismLesson.tapered": "As bases têm raios circunscritos diferentes. As medidas de um prisma reto de bases congruentes não se aplicam.",
     "meshProperties.pyramidLesson.apothemTriangle": "Secção do vértice ao ponto médio de um lado",

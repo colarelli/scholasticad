@@ -198,3 +198,47 @@ test('construction strokes preserve individual reference semantics and equal cub
         }
     }
 });
+
+test('prism decompositions reconstruct the base and the half-sector for every admissible polygon',()=>{
+    for(let n=3;n<=12;n++){
+        const p={radiusTop:33,radiusBottom:33,height:60,radialSegments:n,thetaStart:.37};
+        const profile=lesson.prismProfile(p);
+        const axes=[[1,0,0],[0,1,0],[0,0,1]];
+        const m=lesson.measurePrism(p,axes);
+        const mesh=new THREE.Mesh(new THREE.CylinderGeometry(33,33,60,n,1,false,.37,2*Math.PI));
+        mesh.geometry.applyMatrix(new THREE.Matrix4().makeScale(-1.25,1.5,1.25));
+        mesh.transformations=[new THREE.Matrix4().makeScale(-1.25,1.5,1.25)];
+        mesh.rotation.z=.38;
+        mesh.position.set(12,-5,9);
+        mesh.updateMatrixWorld(true);
+        const source={referenceFrame:refs.frame(mesh),reference:(id,base)=>refs.prism(p,profile,id,base)};
+        for(const base of ['upper','lower']){
+            const fan=refs.worldReference(source,'base-fan',base);
+            const [boundary,...rays]=fan.strokes.map(s=>s.points);
+            const center=fan.marks[0];
+            assert.equal(rays.length,n);
+            let area=0;
+            for(let i=0;i<n;i++){
+                assert.ok(rays[i][0].equals(center)&&rays[i][1].equals(boundary[i]));
+                const part=new THREE.Triangle(center,boundary[i],boundary[i+1]).getArea();
+                assert.ok(Math.abs(part-m.B*1.25**2/n)<1e-8);
+                area+=part;
+            }
+            assert.ok(Math.abs(area-m.B*1.25**2)<1e-8);
+            const sum=refs.worldReference(source,'base-sum',base);
+            assert.deepEqual(sum.faces[0],boundary.slice(0,-1));
+            const right=refs.worldReference(source,'base-right',base);
+            const [o,mid,a]=right.faces[0];
+            assert.ok(Math.abs(o.clone().sub(mid).dot(a.clone().sub(mid)))<1e-8);
+            const arc=right.strokes.at(-1).points.map(p=>p.clone().sub(o));
+            assert.ok(Math.abs(arc[0].angleTo(arc.at(-1))-Math.PI/n)<1e-10);
+            assert.ok(Math.abs(new THREE.Triangle(o,mid,a).getArea()-area/(2*n))<1e-8);
+            assert.ok(right.normal.dot(mid.clone().sub(mesh.position))>0);
+            for(const [id,sides] of [['base-equilateral',3],['base-square',4],['base-hexagon',6]]){
+                const result=refs.worldReference(source,id,base);
+                if(n!==sides){assert.equal(result,null);continue;}
+                assert.ok(Math.abs(new THREE.Triangle(...result.faces[0]).getArea()-area/(n===6?6:2))<1e-8);
+            }
+        }
+    }
+});

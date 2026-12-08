@@ -98,7 +98,7 @@
             scene.add(surface);
             resources.add(geometry);
             resources.add(surfaceMaterial);
-            if(!reference.mixed){
+            if(!reference.mixed&&reference.faces.length===1){
                 addLabel(symbol,reference.anchor,mainColor,true);
                 labels[0].userData.normal=reference.normal;
             }

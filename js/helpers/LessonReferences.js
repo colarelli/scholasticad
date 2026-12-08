@@ -38,7 +38,8 @@
     }
 
     function prismDecomposition(p,profile,symbol,base='upper'){
-        if(!['base-triangle','base-fan','base-sum','base-right'].includes(symbol))return null;
+        const elementary={ 'base-equilateral':3, 'base-square':4, 'base-hexagon':6 };
+        if(!['base-triangle','base-fan','base-sum','base-right'].includes(symbol)&&elementary[symbol]!==profile.vertices.length)return null;
         const y=(base==='lower'?-1:1)*p.height/2;
         const rim=profile.vertices.map(v=>[p.radiusTop*v.x,y,p.radiusTop*v.z]);
         const center=[0,y,0], [a,b]=rim, middle=midpoint(a,b);
@@ -47,6 +48,24 @@
         const reference={mixed:true,kind:'effective',location:'base',anchor:center,marks:[center],strokes:[boundary,...radials]};
         if(symbol==='base-fan')return reference;
         if(symbol==='base-sum')return {...reference,faces:[rim]};
+        if(symbol==='base-equilateral'){
+            const apex=rim[2];
+            return {...reference,faces:[[apex,a,middle]],marks:[middle],
+                strokes:[segment(b,apex,colors.side,'l'),segment(apex,a,colors.rim),segment(b,middle,colors.side),
+                    segment(a,middle,colors.side,'l/2'),segment(apex,middle,colors.apothem,'H'),rightAngle(middle,a,apex)]};
+        }
+        if(symbol==='base-square'){
+            const c=rim[2];
+            return {...reference,faces:[[a,b,c]],
+                strokes:[{points:[c,rim[3],a],color:colors.rim},segment(a,b,colors.side,'l'),segment(b,c,colors.side,'l'),
+                    segment(a,c,colors.diagonal,'d'),rightAngle(b,a,c)]};
+        }
+        if(symbol==='base-hexagon'){
+            return {...reference,faces:[[center,a,b]],marks:[center,middle],
+                strokes:[{points:[...rim.slice(1),a],color:colors.rim},...radials.slice(2),
+                    segment(a,b,colors.side,'l'),segment(center,a,colors.side,'R'),segment(center,b,colors.side),
+                    segment(center,middle,colors.apothem,'r'),rightAngle(middle,b,center)]};
+        }
         if(symbol==='base-right'){
             const start=Math.atan2(middle[2],middle[0]), end=Math.atan2(a[2],a[0]);
             const angle=Math.atan2(Math.sin(end-start),Math.cos(end-start));

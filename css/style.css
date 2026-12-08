@@ -8928,6 +8928,15 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
 .py-diagram .py-active { stroke: #a04712; stroke-width: 3.5; }
 .py-diagram .lesson-reference-dashed { stroke-dasharray: 4 3; }
 .lesson-region-svg { stroke: #a04712; stroke-width: 1.8; stroke-linejoin: round; }
+.lesson-mixed-example {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 8px;
+    margin: 4px 0 8px;
+}
+.lesson-mixed-example > button { justify-self: start; }
+.lesson-mixed-example > p { grid-column: 1 / -1; }
 .py-diagram .round-compare-circle { fill: none; stroke-width: 2; }
 .round-compare-polygon { fill: none; stroke: #315e8a; stroke-width: 1.2; }
 .lesson-base-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 5px; }

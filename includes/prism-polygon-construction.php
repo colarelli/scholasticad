@@ -1,5 +1,4 @@
-<div ng-repeat="diagram in [lesson.mixedDiagram('<?= $constructionId ?>')] track by $index">
-<div class="round-lesson-small">
+<div class="lesson-mixed-example" ng-repeat="diagram in [lesson.mixedDiagram('<?= $constructionId ?>')] track by $index">
 <svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" aria-hidden="true">
 <?php $surfacePattern = 'lesson-hatch-' . $constructionId; require __DIR__ . '/geometry-lesson-surface-pattern.php'; ?>
 <polygon ng-repeat="face in diagram.faces track by $index" fill="url(#<?= $surfacePattern ?>)" ng-attr-points="[[face]]"/>
@@ -10,6 +9,8 @@
 <text ng-repeat="stroke in diagram.strokes track by $index" ng-if="stroke.label" class="py-label"
     ng-attr-style="fill:[[stroke.color]]" ng-attr-x="[[stroke.x]]" ng-attr-y="[[stroke.y]]">[[stroke.label]]</text>
 </svg>
-</div>
 <?php $constructionEdit = 'pyramidLessonEdit'; require __DIR__ . '/geometry-lesson-construction-button.php'; ?>
+<p class="lesson-rounding-note" ng-if="pyramidLessonEdit.highlight === '<?= $constructionId ?>' && pyramidLessonEdit.base === 'lower'">
+[[i18n.t('meshProperties.prismLesson.viewBase')]]
+</p>
 </div>

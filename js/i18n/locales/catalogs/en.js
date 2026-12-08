@@ -458,6 +458,8 @@ window.ScholastiCADBootstrapLocales.en = {
     "meshProperties.geometryLesson.sceneReference.effective": "Surface reference",
     "meshProperties.geometryLesson.sceneReference.upperBase": "Top base",
     "meshProperties.prismLesson.faceNote": "Every lateral face is a rectangle. Its width is the polygon side length and its height is the prism height.",
+    "meshProperties.prismLesson.viewBase": "Rotate the view to see the base.",
+    "meshProperties.prismLesson.surfaceParts": "Surface decomposition diagram",
     "meshProperties.prismLesson.surfaceNote": "Unfolded onto a plane, the lateral faces form a rectangle whose width is the base perimeter.",
     "meshProperties.prismLesson.pyramidNote": "A pyramid with the same base and height occupies one third of the prism volume.",
     "meshProperties.setSquare.reference": "A geometry lesson",

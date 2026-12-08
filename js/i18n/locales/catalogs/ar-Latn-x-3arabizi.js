@@ -326,6 +326,8 @@ window.ScholastiCADBootstrapLocales["ar-Latn-x-3arabizi"] = {
     "meshProperties.prismLesson.solid": "El manshoor",
     "meshProperties.prismLesson.solidDiagram": "Manshoor qayem be irtifa3 h we qotr d lel wegh el ganbi",
     "meshProperties.prismLesson.subtitle": "Men modalla3 le manshoor",
+    "meshProperties.prismLesson.viewBase": "Dwwer n-nadra bach tchouf l-9a3ida.",
+    "meshProperties.prismLesson.surfaceParts": "Rsem t-ta9sim dyal s-soto7",
     "meshProperties.prismLesson.surfaceNote": "Law faradna el awgoh el ganbeya 3al mostawa, te3mel mostatil 3ardo zayy mo7it el qa3da.",
     "meshProperties.prismLesson.tapered": "Nisf qotr el dayra el mo7eeta mokhtalef ben el qa3detein. Qeyasat el manshoor el qayem be qa3detein zayy ba3d mesh betetabba2.",
     "meshProperties.pyramidLesson.apothemTriangle": "Qeta3 men raas el haram le nos del3",

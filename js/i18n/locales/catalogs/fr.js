@@ -326,6 +326,8 @@ window.ScholastiCADBootstrapLocales.fr = {
     "meshProperties.prismLesson.solid": "Le prisme",
     "meshProperties.prismLesson.solidDiagram": "Prisme droit avec la hauteur h et la diagonale d de la face latérale",
     "meshProperties.prismLesson.subtitle": "Du polygone au prisme",
+    "meshProperties.prismLesson.viewBase": "Fais pivoter la vue pour observer la base.",
+    "meshProperties.prismLesson.surfaceParts": "Schéma de décomposition des surfaces",
     "meshProperties.prismLesson.surfaceNote": "Dans le patron, les faces latérales forment un rectangle dont la largeur est le périmètre de la base.",
     "meshProperties.prismLesson.tapered": "Les deux bases ont des rayons circonscrits différents. Les mesures d'un prisme droit à bases superposables ne s'appliquent pas.",
     "meshProperties.pyramidLesson.apothemTriangle": "Section du sommet au milieu d'un côté",

@@ -326,6 +326,8 @@ window.ScholastiCADBootstrapLocales.sl = {
     "meshProperties.prismLesson.solid": "Prizma",
     "meshProperties.prismLesson.solidDiagram": "Pokončna prizma z višino h in diagonalo d stranske ploskve",
     "meshProperties.prismLesson.subtitle": "Od večkotnika do prizme",
+    "meshProperties.prismLesson.viewBase": "Zavrti pogled, da vidiš osnovo.",
+    "meshProperties.prismLesson.surfaceParts": "Shema razčlenitve površin",
     "meshProperties.prismLesson.surfaceNote": "V mreži stranske ploskve tvorijo pravokotnik s širino, enako obsegu osnovne ploskve.",
     "meshProperties.prismLesson.tapered": "Osnovni ploskvi imata različna polmera očrtanih krožnic. Mere pokončne prizme s skladnima osnovnima ploskvama ne veljajo.",
     "meshProperties.pyramidLesson.apothemTriangle": "Prerez od vrha do sredine stranice osnovne ploskve",

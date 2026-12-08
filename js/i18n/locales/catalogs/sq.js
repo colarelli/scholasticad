@@ -326,6 +326,8 @@ window.ScholastiCADBootstrapLocales.sq = {
     "meshProperties.prismLesson.solid": "Prizmi",
     "meshProperties.prismLesson.solidDiagram": "Prizëm i drejtë me lartësi h dhe diagonale d të faqes anësore",
     "meshProperties.prismLesson.subtitle": "Nga shumëkëndëshi te prizmi",
+    "meshProperties.prismLesson.viewBase": "Rrotullo pamjen për të parë bazën.",
+    "meshProperties.prismLesson.surfaceParts": "Skema e zbërthimit të sipërfaqeve",
     "meshProperties.prismLesson.surfaceNote": "Në hapjen në plan, faqet anësore formojnë një drejtkëndësh me gjerësi sa perimetri i bazës.",
     "meshProperties.prismLesson.tapered": "Bazat kanë rreze të ndryshme të rrathëve të jashtëshkruar. Matjet e prizmit të drejtë me baza kongruente nuk vlejnë.",
     "meshProperties.pyramidLesson.apothemTriangle": "Prerje nga kulmi deri në mesin e një brinje të bazës",

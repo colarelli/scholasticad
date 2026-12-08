@@ -326,6 +326,8 @@ window.ScholastiCADBootstrapLocales.hr = {
     "meshProperties.prismLesson.solid": "Prizma",
     "meshProperties.prismLesson.solidDiagram": "Uspravna prizma s visinom h i dijagonalom d bočne plohe",
     "meshProperties.prismLesson.subtitle": "Od mnogokuta do prizme",
+    "meshProperties.prismLesson.viewBase": "Zakreni pogled da vidiš bazu.",
+    "meshProperties.prismLesson.surfaceParts": "Prikaz rastavljanja površina",
     "meshProperties.prismLesson.surfaceNote": "U mreži bočne plohe čine pravokutnik čija je širina jednaka opsegu baze.",
     "meshProperties.prismLesson.tapered": "Baze imaju različite polumjere opisanih kružnica. Mjere uspravne prizme sa sukladnim bazama ne vrijede.",
     "meshProperties.pyramidLesson.apothemTriangle": "Presjek od vrha piramide do sredine stranice",

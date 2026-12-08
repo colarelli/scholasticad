@@ -2,7 +2,7 @@
 <summary>[[i18n.t('meshProperties.geometryLesson.surfaceTopic')]]</summary>
 <p>[[i18n.t('meshProperties.prismLesson.surfaceNote')]]</p>
 <div class="round-lesson-small">
-<svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 112" role="img" aria-label="[[i18n.t('meshProperties.geometryLesson.surfaceTopic')]]">
+<svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 112" role="img" aria-label="[[i18n.t('meshProperties.prismLesson.surfaceParts')]]">
 <?php $surfacePattern = 'lesson-prism-net-hatch'; require __DIR__ . '/geometry-lesson-surface-pattern.php'; ?>
 <rect ng-repeat="x in lesson.diagram.netX track by $index" class="ss-diagram-outline" y="46"
     ng-attr-x="[[x]]" ng-attr-width="[[132 / lesson.sides]]" height="20"

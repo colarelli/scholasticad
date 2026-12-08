@@ -326,6 +326,8 @@ window.ScholastiCADBootstrapLocales.el = {
     "meshProperties.prismLesson.solid": "Το πρίσμα",
     "meshProperties.prismLesson.solidDiagram": "Ορθό πρίσμα με ύψος h και διαγώνιο d της παράπλευρης έδρας",
     "meshProperties.prismLesson.subtitle": "Από το πολύγωνο στο πρίσμα",
+    "meshProperties.prismLesson.viewBase": "Περίστρεψε την προβολή για να δεις τη βάση.",
+    "meshProperties.prismLesson.surfaceParts": "Διάγραμμα διάσπασης επιφανειών",
     "meshProperties.prismLesson.surfaceNote": "Στο ανάπτυγμα, οι παράπλευρες έδρες σχηματίζουν ορθογώνιο με πλάτος ίσο με την περίμετρο της βάσης.",
     "meshProperties.prismLesson.tapered": "Οι βάσεις έχουν διαφορετικές ακτίνες περιγεγραμμένων κύκλων. Οι μετρήσεις του ορθού πρίσματος με ίσες βάσεις δεν ισχύουν.",
     "meshProperties.pyramidLesson.apothemTriangle": "Τομή από την κορυφή ως το μέσο μιας πλευράς",

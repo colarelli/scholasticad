@@ -458,6 +458,8 @@ window.ScholastiCADBootstrapLocales.it = {
     "meshProperties.geometryLesson.sceneReference.effective": "Riferimento sulla superficie",
     "meshProperties.geometryLesson.sceneReference.upperBase": "Base superiore",
     "meshProperties.prismLesson.faceNote": "Ogni faccia laterale è un rettangolo con base pari al lato del poligono e altezza pari a quella del prisma.",
+    "meshProperties.prismLesson.viewBase": "Ruota la vista per osservare la base.",
+    "meshProperties.prismLesson.surfaceParts": "Schema di scomposizione delle superfici",
     "meshProperties.prismLesson.surfaceNote": "Sviluppate sul piano, le facce laterali formano un rettangolo con base pari al perimetro del poligono.",
     "meshProperties.prismLesson.pyramidNote": "Una piramide con la stessa base e la stessa altezza occupa un terzo del volume del prisma.",
     "meshProperties.setSquare.reference": "A lezione di geometria",
