@@ -1,0 +1,15 @@
+<div ng-repeat="diagram in [lesson.mixedDiagram('<?= $constructionId ?>')] track by $index">
+<div class="round-lesson-small">
+<svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" aria-hidden="true">
+<?php $surfacePattern = 'lesson-hatch-' . $constructionId; require __DIR__ . '/geometry-lesson-surface-pattern.php'; ?>
+<polygon ng-repeat="face in diagram.faces track by $index" fill="url(#<?= $surfacePattern ?>)" ng-attr-points="[[face]]"/>
+<polyline ng-repeat="stroke in diagram.strokes track by $index" fill="none" stroke-width="1.8"
+    ng-attr-stroke="[[stroke.color]]" ng-attr-points="[[stroke.points]]"/>
+<circle ng-repeat="mark in diagram.marks track by $index" r="2.6" fill="#a04712" stroke="white"
+    ng-attr-cx="[[mark[0] ]]" ng-attr-cy="[[mark[1] ]]"/>
+<text ng-repeat="stroke in diagram.strokes track by $index" ng-if="stroke.label" class="py-label"
+    ng-attr-style="fill:[[stroke.color]]" ng-attr-x="[[stroke.x]]" ng-attr-y="[[stroke.y]]">[[stroke.label]]</text>
+</svg>
+</div>
+<?php $constructionEdit = 'pyramidLessonEdit'; require __DIR__ . '/geometry-lesson-construction-button.php'; ?>
+</div>

@@ -24,6 +24,32 @@
         });
     }
 
+    const midpoint=(a,b)=>a.map((x,i)=>(x+b[i])/2);
+    const segment=(a,b,color,label)=>({points:[a,b],color,label});
+    const colors={rim:0xa04712,radial:0x315e8a,side:0x315e8a,apothem:0x246c57,diagonal:0xa04712};
+    function rightAngle(corner,a,b){
+        const unit=p=>{
+            const v=p.map((x,i)=>x-corner[i]), length=Math.hypot(...v);
+            return v.map(x=>x/length);
+        };
+        const u=unit(a),v=unit(b), size=.11*Math.min(Math.hypot(...a.map((x,i)=>x-corner[i])),Math.hypot(...b.map((x,i)=>x-corner[i])));
+        const at=(s,t)=>corner.map((x,i)=>x+size*(s*u[i]+t*v[i]));
+        return {points:[at(1,0),at(1,1),at(0,1)],color:colors.radial};
+    }
+
+    function prismDecomposition(p,profile,symbol,base='upper'){
+        if(symbol!=='base-triangle')return null;
+        const y=(base==='lower'?-1:1)*p.height/2;
+        const rim=profile.vertices.map(v=>[p.radiusTop*v.x,y,p.radiusTop*v.z]);
+        const center=[0,y,0], [a,b]=rim, middle=midpoint(a,b);
+        const boundary={points:[...rim.slice(1),a],color:colors.rim};
+        const radials=rim.map(vertex=>segment(center,vertex,colors.radial));
+        return {mixed:true,kind:'effective',location:'base',anchor:center,
+            faces:[[center,a,b]],marks:[center,middle],
+            strokes:[boundary,...radials,segment(a,b,colors.side,'l'),
+                segment(center,middle,colors.apothem,'r'),rightAngle(middle,b,center)]};
+    }
+
     function pyramid(parameters, profile, symbol, state='regular'){
         const {width, height, depth} = parameters;
         const y = -height / 2;
@@ -50,12 +76,17 @@
         const reference = lesson.reference(symbol,base);
         if(!reference) return null;
         const toWorld = point => new THREE.Vector3(...point).applyMatrix4(lesson.referenceFrame);
-        if(reference.faces){
-            const faces=reference.faces.map(face=>face.map(toWorld));
-            const anchor=toWorld(reference.anchor), [a,b,c]=faces[0];
+        if(reference.faces||reference.mixed){
+            const faces=reference.faces?.map(face=>face.map(toWorld));
+            const anchor=toWorld(reference.anchor), [a,b,c]=faces?.[0]??reference.strokes[0].points.map(toWorld);
             const normal=b.clone().sub(a).cross(c.clone().sub(a)).normalize();
-            if(normal.dot(anchor.clone().sub(toWorld([0,0,0])))<0)normal.negate();
-            return lesson.cachedReference={...reference,faces,anchor,normal,symbol,base};
+            const outward=anchor.clone().sub(toWorld([0,0,0]));
+            if(normal.dot(outward)<0)normal.negate();
+            const mixed=reference.mixed?{
+                strokes:reference.strokes.map(stroke=>({...stroke,points:stroke.points.map(toWorld)})),
+                marks:reference.marks.map(toWorld)
+            }:{};
+            return lesson.cachedReference={...reference,...mixed,faces,anchor,normal,symbol,base};
         }
         if(reference.vertices){
             const vertices=reference.vertices.map(toWorld);
@@ -75,6 +106,7 @@
     }
 
     function prism(p,profile,symbol,base='upper'){
+        if(symbol.startsWith('base-'))return prismDecomposition(p,profile,symbol,base);
         if(['B','prism-area-face','prism-area-lateral','prism-area-bases','S'].includes(symbol)){
             const top=profile.vertices.map(v=>[v.x*p.radiusTop,p.height/2,v.z*p.radiusTop]);
             const bottom=top.map(([x,y,z])=>[x,-y,z]);

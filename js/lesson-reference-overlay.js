@@ -31,6 +31,8 @@
             outlineMaterial.linewidth = surfaceEdge?3.5:5.5;
             const outline = new THREE.Line2(geometry,outlineMaterial);
             line.renderOrder = 1;
+            if(reference.mixed){ outline.renderOrder=1;line.renderOrder=2; }
+            if(reference.mixed){ material.transparent=true;outlineMaterial.transparent=true; }
             scene.add(outline,line);
             lines.push(line,outline);
             for(const resource of [geometry,material,outlineMaterial]) resources.add(resource);
@@ -67,7 +69,7 @@
                 for(let i=1;i<face.length-1;i++){
                     positions.push(...face[0].toArray(),...face[i].toArray(),...face[i+1].toArray());
                 }
-                addLine([...face,face[0]],false,mainColor,true);
+                if(!reference.mixed)addLine([...face,face[0]],false,mainColor,true);
             }
             const geometry=new THREE.BufferGeometry();
             geometry.addAttribute('position',new THREE.Float32BufferAttribute(positions,3));
@@ -96,8 +98,20 @@
             scene.add(surface);
             resources.add(geometry);
             resources.add(surfaceMaterial);
-            addLabel(symbol,reference.anchor,mainColor,true);
-            labels[0].userData.normal=reference.normal;
+            if(!reference.mixed){
+                addLabel(symbol,reference.anchor,mainColor,true);
+                labels[0].userData.normal=reference.normal;
+            }
+        }
+        if(reference.mixed){
+            for(const {points,color,label} of reference.strokes){
+                addLine(points,false,color,true);
+                if(label){
+                    const anchor=points[0].clone().lerp(points.at(-1),.5);
+                    addLabel(label,anchor,color,true);
+                    labels.at(-1).userData.normal=reference.normal;
+                }
+            }
         }else if(reference.vertices){
             const [corner,a,b]=reference.vertices;
             [[corner,a],[corner,b],[a,b]].forEach((points,i)=>{
@@ -106,11 +120,11 @@
                 addLabel(side.label,points[0].clone().lerp(points[1],.5),side.color);
             });
             addLine(reference.angle,false,0x315e8a);
-        }else{
+        }else if(!reference.faces){
             addLine(reference.points,reference.dashed,mainColor);
             addLabel(symbol,reference.anchor,mainColor);
         }
-        const vertices=reference.vertices || (reference.points?.length===2 ? reference.points : []);
+        const vertices=reference.marks || reference.vertices || (reference.points?.length===2 ? reference.points : []);
         if(vertices.length){
             const disc = document.createElement('canvas');
             disc.width = disc.height = 32;
@@ -122,7 +136,7 @@
                 context.fill();
             }
             const markerMaterial = new THREE.SpriteMaterial({
-                map:new THREE.CanvasTexture(disc),depthTest:false,depthWrite:false,sizeAttenuation:false
+                map:new THREE.CanvasTexture(disc),depthTest:!!reference.mixed,depthWrite:false,sizeAttenuation:false
             });
             resources.add(markerMaterial);
             resources.add(markerMaterial.map);

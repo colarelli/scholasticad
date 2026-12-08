@@ -37,6 +37,26 @@ sugarcadApp.directive('pyramidLesson', function(){
                     api.diagrams(m,THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides));
                 m.canBuild=!baked.length && [0,4,8].every(i=>Math.abs(Math.hypot(...world.elements.slice(i,i+3))-1)<1e-8);
                 const profile=circular?null:prism?api.prismProfile(p):THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides);
+                if(prism){
+                    const diagrams=new Map();
+                    const point=([x,,z])=>[79+43*x,57-43*z];
+                    const points=vertices=>vertices.map(point).join(' ');
+                    m.mixedDiagram=symbol=>{
+                        if(!diagrams.has(symbol)){
+                            const ref=references.prism({radiusTop:1,height:2},profile,symbol);
+                            diagrams.set(symbol,ref&&{
+                                faces:ref.faces?.map(points),
+                                marks:ref.marks.map(point),
+                                strokes:ref.strokes.map(({points:vertices,color,label})=>{
+                                    const a=point(vertices[0]),b=point(vertices.at(-1));
+                                    return {points:points(vertices),color:'#'+color.toString(16).padStart(6,'0'),label,
+                                        x:(a[0]+b[0])/2+7,y:(a[1]+b[1])/2-5};
+                                })
+                            });
+                        }
+                        return diagrams.get(symbol);
+                    };
+                }
                 m.reference=(symbol,base)=>{
                     if(m.state==='nominal')return symbol==='P'?references.pyramid(p,profile,symbol,m.state):null;
                     if(symbol==='cone-axis'&&m.cone || symbol==='prism-face'&&prism ||
