@@ -135,98 +135,44 @@
 
 		//esportazione scena in formato PNG
 		scope.exportPNG = function(onlySelected){
-			var canvas = $("#draw-area canvas")[0];
-			var screenshot = new Image;
-			var fileName = translations[currentLanguage]["file_name"];
-
-			scope.plane2.material.opacity = 0;
-
-			// Salva lo stato corrente del piano verticale e nascondilo
-			var maxHeightPlaneWasVisible = scope.maxHeightPlane.visible;
-			scope.maxHeightPlane.visible = false;
-
-			// Salva lo stato corrente dei piani delle immagini di sfondo e nascondili
-			var horizontalImagePlaneWasVisible = false;
-			var verticalImagePlaneWasVisible = false;
-			if(scope.imagePlane){
-				horizontalImagePlaneWasVisible = scope.imagePlane.visible;
-				scope.imagePlane.visible = false;
-			}
-			if(scope.verticalImagePlane){
-				verticalImagePlaneWasVisible = scope.verticalImagePlane.visible;
-				scope.verticalImagePlane.visible = false;
+			var canvas = scope.renderer.domElement;
+			var fileName = scope.modelerSettings.projectName || translations[currentLanguage]["file_name"];
+			var restore = [];
+			function temporarily(target, values){
+				if(!target) return;
+				var previous = {};
+				Object.keys(values).forEach(function(key){ previous[key] = target[key]; });
+				restore.push(function(){ Object.assign(target, previous); });
+				Object.assign(target, values);
 			}
 
-		for(var mesh in scope.projections){
-			scope.projections[mesh].visible = false;
-		}
-
-			scope.grid.visible = false;
-			scope.render({omitLessonReference:true});
-
-			//se si esporto solo le emesh selezionate, altrimenti tutte
-			if(onlySelected){
-				_.each(scope.sceneObjects,function(object){
-					object.material.transparent = true;
-					object.material.opacity = 0;
-				});
-
-				_.each(scope.selectedObjects,function(object){
-					if(object.hole){
-						object.material.depthTest = false;
-						object.material.transparent = true;
-						object.material.opacity = 0.4;
-					}else{
-						object.material.depthTest = true;
-						object.material.transparent = false;
-						object.material.opacity = 1;
-					}
-				});
-				scope.selectionGroup.flush();
-				scope.selectedObjects = [];
-				scope.selectObjects();
+			try {
+				temporarily(scope.plane2 && scope.plane2.material, {opacity:0});
+				[scope.grid,scope.maxHeightPlane,scope.imagePlane,scope.verticalImagePlane]
+					.concat(Object.values(scope.projections)).forEach(function(node){
+						temporarily(node,{visible:false});
+					});
+				if(onlySelected){
+					var selected = new Set(scope.selectedObjects);
+					scope.sceneObjects.forEach(function(object){
+						var materials = Array.isArray(object.material) ? object.material : [object.material];
+						materials.forEach(function(material){
+							var visible = selected.has(object);
+							temporarily(material,{transparent:!visible || !!object.hole,
+								opacity:visible ? (object.hole ? .4 : 1) : 0});
+							if(visible && object.hole) temporarily(material,{depthTest:false});
+						});
+					});
+				}
 				scope.render({omitLessonReference:true});
-			}
-
-			if(scope.modelerSettings.projectName.length > 0){
-				fileName = scope.modelerSettings.projectName;
-			}
-			canvas.toBlob(function(blob) {
-				// Ripristina lo stato del piano verticale dopo aver catturato l'immagine
-				scope.maxHeightPlane.visible = maxHeightPlaneWasVisible;
-
-				// Ripristina lo stato dei piani delle immagini di sfondo
-				if(scope.imagePlane){
-					scope.imagePlane.visible = horizontalImagePlaneWasVisible;
-				}
-				if(scope.verticalImagePlane){
-					scope.verticalImagePlane.visible = verticalImagePlaneWasVisible;
-				}
-
-				saveAs(blob, fileName+".png");
-			});
-
-		for(var mesh in scope.projections){
-			scope.projections[mesh].visible = false;
-		}
-
-			scope.grid.visible = true;
-
-			if(onlySelected){
-				_.each(scope.sceneObjects,function(object){
-					if(object.hole){
-						object.material.depthTest = false;
-						object.material.transparent = true;
-						object.material.opacity = 0.4;
-					}else{
-						object.material.depthTest = true;
-						object.material.transparent = false;
-						object.material.opacity = 1;
-					}
+				// toBlob snapshots the current canvas before its asynchronous callback.
+				canvas.toBlob(function(blob){
+					if(blob) saveAs(blob,fileName+".png");
 				});
+			} finally {
+				while(restore.length) restore.pop()();
+				scope.render();
 			}
-
-			scope.render();
 		};
 
 		// Funzione helper per rimuovere valori undefined da un oggetto prima della serializzazione
