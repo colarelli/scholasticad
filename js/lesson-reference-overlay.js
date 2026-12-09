@@ -202,6 +202,11 @@
                 return symbol && resolve(symbol);
             };
             const redraw = () => scope.render?.();
+            edit.observe = () => {
+                const mesh=scope.actualObject, symbol=edit.highlight, reference=read(mesh,symbol);
+                if(reference)scope.frameLessonReference?.(reference,mesh,()=>edit.highlight===symbol&&!!read(mesh,symbol));
+                else scope.cancelLessonCameraMotion?.();
+            };
             scope.$watch(() => read(scope.actualObject,edit.highlight),reference=>{
                 edit.referenceKind = reference?.kind==='effective'
                     ? {base:'base',volume:'internal',surface:'effective'}[reference.location]
@@ -209,7 +214,8 @@
                 edit.constructionStyle = reference?.sides?.map(({color,dashed},i)=>
                     '--side-'+i+':'+colorCSS(color)+';--dash-'+i+':'+(dashed?'4 3':'none')).join(';');
             });
-            scope.$watchGroup([() => edit.highlight, () => scope.actualObject, () => scope.activeContextualTool], ([symbol,mesh,tool]) => {
+            scope.$watchGroup([() => edit.highlight, () => scope.actualObject, () => scope.activeContextualTool], ([symbol,mesh,tool], old) => {
+                if(mesh!==old?.[1]||tool!==old?.[2])scope.cancelLessonCameraMotion?.();
                 if(tool !== 'settings') edit.highlight = null;
                 if(symbol && read(mesh,symbol)){
                     active = {scope,edit,read:()=>read(mesh,edit.highlight)};

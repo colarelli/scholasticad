@@ -89,7 +89,7 @@ sugarcadApp.directive('pyramidLesson', function(){
             const m=scope.getPyramidLesson()[0];
             return references.worldReference(m,symbol,edit.base);
         });
-        scope.refreshLessonBase=()=>scope.render();
+        scope.refreshLessonBase=()=>{edit.observe();scope.render();};
         scope.updatePyramidDraft=function(){
             const m=scope.getPyramidLesson()[0];
             if(!m?.canBuild)return;
@@ -116,6 +116,7 @@ sugarcadApp.directive('pyramidLesson', function(){
         };
         scope.highlightPyramidMeasure=function(symbol){
             edit.highlight=edit.highlight===symbol?null:symbol;
+            edit.observe();
         };
         scope.pyramidLessonKey=function(event,symbol){
             if(!symbol)return scope.submitLessonOnEnter(event,scope.applyPyramidLesson);
@@ -154,6 +155,7 @@ sugarcadApp.directive('lessonConstruction',function(){
         const toggle=()=>scope.$apply(()=>{
             const edit=scope.$eval(attrs.lessonConstructionEdit);
             edit.highlight=edit.highlight===id?null:id;
+            edit.observe?.();
         });
         const keydown=event=>{
             if(event.key!=='Enter'&&event.key!==' ') return;

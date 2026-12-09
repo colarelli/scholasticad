@@ -112,6 +112,51 @@ THREE.Workplane = function ( size, step, font, color1, color2, noaddon, interfac
 
 
 THREE.Workplane.prototype = Object.create( THREE.LineSegments.prototype );
+
+// Local +Y is the workplane normal. Use the direction of the rays for
+// orthography and the camera's position relative to the plane in perspective.
+THREE.Workplane.prototype.undersideWeight = (function(){
+	var origin = new THREE.Vector3(), direction = new THREE.Vector3(), normal = new THREE.Vector3();
+	var normalMatrix = new THREE.Matrix3();
+	return function(camera){
+		this.updateMatrixWorld(true);
+		normal.set(0,1,0).applyMatrix3(normalMatrix.getNormalMatrix(this.matrixWorld)).normalize();
+		if(camera.isOrthographicCamera){
+			camera.getWorldDirection(direction).negate();
+		}else{
+			origin.setFromMatrixPosition(this.matrixWorld);
+			direction.setFromMatrixPosition(camera.matrixWorld).sub(origin).normalize();
+		}
+		var t = Math.max(0, Math.min(1, -direction.dot(normal) / .55));
+		return t*t*(3-2*t);
+	};
+})();
+
+THREE.Workplane.prototype.renderWithUnderside = function(camera, fill, draw){
+	var weight = this.undersideWeight(camera);
+	if(!weight || !this.visible) return draw();
+	var channels = [[this.material,.09]];
+	this.children.forEach(function(child){
+		if(child.isMesh && child.material) channels.push([child.material,.18]);
+	});
+	if(fill && fill.material) channels.push([fill.material,.12]);
+	var states = channels.map(function(entry){
+		var material = entry[0], state = [material,material.opacity,material.transparent,material.depthWrite];
+		material.opacity *= 1-weight*(1-entry[1]);
+		material.transparent = true;
+		material.depthWrite = false;
+		return state;
+	});
+	try { return draw(); }
+	finally {
+		states.forEach(function(state){
+			var material = state[0];
+			material.opacity = state[1];
+			material.transparent = state[2];
+			material.depthWrite = state[3];
+		});
+	}
+};
 THREE.Workplane.prototype.constructor = THREE.Workplane;
 
 THREE.Workplane.prototype.setDecimals = function(toggle){

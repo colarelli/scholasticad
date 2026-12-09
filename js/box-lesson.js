@@ -4,7 +4,7 @@ sugarcadApp.directive('boxLesson', function(){
         const locale=window.ScholastiCADI18n.getLocale;
         const edit=scope.boxEdit={mode:'l',text:'',highlight:null};
         const references=window.ScholastiCADLessonReferences;
-        scope.highlightBoxMeasure=symbol=>{ edit.highlight=edit.highlight===symbol?null:symbol; };
+        scope.highlightBoxMeasure=symbol=>{ edit.highlight=edit.highlight===symbol?null:symbol; edit.observe(); };
         let previousMesh, previousKey, lesson;
         scope.getBoxLesson=function(){
             const mesh=scope.actualObject, g=mesh?.geometry;
