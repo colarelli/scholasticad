@@ -7176,6 +7176,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	}	
 	//resetta la griglia sulla posizione di home
 	$scope.goHome = function(){
+		$scope.cancelLessonCameraMotion?.();
 		$scope.orbit.rotateStep("H");
 	}
 
@@ -12378,6 +12379,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	
 	//crea un nuovo progetto
 	$scope.newProject = function(){
+		$scope.cancelLessonCameraMotion?.();
         window.ScholastiCADSetSquareWorker?.invalidateCSG();
 		sugarcadApp.savedProject = localStorageService.get("project");
 		sugarcadApp.scene = localStorageService.get("scene");
@@ -16679,6 +16681,38 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		}
 	}
 
+	var lessonCameraFrame, propertyCameraTweens;
+	$scope.cancelLessonCameraMotion = function(){
+		if(lessonCameraFrame !== undefined) cancelAnimationFrame(lessonCameraFrame);
+		lessonCameraFrame = undefined;
+	};
+	$scope.frameLessonReference = function(reference,mesh){
+		var camera = $scope.camera, canvas = $scope.renderer.domElement;
+		var pose = ScholastiCADLessonFraming.pose(reference,mesh,camera,canvas.clientWidth,canvas.clientHeight);
+		$scope.cancelLessonCameraMotion();
+		if(!pose) return;
+		stopCubeViewTween();
+		if(propertyCameraTweens){
+			propertyCameraTweens.forEach(function(tween){ tween.stop(); });
+			propertyCameraTweens = null;
+		}
+		var from = camera.position.clone(), target = $scope.orbit.target.clone(), zoom = camera.zoom;
+		var start = performance.now();
+		function advance(now){
+			var t = Math.min(1,(now-start)/280);
+			var eased = t*t*(3-2*t);
+			camera.position.copy(from).lerp(pose.position,eased);
+			$scope.orbit.target.copy(target).lerp(pose.target,eased);
+			if(camera.isOrthographicCamera){
+				camera.zoom = zoom+(pose.zoom-zoom)*eased;
+				$scope.updateMainCameraProjection();
+			}
+			$scope.render();
+			lessonCameraFrame = t<1 ? requestAnimationFrame(advance) : undefined;
+		}
+		lessonCameraFrame = requestAnimationFrame(advance);
+	};
+
 	//orbit cubo helper : fine movimento	
 	$scope.onOrbitCubeEnd = function(event){
 		var now = moment();
@@ -16888,6 +16922,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	
 	//orbit : inizio movimento
 	$scope.onOrbitStart = function(){
+		$scope.cancelLessonCameraMotion();
 		lastCubeFaceClick = null;
 		$scope.lastClick = moment();
 		$scope.cameraPosStart = $scope.camera.position.clone();
@@ -16896,6 +16931,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 	//orbit cubo helper : inizio movimento
 	$scope.onOrbitCubeStart = function(){
+		$scope.cancelLessonCameraMotion();
 		$scope.lastClick = moment();
 		$scope.cameraCubePosStart = $scope.cameraCube.position.clone();
 		$scope.startAnimation();
@@ -16903,6 +16939,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	
 	//funzione per zoomare sull'oggetto quando si apre il pannello per i settings
 	$scope.onPointToMesh = function(actualObject){
+		$scope.cancelLessonCameraMotion();
 		if(!actualObject){
 			return;
 		}
@@ -16999,6 +17036,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			$scope.stopAnimation();
 			$scope.startAnimation();
 			
+			propertyCameraTweens = [tweenCamera,tweenCenter];
 			tweenCamera.delay(delay).start();
 			tweenCenter.delay(delay + 10).start();
 		}
@@ -17927,6 +17965,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			return;
 		}
 
+		$scope.cancelLessonCameraMotion();
 		var target = $scope.getCameraTarget();
 		$scope.cameraProjection = type;
 		$scope.camera = $scope.createMainCamera(type, $scope.camera);
