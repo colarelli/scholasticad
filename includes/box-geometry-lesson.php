@@ -141,8 +141,8 @@
 <div class="round-lesson-small"><svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 108" role="img" ng-attr-aria-label="[[i18n.t('meshProperties.boxLesson.netDiagram')]]">
 <?php $surfacePattern = 'lesson-cube-net-hatch'; require __DIR__ . '/geometry-lesson-surface-pattern.php'; ?>
 <rect ng-repeat="face in lesson.net" class="box-net-face"
-    ng-class="(boxEdit.highlight === 'S' || (boxEdit.highlight === 'B' && $first) || (boxEdit.highlight === 'box-lateral' && face[4] > 0) || ['box-pair-ab','box-pair-ah','box-pair-bh'][face[4]] === boxEdit.highlight) ? 'lesson-region-svg' : 'box-net-' + face[4]"
-    ng-attr-style="[[boxEdit.highlight === 'S' || (boxEdit.highlight === 'B' && $first) || (boxEdit.highlight === 'box-lateral' && face[4] > 0) || ['box-pair-ab','box-pair-ah','box-pair-bh'][face[4]] === boxEdit.highlight ? 'fill:url(#lesson-cube-net-hatch)' : undefined]]"
+    ng-class="(boxNetFaceActive(face[4], $first)) ? 'lesson-region-svg' : 'box-net-' + face[4]"
+    ng-attr-style="[[boxNetFaceActive(face[4], $first) ? 'fill:url(#lesson-cube-net-hatch)' : undefined]]"
     ng-attr-x="[[face[0] ]]" ng-attr-y="[[face[1] ]]" ng-attr-width="[[face[2] ]]" ng-attr-height="[[face[3] ]]"/>
 </svg></div>
 <div class="ss-formula-rule">B = [[lesson.cube ? 'l²' : 'a × b']]</div>
