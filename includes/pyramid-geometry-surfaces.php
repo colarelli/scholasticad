@@ -11,7 +11,7 @@
     lesson-construction-edit="pyramidLessonEdit" ng-attr-aria-pressed="[[pyramidLessonEdit.highlight === 'base-triangle']]">
 [[i18n.t('meshProperties.pyramidLesson.showBaseTriangle')]]
 </button>
-<p class="lesson-rounding-note" ng-if="pyramidLessonEdit.highlight === 'base-triangle'">
+<p class="lesson-rounding-note" ng-if="!pyramidLessonEdit.baseVisible && pyramidLessonEdit.highlight === 'base-triangle'">
 [[i18n.t('meshProperties.prismLesson.viewBase')]]
 </p>
 </div>

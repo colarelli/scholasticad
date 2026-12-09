@@ -243,6 +243,16 @@
                 return;
             }
             const symbol = reference.label || active.edit.highlight;
+            if(reference.location==='base'&&(reference.faces||reference.mixed)){
+                const toward=camera.isOrthographicCamera
+                    ? camera.getWorldDirection(new THREE.Vector3()).negate()
+                    : camera.position.clone().sub(reference.anchor).normalize();
+                const visible=reference.normal.dot(toward)>.35;
+                if(active.edit.baseVisible!==visible){
+                    active.edit.baseVisible=visible;
+                    active.scope.$evalAsync();
+                }
+            }
             if(visual?.reference !== reference || visual.symbol !== symbol){
                 dispose();
                 visual = build(reference,symbol);

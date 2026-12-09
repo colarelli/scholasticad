@@ -36,7 +36,7 @@
 <dt>[[i18n.t('meshProperties.polygonLesson.volume')]]&nbsp;<var>V</var></dt><dd>[[formatLessonResult(lesson.V)]] <span>mm³</span></dd></dl>
 </div>
 <?php $referenceEdit = 'pyramidLessonEdit'; require __DIR__ . '/geometry-lesson-reference-note.php'; ?>
-<p class="lesson-rounding-note" ng-if="!lesson.prism && pyramidLessonEdit.highlight === 'B'">
+<p class="lesson-rounding-note" ng-if="!pyramidLessonEdit.baseVisible && !lesson.prism && pyramidLessonEdit.highlight === 'B'">
 [[i18n.t('meshProperties.prismLesson.viewBase')]]
 </p>
 
