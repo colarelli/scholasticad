@@ -2956,6 +2956,9 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 </dl>
 </div>
 <?php $referenceEdit = 'squareSceneEdit'; require __DIR__ . '/includes/geometry-lesson-reference-note.php'; ?>
+<p class="lesson-rounding-note" ng-if="squareSceneEdit.highlight === 'square-area'">
+[[i18n.t('meshProperties.setSquare.referenceNote')]]
+</p>
 <p class="ss-reference-history" ng-if="!triangle.outerContract">[[i18n.t('meshProperties.setSquare.referenceHistorical')]]</p>
 <?php require __DIR__ . '/includes/setsquare-geometry-dimension.php'; ?>
 <details class="pyramid-inspector-v1-advanced ss-reference-disclosure ss-reference-formulas">
