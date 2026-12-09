@@ -253,6 +253,7 @@
     function setSquare(m,thickness,symbol){
         const y=thickness/2;
         const origin=[-m.a/2,y,m.b/2], endA=[m.a/2,y,m.b/2], endB=[-m.a/2,y,-m.b/2];
+        if(symbol==='square-area')return {...surface([[origin,endA,endB]],'S','base'),kind:'ideal'};
         if(symbol==='square-pythagoras') return triangle(origin,endA,endB,['a','b','c'],'ideal','base',
             [0x315e8a,0x246c57,0xa04712]);
         const segments={a:[origin,endA],b:[origin,endB],c:[endA,endB]};

@@ -64,26 +64,28 @@
         }
         const mainColor=0xa04712;
         if(reference.faces){
+            const ideal=reference.kind==='ideal';
             const positions=[];
             for(const face of reference.faces){
                 for(let i=1;i<face.length-1;i++){
                     positions.push(...face[0].toArray(),...face[i].toArray(),...face[i+1].toArray());
                 }
-                if(!reference.mixed)addLine([...face,face[0]],false,mainColor,true);
+                if(!reference.mixed)addLine([...face,face[0]],ideal,mainColor,true);
             }
             const geometry=new THREE.BufferGeometry();
             geometry.addAttribute('position',new THREE.Float32BufferAttribute(positions,3));
             // Screen-space spacing in CSS pixels. The surface triangles clip the
             // pattern and the existing depth buffer hides it behind the solid.
             surfaceMaterial=new THREE.ShaderMaterial({
-                uniforms:{pixelRatio:{value:1},hatch:{value:1},veil:{value:.16},ink:{value:new THREE.Color(mainColor)}},
+                uniforms:{pixelRatio:{value:1},hatch:{value:ideal?.46:1},veil:{value:ideal?0:.16},
+                    pitch:{value:ideal?19:12},ink:{value:new THREE.Color(mainColor)}},
                 vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
                 fragmentShader:`
-                    uniform float pixelRatio,hatch,veil;
+                    uniform float pixelRatio,hatch,veil,pitch;
                     uniform vec3 ink;
                     void main(){
                         vec2 pixel=gl_FragCoord.xy/pixelRatio;
-                        float lineDistance=abs(fract((pixel.x+pixel.y)/12.0+0.5)-0.5)*12.0;
+                        float lineDistance=abs(fract((pixel.x+pixel.y)/pitch+0.5)-0.5)*pitch;
                         float edge=1.0-smoothstep(1.0,2.2,lineDistance);
                         float stroke=1.0-smoothstep(0.35,1.2,lineDistance);
                         vec3 color=mix(mix(ink,vec3(1.0),edge),ink,stroke);
