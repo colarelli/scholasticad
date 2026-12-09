@@ -219,11 +219,15 @@
                     [0x246c57,m.cube?0x315e8a:0x92506a,0xa04712],[false,false,true]);
         }
         const x=p.width/2,y=p.height/2,z=p.depth/2;
-        if(symbol==='B'||symbol==='S'){
-            if(!m.cube||m.state!=='regular')return null;
+        if(['B','S','box-pair-ab','box-pair-ah','box-pair-bh','box-lateral'].includes(symbol)){
+            if(m.state!=='regular'||(m.cube&&symbol!=='B'&&symbol!=='S'))return null;
             const bottom=[[-x,-y,z],[x,-y,z],[x,-y,-z],[-x,-y,-z]];
             const top=bottom.map(([x,y,z])=>[x,-y,z]);
-            return symbol==='B'?surface([top],'B','base'):surface([top,bottom,...surfaceSet(bottom,top)],'S');
+            const lateral=surfaceSet(bottom,top);
+            if(symbol==='B')return surface([top],'B','base');
+            const faces={S:[top,bottom,...lateral],'box-lateral':lateral,'box-pair-ab':[top,bottom],
+                'box-pair-ah':[lateral[0],lateral[2]],'box-pair-bh':[lateral[1],lateral[3]]};
+            return surface(faces[symbol],symbol==='S'?'S':'');
         }
         const start=[-x,-y,z], right=[x,-y,z], corner=[x,-y,-z], upper=[x,y,-z];
         if(symbol==='l' && !m.cube || m.cube && ['a','b','h','dh','bh'].includes(symbol)) return null;
