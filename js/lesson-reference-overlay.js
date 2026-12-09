@@ -203,8 +203,8 @@
             };
             const redraw = () => scope.render?.();
             edit.observe = () => {
-                const mesh=scope.actualObject, reference=read(mesh,edit.highlight);
-                if(reference)scope.frameLessonReference?.(reference,mesh);
+                const mesh=scope.actualObject, symbol=edit.highlight, reference=read(mesh,symbol);
+                if(reference)scope.frameLessonReference?.(reference,mesh,()=>edit.highlight===symbol&&!!read(mesh,symbol));
                 else scope.cancelLessonCameraMotion?.();
             };
             scope.$watch(() => read(scope.actualObject,edit.highlight),reference=>{

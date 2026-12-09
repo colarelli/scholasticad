@@ -5,7 +5,7 @@ sugarcadApp.directive('sphereLesson', function(){
         const locale=window.ScholastiCADI18n.getLocale;
         const edit=scope.sphereEdit={mode:'r',text:'',highlight:null};
         const references=window.ScholastiCADLessonReferences;
-        scope.highlightSphereMeasure=symbol=>{ edit.highlight=edit.highlight===symbol?null:symbol; };
+        scope.highlightSphereMeasure=symbol=>{ edit.highlight=edit.highlight===symbol?null:symbol; edit.observe(); };
         let previousMesh, previousKey, lesson, previousGridKey, grid;
         scope.getSphereLesson=function(){
             const mesh=scope.actualObject, g=mesh?.geometry;

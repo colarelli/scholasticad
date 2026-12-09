@@ -16686,7 +16686,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		if(lessonCameraFrame !== undefined) cancelAnimationFrame(lessonCameraFrame);
 		lessonCameraFrame = undefined;
 	};
-	$scope.frameLessonReference = function(reference,mesh){
+	$scope.frameLessonReference = function(reference,mesh,stillActive){
 		var camera = $scope.camera, canvas = $scope.renderer.domElement;
 		var pose = ScholastiCADLessonFraming.pose(reference,mesh,camera,canvas.clientWidth,canvas.clientHeight);
 		$scope.cancelLessonCameraMotion();
@@ -16696,13 +16696,23 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			propertyCameraTweens.forEach(function(tween){ tween.stop(); });
 			propertyCameraTweens = null;
 		}
-		var from = camera.position.clone(), target = $scope.orbit.target.clone(), zoom = camera.zoom;
+		var target = $scope.orbit.target.clone(), zoom = camera.zoom;
+		var from = camera.position.clone().sub(target), to = pose.position.clone().sub(pose.target);
+		var startRadius = from.length(), endRadius = to.length();
+		var arc = new THREE.Quaternion().setFromUnitVectors(from.normalize(),to.normalize());
+		var rotation = new THREE.Quaternion();
 		var start = performance.now();
 		function advance(now){
+			if(!stillActive()){
+				lessonCameraFrame = undefined;
+				return;
+			}
 			var t = Math.min(1,(now-start)/280);
 			var eased = t*t*(3-2*t);
-			camera.position.copy(from).lerp(pose.position,eased);
 			$scope.orbit.target.copy(target).lerp(pose.target,eased);
+			rotation.set(0,0,0,1).slerp(arc,eased);
+			camera.position.copy(from).applyQuaternion(rotation).multiplyScalar(startRadius+(endRadius-startRadius)*eased)
+				.add($scope.orbit.target);
 			if(camera.isOrthographicCamera){
 				camera.zoom = zoom+(pose.zoom-zoom)*eased;
 				$scope.updateMainCameraProjection();

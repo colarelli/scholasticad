@@ -38,21 +38,35 @@
         const lengths=[a.distanceTo(b),b.distanceTo(c),c.distanceTo(a)];
         const angle=geometry.angle?.map(project);
         const squareReadable=!angle||Math.min(angle[0].distanceTo(angle[1]),angle[1].distanceTo(angle[2]))>=5;
-        return {safe,recognizable:safe&&Math.min(...lengths)>=28&&doubleArea/Math.max(...lengths)>=18&&squareReadable};
+        const labelSeparation=Math.min(...lengths)/2; // side midpoint separation
+        const minSide=Math.min(...lengths), altitude=doubleArea/Math.max(...lengths);
+        return {safe,minSide,altitude,labelSeparation,squareReadable,
+            recognizable:safe&&minSide>=34&&altitude>=18&&labelSeparation>=17&&squareReadable};
     }
 
     function pose(reference,mesh,camera,width,height){
         const bounds=new THREE.Box3().setFromObject(mesh), solidCenter=bounds.getCenter(new THREE.Vector3());
-        const geometry=plane(reference,solidCenter);
+        let geometry=plane(reference,solidCenter);
+        if(!geometry&&reference.faces?.length>1){
+            const direction=camera.isOrthographicCamera?camera.getWorldDirection(new THREE.Vector3()).negate()
+                :camera.position.clone().sub(solidCenter).normalize();
+            const axial=reference.faces.some(([a,b,c])=>Math.abs(direction.dot(b.clone().sub(a).cross(c.clone().sub(a)).normalize()))>.965);
+            if(direction.y>.12&&!axial)return null;
+            const normal=direction.clone().setY(0);
+            if(normal.lengthSq()<1e-8)normal.set(1,0,1);
+            normal.normalize().setY(.62).normalize();
+            geometry={points:reference.faces.flat(),normal,outside:true,overview:true};
+        }
         if(!geometry||width<80||height<80)return null;
-        const center=new THREE.Box3().setFromPoints(geometry.points).getCenter(new THREE.Vector3());
-        center.addScaledVector(geometry.normal,geometry.points[0].clone().sub(center).dot(geometry.normal));
+        const center=geometry.overview?solidCenter:new THREE.Box3().setFromPoints(geometry.points).getCenter(new THREE.Vector3());
+        if(!geometry.overview)center.addScaledVector(geometry.normal,geometry.points[0].clone().sub(center).dot(geometry.normal));
         const toward=camera.isOrthographicCamera?camera.getWorldDirection(new THREE.Vector3()).negate()
             :camera.position.clone().sub(center).normalize();
         const {normal,outside,internal}=geometry;
         if(!outside&&toward.dot(normal)<0)normal.negate();
         const alignment=normal.dot(toward), view=screen(camera,geometry,width,height);
-        if(view.recognizable&&alignment>(internal?.64:.84)&&(!internal||alignment<.985))return null;
+        if(!geometry.overview&&view.recognizable&&alignment>(internal ? .64 : .84)&&
+            (!internal||(alignment<.985&&toward.y>=0)))return null;
         const radius=Math.max(bounds.getSize(new THREE.Vector3()).length()*.46,
             ...geometry.points.map(p=>p.distanceTo(center)));
         const factor=Math.max(1,height/width), perspective=!camera.isOrthographicCamera;
@@ -73,7 +87,10 @@
             Object.assign(sample,{top:half,bottom:-half,left:-half*Math.max(1,width/height),right:half*Math.max(1,width/height)});
         }
         sample.updateProjectionMatrix();
-        candidates.sort((a,b)=>b.dot(toward)-a.dot(toward));
+        // Prefer a slightly raised view of internal triangles when possible.
+        // From underneath the workplane can compete with the same construction.
+        const score=direction=>direction.dot(toward)+(internal&&direction.y>=.12?1:0);
+        candidates.sort((a,b)=>score(b)-score(a));
         for(const candidate of candidates){
             if(Math.abs(candidate.y)>1-1e-12)candidate.addScaledVector(toward.clone().setY(0).normalize(),1e-6).normalize();
             const position=center.clone().addScaledVector(candidate,distance);
