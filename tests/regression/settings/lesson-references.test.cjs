@@ -165,7 +165,7 @@ test('box and ellipsoid classification constrain reference semantics',()=>{
     assert.deepEqual(refs.setSquare({a:50,b:30},4,'b').points,[[-25,2,15],[-25,2,-15]]);
 });
 
-test('cube overlays describe one face or all six only for the regular cube',()=>{
+test('regular box overlays describe one face or all six and exclude rounded references',()=>{
     const p={width:42,height:42,depth:42};
     for(const [symbol,count] of [['B',1],['S',6]]){
         const result=refs.box(p,{cube:true,state:'regular'},symbol);
@@ -175,8 +175,24 @@ test('cube overlays describe one face or all six only for the regular cube',()=>
             assert.equal(new THREE.Triangle(a,b,c).getArea()+new THREE.Triangle(a,c,d).getArea(),42**2);
         }
         assert.equal(refs.box(p,{cube:true,state:'ideal'},symbol),null);
-        assert.equal(refs.box(p,{cube:false,state:'regular'},symbol),null);
     }
+});
+
+test('box face pairs partition the rectangular surface and the ideal square area stays analytic',()=>{
+    const p={width:42,height:31,depth:25};
+    const m={cube:false,state:'regular'};
+    const area=reference=>reference.faces.reduce((sum,[a,b,...rest])=>{
+        const vec=v=>new THREE.Vector3(...v);
+        return sum+rest.reduce((total,c,i)=>total+new THREE.Triangle(vec(a),vec(i?rest[i-1]:b),vec(c)).getArea(),0);
+    },0);
+    for(const [id,value] of [['B',42*25],['box-pair-ab',2*42*25],['box-pair-ah',2*42*31],
+        ['box-pair-bh',2*25*31],['box-lateral',2*(42+25)*31],['S',2*(42*25+42*31+25*31)]]){
+        assert.equal(area(refs.box(p,m,id)),value);
+        assert.equal(refs.box(p,{...m,state:'ideal'},id),null);
+    }
+    const ideal=refs.setSquare({a:65,b:96},3,'square-area');
+    assert.equal(ideal.kind,'ideal');
+    assert.equal(area(ideal),65*96/2);
 });
 
 test('construction legs, hypotenuse and right-angle mark follow the canonical frame',()=>{
