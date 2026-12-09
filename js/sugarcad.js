@@ -13213,6 +13213,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				$scope.refreshSelectedSurfaceGlow();
 			}
 			if($scope.renderer && $scope.scene && $scope.camera){
+				var drawMainScene = function(){
 				if($scope.renderSelectionBloom && $scope.renderSelectionBloom()){
 					// pipeline bloom selettivo attiva (render gia eseguito)
 				}else if($scope.composer && $scope.outlinePass && $scope.outlinePass.selectedObjects && $scope.outlinePass.selectedObjects.length > 0){
@@ -13220,6 +13221,9 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				}else{
 					$scope.renderer.render( $scope.scene, $scope.camera );
 				}
+				};
+				if($scope.grid?.renderWithUnderside) $scope.grid.renderWithUnderside($scope.camera,$scope.plane2,drawMainScene);
+				else drawMainScene();
 				if(!options?.omitLessonReference){
 					window.ScholastiCADLessonOverlay.render($scope.renderer, $scope.camera);
 				}
