@@ -250,6 +250,7 @@ window.ScholastiCADBootstrapLocales.es = {
     "meshProperties.circularLesson.estimateNote": "Los valores poligonales se calculan a partir del polígono inscrito con el radio y la altura indicados. Se acercan a los ideales al aumentar el número de lados.",
     "meshProperties.circularLesson.familySubtitle": "Del círculo al sólido",
     "meshProperties.circularLesson.ideal": "Ideal",
+    "meshProperties.geometryLesson.publishedSurface": "La fórmula describe el sólido ideal. El rayado sigue la malla del modelo.",
     "meshProperties.circularLesson.idealLabel": "Medidas del sólido circular ideal",
     "meshProperties.circularLesson.invalidBase": "Introduce una medida que dé un radio dentro de los límites de V2.",
     "meshProperties.circularLesson.meshDiagram": "Polígono de la base de la malla inscrito en el círculo ideal",

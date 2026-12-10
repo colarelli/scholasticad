@@ -250,6 +250,7 @@ window.ScholastiCADBootstrapLocales.el = {
     "meshProperties.circularLesson.estimateNote": "Οι πολυγωνικές τιμές υπολογίζονται από το εγγεγραμμένο πολύγωνο με την ακτίνα και το ύψος που φαίνονται. Όσο αυξάνονται οι πλευρές, πλησιάζουν τις ιδανικές τιμές.",
     "meshProperties.circularLesson.familySubtitle": "Από τον κύκλο στο στερεό",
     "meshProperties.circularLesson.ideal": "Ιδανικό",
+    "meshProperties.geometryLesson.publishedSurface": "Ο τύπος περιγράφει το ιδανικό στερεό. Η διαγράμμιση ακολουθεί το πλέγμα του μοντέλου.",
     "meshProperties.circularLesson.idealLabel": "Μετρήσεις του ιδανικού στερεού με κυκλική βάση",
     "meshProperties.circularLesson.invalidBase": "Δώσε μέτρηση που αντιστοιχεί σε ακτίνα εντός των ορίων της V2.",
     "meshProperties.circularLesson.meshDiagram": "Πολύγωνο της βάσης του πλέγματος εγγεγραμμένο στον ιδανικό κύκλο",

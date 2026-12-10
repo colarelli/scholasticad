@@ -250,6 +250,7 @@ window.ScholastiCADBootstrapLocales["ar-Latn-x-3arabizi"] = {
     "meshProperties.circularLesson.estimateNote": "Ne7seb qeyasat el model el modalla3 men el modalla3 gowwa el dayra, be nisf el qotr wel irtifa3 el zahreen. Kol ma 3adad el adla3 yezid, el qeyasat te2rab lel methali.",
     "meshProperties.circularLesson.familySubtitle": "Men dayra le mogassam",
     "meshProperties.circularLesson.ideal": "Methali",
+    "meshProperties.geometryLesson.publishedSurface": "El formula toussef el jism el mithali. El khoutout tetba3 el maillage mta3 el modèle.",
     "meshProperties.circularLesson.idealLabel": "Qeyasat el mogassam el dayri el methali",
     "meshProperties.circularLesson.invalidBase": "Dakhkhal qeyas yeddi nisf qotr gowwa 7odood V2.",
     "meshProperties.circularLesson.meshDiagram": "Modalla3 qa3det el mesh gowwa el dayra el methaleya",

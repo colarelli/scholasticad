@@ -398,6 +398,7 @@ window.ScholastiCADBootstrapLocales.it = {
     "meshProperties.boxLesson.cubeNetNote": "Lo sviluppo è formato da sei quadrati congruenti.",
     "meshProperties.boxLesson.boxNetNote": "I colori distinguono le tre coppie di rettangoli congruenti.",
     "meshProperties.boxLesson.netDiagram": "Sviluppo in piano delle sei facce con una scala comune",
+    "meshProperties.geometryLesson.publishedSurface": "La formula descrive il solido ideale. Il tratteggio segue la mesh del modello.",
     "meshProperties.circularLesson.idealLabel": "Misure del solido circolare ideale",
     "meshProperties.circularLesson.ideal": "Ideale",
     "meshProperties.circularLesson.polygonal": "Poligonale",

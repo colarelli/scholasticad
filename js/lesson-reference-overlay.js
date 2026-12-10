@@ -70,8 +70,9 @@
                 for(let i=1;i<face.length-1;i++){
                     positions.push(...face[0].toArray(),...face[i].toArray(),...face[i+1].toArray());
                 }
-                if(!reference.mixed)addLine([...face,face[0]],ideal,mainColor,true);
+                if(!reference.mixed&&!reference.boundaries)addLine([...face,face[0]],ideal,mainColor,true);
             }
+            for(const loop of reference.boundaries||[])addLine(loop,ideal,mainColor,true);
             const geometry=new THREE.BufferGeometry();
             geometry.addAttribute('position',new THREE.Float32BufferAttribute(positions,3));
             // Screen-space spacing in CSS pixels. The surface triangles clip the

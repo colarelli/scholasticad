@@ -13,6 +13,8 @@
 <?php $baseSelectCondition = '!lesson.cone'; require __DIR__ . '/geometry-lesson-base-select.php'; ?>
 </div>
 <div class="ss-reference-overview"><svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" role="img" aria-label="[[i18n.t(!lesson.cone && pyramidLessonEdit.highlight === 'C' ? 'meshProperties.circularLesson.meshDiagram' : 'meshProperties.circularLesson.baseDiagram')]]">
+<?php $surfacePattern = 'lesson-circular-base-hatch'; require __DIR__ . '/geometry-lesson-surface-pattern.php'; ?>
+<polygon ng-if="pyramidLessonEdit.highlight === 'B'" class="lesson-region-svg" fill="url(#lesson-circular-base-hatch)" ng-attr-points="[[lesson.diagram.meshPolygon]]" transform="translate(78 57) scale(.9285714286) translate(-62 -53)"/>
 <circle class="ss-diagram-outline lesson-reference-dashed" ng-class="{'py-active':pyramidLessonEdit.highlight === 'C', 'round-compare-circle':!lesson.cone && pyramidLessonEdit.highlight === 'C'}" cx="78" cy="57" r="39"/>
 <polygon ng-if="!lesson.cone && pyramidLessonEdit.highlight === 'C'" class="round-compare-polygon" ng-attr-points="[[lesson.diagram.meshPolygon]]" transform="translate(78 57) scale(.9285714286) translate(-62 -53)"/>
 <line class="py-measure py-D" ng-class="{'py-active':pyramidLessonEdit.highlight === 'D'}" x1="39" y1="57" x2="117" y2="57"/>
@@ -25,7 +27,7 @@
 <dt><button type="button" class="py-measure-select" aria-describedby="round-measure-hint" ng-click="highlightPyramidMeasure('R')" ng-keydown="pyramidLessonKey($event,'R')" ng-attr-aria-pressed="[[pyramidLessonEdit.highlight === 'R']]">[[i18n.t('meshProperties.circularLesson.radius')]]&nbsp;<var>r</var></button></dt><dd>[[formatLessonResult(lesson.R)]] <span>mm</span></dd>
 <dt><button type="button" class="py-measure-select" aria-describedby="round-measure-hint" ng-click="highlightPyramidMeasure('D')" ng-keydown="pyramidLessonKey($event,'D')" ng-attr-aria-pressed="[[pyramidLessonEdit.highlight === 'D']]">[[i18n.t('meshProperties.circularLesson.diameter')]]&nbsp;<var>d</var></button></dt><dd>[[formatLessonResult(lesson.D)]] <span>mm</span></dd>
 <dt><button type="button" class="py-measure-select" aria-describedby="round-measure-hint" ng-click="highlightPyramidMeasure('C')" ng-attr-aria-pressed="[[pyramidLessonEdit.highlight === 'C']]">[[i18n.t('meshProperties.circularLesson.circumference')]]&nbsp;<var>C</var></button></dt><dd>[[formatLessonResult(lesson.C)]] <span>mm</span></dd>
-<dt>[[i18n.t('meshProperties.polygonLesson.baseArea')]]&nbsp;<var>B</var></dt><dd>[[formatLessonResult(lesson.B)]] <span>mm²</span></dd>
+<dt><button type="button" class="py-measure-select" ng-click="highlightPyramidMeasure('B')" ng-attr-aria-pressed="[[pyramidLessonEdit.highlight === 'B']]">[[i18n.t('meshProperties.polygonLesson.baseArea')]]&nbsp;<var>B</var></button></dt><dd>[[formatLessonResult(lesson.B)]] <span>mm²</span></dd>
 </dl>
 </div>
 <h5 class="py-heading">[[i18n.t(lesson.cone ? 'meshProperties.circularLesson.cone' : 'meshProperties.circularLesson.cylinder')]]</h5>
@@ -47,6 +49,7 @@
 <dt>[[i18n.t('meshProperties.polygonLesson.volume')]]&nbsp;<var>V</var></dt><dd>[[formatLessonResult(lesson.V)]] <span>mm³</span></dd>
 </dl>
 </div>
+<p class="ss-reference-history" ng-if="pyramidLessonEdit.highlight === 'B'">[[i18n.t('meshProperties.geometryLesson.publishedSurface')]]</p>
 <p class="round-ideal-label" ng-hide="pyramidLessonEdit.referenceKind === 'ideal'">[[i18n.t('meshProperties.circularLesson.idealLabel')]]</p>
 <?php $referenceEdit = 'pyramidLessonEdit'; require __DIR__ . '/geometry-lesson-reference-note.php'; ?>
 <?php

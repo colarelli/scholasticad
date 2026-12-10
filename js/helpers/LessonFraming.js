@@ -6,7 +6,7 @@
         if(!reference||reference.kind==='nominal')return null;
         const points=reference.vertices || (reference.mixed
             ? reference.strokes.flatMap(stroke=>stroke.points).concat(reference.faces?.flat()||[])
-            : reference.faces?.flat() || (reference.closed?reference.points:[]));
+            : reference.boundaries?.flat() || reference.faces?.flat() || (reference.closed?reference.points:[]));
         if(points.length<3)return null;
         const first=points[0], axis=points.reduce((best,p)=>p.distanceToSquared(first)>best.distanceToSquared(first)?p:best);
         const edge=axis.clone().sub(first), size=edge.length();

@@ -122,12 +122,54 @@
         return segments[symbol] && {points:segments[symbol],dashed:['R','r','h'].includes(symbol),kind:'effective',location};
     }
 
+    // Geometry vertices already include baked CAD transforms. Material groups
+    // are the native CylinderGeometry groups (mantle 0, upper 1, lower 2).
+    function publishedSurface(geometry,groups,label,location,rims){
+        const point=index=>geometry.vertices[index].toArray();
+        const indices=face=>[face.a,face.b,face.c];
+        const selected=geometry.faces.filter(face=>groups.includes(face.materialIndex));
+        if(!selected.length)return null;
+        const boundaries=[];
+        for(const group of rims){
+            const edges=new Map();
+            for(const face of selected.filter(face=>face.materialIndex===group)){
+                const ids=indices(face);
+                for(let i=0;i<3;i++){
+                    const a=ids[i], b=ids[(i+1)%3];
+                    const key=a<b?a+':'+b:b+':'+a;
+                    edges.set(key,edges.has(key)?null:[a,b]);
+                }
+            }
+            const next=new Map([...edges.values()].filter(Boolean));
+            const start=next.keys().next().value;
+            if(start===undefined)continue;
+            const loop=[point(start)];
+            let index=start;
+            while(next.has(index)){
+                const end=next.get(index);
+                next.delete(index);
+                loop.push(point(end));
+                index=end;
+            }
+            if(index===start)boundaries.push(loop);
+        }
+        const faces=selected.map(face=>indices(face).map(point));
+        return {...surface(faces,label,location),boundaries,meshSpace:true};
+    }
+
+    function circularSurface(geometry,lesson,symbol,base){
+        if(symbol!=='B')return null;
+        const group=(lesson.cone?lesson.inverted:base!=='lower')?1:2;
+        return publishedSurface(geometry,[group],symbol,'base',[group]);
+    }
+
     function worldReference(lesson,symbol,base){
         if(!lesson?.reference) return null;
         if(lesson.cachedReference?.symbol === symbol && lesson.cachedReference.base === base) return lesson.cachedReference;
         const reference = lesson.reference(symbol,base);
         if(!reference) return null;
-        const toWorld = point => new THREE.Vector3(...point).applyMatrix4(lesson.referenceFrame);
+        const matrix=reference.meshSpace?lesson.publishedFrame:lesson.referenceFrame;
+        const toWorld=point=>new THREE.Vector3(...point).applyMatrix4(matrix);
         if(reference.faces||reference.mixed){
             const faces=reference.faces?.map(face=>face.map(toWorld));
             const anchor=toWorld(reference.anchor), [a,b,c]=faces?.[0]??reference.strokes[0].points.map(toWorld);
@@ -139,7 +181,8 @@
                     awayFrom:stroke.awayFrom&&toWorld(stroke.awayFrom)})),
                 marks:reference.marks.map(toWorld)
             }:{};
-            return lesson.cachedReference={...reference,...mixed,faces,anchor,normal,symbol,base};
+            const boundaries=reference.boundaries?.map(loop=>loop.map(toWorld));
+            return lesson.cachedReference={...reference,...mixed,faces,boundaries,anchor,normal,symbol,base};
         }
         if(reference.vertices){
             const vertices=reference.vertices.map(toWorld);
@@ -293,7 +336,7 @@
             [0x92506a,0x246c57,0xa04712]);
     }
 
-    const api = {frame,baseDecomposition,pyramid,prism,circular,box,sphere,setSquare,polygonConstruction,sphereConstruction,worldReference};
+    const api = {frame,baseDecomposition,pyramid,prism,circular,circularSurface,box,sphere,setSquare,polygonConstruction,sphereConstruction,worldReference};
     if(typeof module === 'object' && module.exports) module.exports = api;
     else root.ScholastiCADLessonReferences = api;
 })(globalThis);

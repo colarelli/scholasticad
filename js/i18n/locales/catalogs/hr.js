@@ -250,6 +250,7 @@ window.ScholastiCADBootstrapLocales.hr = {
     "meshProperties.circularLesson.estimateNote": "Vrijednosti poligonalnog modela računaju se iz upisanog mnogokuta pomoću prikazanog polumjera i visine. S više stranica približavaju se idealnim vrijednostima.",
     "meshProperties.circularLesson.familySubtitle": "Od kruga do tijela",
     "meshProperties.circularLesson.ideal": "Idealno",
+    "meshProperties.geometryLesson.publishedSurface": "Formula opisuje idealno tijelo. Šrafura prati mrežu modela.",
     "meshProperties.circularLesson.idealLabel": "Mjere idealnog tijela s kružnom bazom",
     "meshProperties.circularLesson.invalidBase": "Unesi mjeru koja daje polumjer unutar granica sučelja V2.",
     "meshProperties.circularLesson.meshDiagram": "Mnogokut baze mreže upisan u idealnu kružnicu",

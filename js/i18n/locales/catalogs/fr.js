@@ -250,6 +250,7 @@ window.ScholastiCADBootstrapLocales.fr = {
     "meshProperties.circularLesson.estimateNote": "Les valeurs polygonales sont calculées à partir du polygone inscrit avec le rayon et la hauteur indiqués. Elles se rapprochent des valeurs idéales quand le nombre de côtés augmente.",
     "meshProperties.circularLesson.familySubtitle": "Du disque au solide",
     "meshProperties.circularLesson.ideal": "Idéal",
+    "meshProperties.geometryLesson.publishedSurface": "La formule décrit le solide idéal. Les hachures suivent le maillage du modèle.",
     "meshProperties.circularLesson.idealLabel": "Mesures du solide circulaire idéal",
     "meshProperties.circularLesson.invalidBase": "Saisis une mesure qui donne un rayon compatible avec les limites de V2.",
     "meshProperties.circularLesson.meshDiagram": "Polygone de la base du maillage inscrit dans le cercle idéal",

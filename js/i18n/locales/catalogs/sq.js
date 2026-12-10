@@ -250,6 +250,7 @@ window.ScholastiCADBootstrapLocales.sq = {
     "meshProperties.circularLesson.estimateNote": "Vlerat shumëkëndore llogariten nga shumëkëndëshi i brendashkruar me rrezen dhe lartësinë e paraqitur. Me më shumë brinjë ato afrohen me vlerat ideale.",
     "meshProperties.circularLesson.familySubtitle": "Nga rrethi te trupi",
     "meshProperties.circularLesson.ideal": "Ideal",
+    "meshProperties.geometryLesson.publishedSurface": "Formula përshkruan trupin ideal. Vijëzimi ndjek rrjetën e modelit.",
     "meshProperties.circularLesson.idealLabel": "Matjet e trupit ideal me bazë rrethore",
     "meshProperties.circularLesson.invalidBase": "Jep një matje që jep një rreze brenda kufijve të V2.",
     "meshProperties.circularLesson.meshDiagram": "Shumëkëndëshi i bazës së rrjetës, i brendashkruar në rrethin ideal",

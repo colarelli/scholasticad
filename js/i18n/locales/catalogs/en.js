@@ -398,6 +398,7 @@ window.ScholastiCADBootstrapLocales.en = {
     "meshProperties.boxLesson.cubeNetNote": "The net consists of six congruent squares.",
     "meshProperties.boxLesson.boxNetNote": "The colours distinguish the three pairs of congruent rectangles.",
     "meshProperties.boxLesson.netDiagram": "Net of the six faces drawn to a common scale",
+    "meshProperties.geometryLesson.publishedSurface": "The formula describes the ideal solid. Hatching follows the model mesh.",
     "meshProperties.circularLesson.idealLabel": "Ideal circular solid measurements",
     "meshProperties.circularLesson.ideal": "Ideal",
     "meshProperties.circularLesson.polygonal": "Polygonal",
