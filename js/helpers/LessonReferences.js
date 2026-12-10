@@ -122,24 +122,77 @@
         return segments[symbol] && {points:segments[symbol],dashed:['R','r','h'].includes(symbol),kind:'effective',location};
     }
 
+    // Geometry vertices already include baked CAD transforms. Material groups
+    // are the native CylinderGeometry groups (mantle 0, upper 1, lower 2).
+    function publishedSurface(geometry,groups,label,location,rims){
+        const point=index=>geometry.vertices[index].toArray();
+        const indices=face=>[face.a,face.b,face.c];
+        const selected=geometry.faces.filter(face=>groups.includes(face.materialIndex));
+        if(!selected.length)return null;
+        const boundaries=[];
+        for(const group of rims){
+            const edges=new Map();
+            for(const face of geometry.faces.filter(face=>face.materialIndex===group)){
+                const ids=indices(face);
+                for(let i=0;i<3;i++){
+                    const a=ids[i], b=ids[(i+1)%3];
+                    const key=a<b?a+':'+b:b+':'+a;
+                    edges.set(key,edges.has(key)?null:[a,b]);
+                }
+            }
+            const next=new Map([...edges.values()].filter(Boolean));
+            const start=next.keys().next().value;
+            if(start===undefined)continue;
+            const loop=[point(start)];
+            let index=start;
+            while(next.has(index)){
+                const end=next.get(index);
+                next.delete(index);
+                loop.push(point(end));
+                index=end;
+            }
+            if(index===start)boundaries.push(loop);
+        }
+        const faces=selected.map(face=>indices(face).map(point));
+        return {...surface(faces,label,location),boundaries,meshSpace:true};
+    }
+
+    function circularSurface(geometry,lesson,symbol,base){
+        const group=(lesson.cone?lesson.inverted:base!=='lower')?1:2;
+        const caps=lesson.cone?[group]:[1,2];
+        if(symbol==='B')return publishedSurface(geometry,[group],symbol,'base',[group]);
+        if(symbol==='round-bases'&&!lesson.cone)return publishedSurface(geometry,caps,'2B','surface',caps);
+        if(symbol!=='round-lateral'&&symbol!=='S')return null;
+        const region=publishedSurface(geometry,symbol==='S'?[0,...caps]:[0],symbol==='S'?'S':'L','surface',caps);
+        return region&&{...region,curved:true,axis:[0,1,0]};
+    }
+
+    function sphereSurface(geometry){
+        const reference=publishedSurface(geometry,[0],'S','surface',[]);
+        return reference&&{...reference,curved:true};
+    }
+
     function worldReference(lesson,symbol,base){
         if(!lesson?.reference) return null;
         if(lesson.cachedReference?.symbol === symbol && lesson.cachedReference.base === base) return lesson.cachedReference;
         const reference = lesson.reference(symbol,base);
         if(!reference) return null;
-        const toWorld = point => new THREE.Vector3(...point).applyMatrix4(lesson.referenceFrame);
+        const matrix=reference.meshSpace?lesson.publishedFrame:lesson.referenceFrame;
+        const toWorld=point=>new THREE.Vector3(...point).applyMatrix4(matrix);
         if(reference.faces||reference.mixed){
             const faces=reference.faces?.map(face=>face.map(toWorld));
             const anchor=toWorld(reference.anchor), [a,b,c]=faces?.[0]??reference.strokes[0].points.map(toWorld);
             const normal=b.clone().sub(a).cross(c.clone().sub(a)).normalize();
-            const outward=anchor.clone().sub(toWorld([0,0,0]));
+            const outward=anchor.clone().sub(new THREE.Vector3().applyMatrix4(lesson.referenceFrame));
             if(normal.dot(outward)<0)normal.negate();
             const mixed=reference.mixed?{
                 strokes:reference.strokes.map(stroke=>({...stroke,points:stroke.points.map(toWorld),
                     awayFrom:stroke.awayFrom&&toWorld(stroke.awayFrom)})),
                 marks:reference.marks.map(toWorld)
             }:{};
-            return lesson.cachedReference={...reference,...mixed,faces,anchor,normal,symbol,base};
+            const boundaries=reference.boundaries?.map(loop=>loop.map(toWorld));
+            const axis=reference.axis&&new THREE.Vector3(...reference.axis).transformDirection(lesson.referenceFrame);
+            return lesson.cachedReference={...reference,...mixed,faces,boundaries,anchor,normal,axis,symbol,base};
         }
         if(reference.vertices){
             const vertices=reference.vertices.map(toWorld);
@@ -219,11 +272,15 @@
                     [0x246c57,m.cube?0x315e8a:0x92506a,0xa04712],[false,false,true]);
         }
         const x=p.width/2,y=p.height/2,z=p.depth/2;
-        if(symbol==='B'||symbol==='S'){
-            if(!m.cube||m.state!=='regular')return null;
+        if(['B','S','box-pair-ab','box-pair-ah','box-pair-bh','box-lateral'].includes(symbol)){
+            if(m.state!=='regular'||(m.cube&&symbol!=='B'&&symbol!=='S'))return null;
             const bottom=[[-x,-y,z],[x,-y,z],[x,-y,-z],[-x,-y,-z]];
             const top=bottom.map(([x,y,z])=>[x,-y,z]);
-            return symbol==='B'?surface([top],'B','base'):surface([top,bottom,...surfaceSet(bottom,top)],'S');
+            const lateral=surfaceSet(bottom,top);
+            if(symbol==='B')return surface([top],'B','base');
+            const faces={S:[top,bottom,...lateral],'box-lateral':lateral,'box-pair-ab':[top,bottom],
+                'box-pair-ah':[lateral[0],lateral[2]],'box-pair-bh':[lateral[1],lateral[3]]};
+            return surface(faces[symbol],symbol==='S'?'S':'');
         }
         const start=[-x,-y,z], right=[x,-y,z], corner=[x,-y,-z], upper=[x,y,-z];
         if(symbol==='l' && !m.cube || m.cube && ['a','b','h','dh','bh'].includes(symbol)) return null;
@@ -249,6 +306,7 @@
     function setSquare(m,thickness,symbol){
         const y=thickness/2;
         const origin=[-m.a/2,y,m.b/2], endA=[m.a/2,y,m.b/2], endB=[-m.a/2,y,-m.b/2];
+        if(symbol==='square-area')return {...surface([[origin,endA,endB]],'S','base'),kind:'ideal'};
         if(symbol==='square-pythagoras') return triangle(origin,endA,endB,['a','b','c'],'ideal','base',
             [0x315e8a,0x246c57,0xa04712]);
         const segments={a:[origin,endA],b:[origin,endB],c:[endA,endB]};
@@ -288,7 +346,7 @@
             [0x92506a,0x246c57,0xa04712]);
     }
 
-    const api = {frame,baseDecomposition,pyramid,prism,circular,box,sphere,setSquare,polygonConstruction,sphereConstruction,worldReference};
+    const api = {frame,baseDecomposition,pyramid,prism,circular,circularSurface,box,sphere,sphereSurface,setSquare,polygonConstruction,sphereConstruction,worldReference};
     if(typeof module === 'object' && module.exports) module.exports = api;
     else root.ScholastiCADLessonReferences = api;
 })(globalThis);

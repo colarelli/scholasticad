@@ -14,7 +14,7 @@
 [[i18n.t('meshProperties.<?= $constructionId === 'pyramid-area-face' ? 'pyramidLesson' : 'prismLesson' ?>.<?= $constructionId ?>')]]
 </button>
 <?php if (strpos($constructionId, 'base-') === 0): ?>
-<p class="lesson-rounding-note" ng-if="pyramidLessonEdit.highlight === '<?= $constructionId ?>' && (!lesson.prism || pyramidLessonEdit.base === 'lower')">
+<p class="lesson-rounding-note" ng-if="!pyramidLessonEdit.baseVisible && pyramidLessonEdit.highlight === '<?= $constructionId ?>' && (!lesson.prism || pyramidLessonEdit.base === 'lower')">
 [[i18n.t('meshProperties.prismLesson.viewBase')]]
 </p>
 <?php endif; ?>

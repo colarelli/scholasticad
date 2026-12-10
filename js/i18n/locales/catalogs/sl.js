@@ -250,6 +250,7 @@ window.ScholastiCADBootstrapLocales.sl = {
     "meshProperties.circularLesson.estimateNote": "Vrednosti večkotnega modela izračunamo iz včrtanega večkotnika s prikazanim polmerom in višino. Z več stranmi se približujejo idealnim vrednostim.",
     "meshProperties.circularLesson.familySubtitle": "Od kroga do telesa",
     "meshProperties.circularLesson.ideal": "Idealno",
+    "meshProperties.geometryLesson.publishedSurface": "Formula opisuje idealno telo. Šrafura sledi mreži modela.",
     "meshProperties.circularLesson.idealLabel": "Mere idealnega telesa s krožno osnovno ploskvijo",
     "meshProperties.circularLesson.invalidBase": "Vnesi mero, ki da polmer znotraj omejitev V2.",
     "meshProperties.circularLesson.meshDiagram": "Večkotnik osnovne ploskve mreže, včrtan v idealno krožnico",

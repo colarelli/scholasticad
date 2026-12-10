@@ -2920,6 +2920,10 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <svg ng-attr-style="[[squareSceneEdit.constructionStyle]]" class="ss-reference-diagram py-diagram" ng-class="{'construction-active':squareSceneEdit.highlight === 'square-pythagoras'}" viewBox="0 0 172 142" role="img" aria-labelledby="ss-diagram-title">
 <title id="ss-diagram-title">[[i18n.t('meshProperties.setSquare.referenceDiagram')]]</title>
 <path ng-class="{'construction-outline':squareSceneEdit.highlight === 'square-pythagoras'}" class="ss-diagram-outline" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.top]] V [[triangle.diagram.base]] H [[triangle.diagram.right]] Z"/>
+<?php $surfacePattern = 'lesson-square-ideal-area'; require __DIR__ . '/includes/geometry-lesson-surface-pattern.php'; ?>
+<path ng-if="squareSceneEdit.highlight === 'square-area'" class="lesson-region-svg lesson-reference-dashed"
+    fill="url(#lesson-square-ideal-area)" opacity=".55"
+    ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.top]] V [[triangle.diagram.base]] H [[triangle.diagram.right]] Z"/>
 <g ng-if="squareSceneEdit.highlight === 'square-pythagoras'">
 <path class="construction-edge construction-side-0" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.base]] H [[triangle.diagram.right]]"/>
 <path class="construction-edge construction-side-1" ng-attr-d="M [[triangle.diagram.left]] [[triangle.diagram.base]] V [[triangle.diagram.top]]"/>
@@ -2944,10 +2948,17 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php endforeach; ?>
 <dt>[[i18n.t('meshProperties.setSquare.referenceAngle')]]&nbsp;<var>α</var></dt><dd>[[formatLessonResult(triangle.angle)]] <span>°</span></dd>
 <dt>[[i18n.t('meshProperties.setSquare.referenceAngle')]]&nbsp;<var>β</var></dt><dd>[[formatLessonResult(triangle.otherAngle)]] <span>°</span></dd>
-<dt>[[i18n.t('meshProperties.setSquare.referenceArea')]]&nbsp;<var>S</var></dt><dd>[[formatLessonResult(triangle.area)]] <span>mm²</span></dd>
+<dt><button ng-if="getSquareSceneLesson()" type="button" class="py-measure-select"
+    ng-click="toggleSquareSceneMeasure('square-area')" ng-attr-aria-pressed="[[squareSceneEdit.highlight === 'square-area']]">
+[[i18n.t('meshProperties.setSquare.referenceTriangleArea')]]&nbsp;<var>S</var></button>
+<span ng-if="!getSquareSceneLesson()">[[i18n.t('meshProperties.setSquare.referenceArea')]]&nbsp;<var>S</var></span></dt>
+<dd>[[formatLessonResult(triangle.area)]] <span>mm²</span></dd>
 </dl>
 </div>
 <?php $referenceEdit = 'squareSceneEdit'; require __DIR__ . '/includes/geometry-lesson-reference-note.php'; ?>
+<p class="lesson-rounding-note" ng-if="squareSceneEdit.highlight === 'square-area'">
+[[i18n.t('meshProperties.setSquare.referenceNote')]]
+</p>
 <p class="ss-reference-history" ng-if="!triangle.outerContract">[[i18n.t('meshProperties.setSquare.referenceHistorical')]]</p>
 <?php require __DIR__ . '/includes/setsquare-geometry-dimension.php'; ?>
 <details class="pyramid-inspector-v1-advanced ss-reference-disclosure ss-reference-formulas">

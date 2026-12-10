@@ -1012,6 +1012,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
     const squareReferences=window.ScholastiCADLessonReferences;
     $scope.toggleSquareSceneMeasure=function(symbol){
         squareSceneEdit.highlight=squareSceneEdit.highlight===symbol?null:symbol;
+        if(symbol==='square-area')squareSceneEdit.observe();
     };
     $scope.$watch('actualObject',function(mesh,previous){
         if(mesh!==previous) squareSceneEdit.highlight=null;

@@ -250,6 +250,7 @@ window.ScholastiCADBootstrapLocales.pt = {
     "meshProperties.circularLesson.estimateNote": "Os valores poligonais são calculados a partir do polígono inscrito com o raio e a altura indicados. Aproximam-se dos valores ideais à medida que aumenta o número de lados.",
     "meshProperties.circularLesson.familySubtitle": "Do círculo ao sólido",
     "meshProperties.circularLesson.ideal": "Ideal",
+    "meshProperties.geometryLesson.publishedSurface": "A fórmula descreve o sólido ideal. O tracejado segue a malha do modelo.",
     "meshProperties.circularLesson.idealLabel": "Medidas do sólido circular ideal",
     "meshProperties.circularLesson.invalidBase": "Introduz uma medida que dê um raio dentro dos limites de V2.",
     "meshProperties.circularLesson.meshDiagram": "Polígono da base da malha inscrito no círculo ideal",

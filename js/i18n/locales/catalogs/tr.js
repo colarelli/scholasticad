@@ -250,6 +250,7 @@ window.ScholastiCADBootstrapLocales.tr = {
     "meshProperties.circularLesson.estimateNote": "Çokgensel değerler, gösterilen yarıçap ve yükseklikle içteki çokgenden hesaplanır. Kenar sayısı arttıkça ideal değerlere yaklaşırlar.",
     "meshProperties.circularLesson.familySubtitle": "Daireden cisme",
     "meshProperties.circularLesson.ideal": "İdeal",
+    "meshProperties.geometryLesson.publishedSurface": "Formül ideal cismi tanımlar. Tarama, modelin ağını izler.",
     "meshProperties.circularLesson.idealLabel": "İdeal dairesel cismin ölçüleri",
     "meshProperties.circularLesson.invalidBase": "V2 sınırlarına uygun bir yarıçap veren ölçü gir.",
     "meshProperties.circularLesson.meshDiagram": "İdeal daire içine çizilmiş ağ tabanı çokgeni",

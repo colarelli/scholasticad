@@ -78,10 +78,11 @@ sugarcadApp.directive('pyramidLesson', function(){
                         !circular&&!prism&&['pyramid-apothem','pyramid-edge'].includes(symbol)){
                         return references.polygonConstruction(p,profile,m,symbol);
                     }
-                    return circular?references.circular(p,m,symbol,base):
+                    return circular?(references.circularSurface(g,m,symbol,base)??references.circular(p,m,symbol,base)):
                         prism?references.prism(p,profile,symbol,base):references.pyramid(p,profile,symbol);
                 };
                 m.referenceFrame=frame;
+                m.publishedFrame=world;
             }
             return rows=[m];
         };

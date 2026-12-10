@@ -5,6 +5,8 @@ sugarcadApp.directive('boxLesson', function(){
         const edit=scope.boxEdit={mode:'l',text:'',highlight:null};
         const references=window.ScholastiCADLessonReferences;
         scope.highlightBoxMeasure=symbol=>{ edit.highlight=edit.highlight===symbol?null:symbol; edit.observe(); };
+        scope.boxNetFaceActive=(pair,first)=>edit.highlight==='S'||(edit.highlight==='B'&&first)||
+            (edit.highlight==='box-lateral'&&pair>0)||['box-pair-ab','box-pair-ah','box-pair-bh'][pair]===edit.highlight;
         let previousMesh, previousKey, lesson;
         scope.getBoxLesson=function(){
             const mesh=scope.actualObject, g=mesh?.geometry;
