@@ -294,3 +294,43 @@ test('prism decompositions reconstruct the base and the half-sector for every ad
         }
     }
 });
+
+test('circular regions use published vertices once, with rims and no triangulation edges',()=>{
+    for(const n of [12,32,64]){
+        const cylinder=new THREE.CylinderGeometry(11,11,23,n,2,false,.37);
+        const cone=new THREE.ConeGeometry(11,23,n,2,false,.37);
+        const inverted=new THREE.CylinderGeometry(11,0,23,n,2,false,.37);
+        for(const [g,m,cap] of [[cylinder,{cone:false},1],[cone,{cone:true},2],[inverted,{cone:true,inverted:true},1]]){
+            const mesh=new THREE.Mesh(g);
+            const baked=new THREE.Matrix4().makeScale(-1.25,1.5,1.25);
+            g.applyMatrix(baked);
+            mesh.transformations=[baked];
+            mesh.position.set(17,21,-4);
+            mesh.rotation.z=.38;
+            mesh.updateMatrixWorld(true);
+            const referenceFrame=refs.frame(mesh), publishedFrame=mesh.matrixWorld;
+            const source={referenceFrame,publishedFrame,reference:(symbol,base)=>refs.circularSurface(g,m,symbol,base)};
+            for(const [symbol,base,groups,rims] of [
+                ['B','upper',[cap],1],['B','lower',[m.cone?cap:2],1],
+                ['round-lateral','upper',[0],m.cone?1:2],['S','upper',m.cone?[0,cap]:[0,1,2],m.cone?1:2]
+            ]){
+                const result=refs.worldReference(source,symbol,base);
+                const expected=g.faces.filter(f=>groups.includes(f.materialIndex));
+                assert.equal(result.faces.length,expected.length);
+                assert.equal(result.boundaries.length,rims);
+                assert.ok(result.boundaries.every(ring=>ring.length===n+1&&ring[0].equals(ring.at(-1))));
+                expected.forEach((face,i)=>['a','b','c'].forEach((key,j)=>{
+                    assert.ok(result.faces[i][j].equals(g.vertices[face[key]].clone().applyMatrix4(mesh.matrixWorld)));
+                }));
+                if(symbol==='B'){
+                    const outward=new THREE.Vector3(0,groups[0]===1?1:-1,0).transformDirection(referenceFrame);
+                    assert.ok(result.normal.dot(outward)>.999);
+                }
+            }
+        }
+        const g=new THREE.SphereGeometry(11,n,n/2), shell=refs.sphereSurface(g);
+        assert.equal(shell.faces.length,g.faces.length);
+        assert.deepEqual(shell.boundaries,[]);
+        assert.equal(refs.sphere(g.parameters,'ellipsoid','S'),undefined);
+    }
+});

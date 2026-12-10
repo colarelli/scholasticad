@@ -49,7 +49,7 @@
 </svg>
 <dl class="ss-reference-values">
 <?php $measures=['r'=>['circularLesson.radius','mm'],'d'=>['circularLesson.diameter','mm'],'C'=>['sphereLesson.circumference','mm'],'S'=>['sphereLesson.surface','mm²'],'V'=>['polygonLesson.volume','mm³']]; foreach ($measures as $symbol=>[$key,$unit]): ?>
-<dt><?php if (in_array($symbol, ['r','d','C','S'], true)): ?><button type="button" class="py-measure-select" ng-click="highlightSphereMeasure('<?= $symbol ?>')" ng-attr-aria-pressed="[[sphereEdit.highlight === '<?= $symbol ?>']]"><?php endif; ?>[[i18n.t('meshProperties.<?= $key ?>')]]&nbsp;<var><?= $symbol ?></var><?php if (in_array($symbol, ['r','d','C','S'], true)): ?></button><?php endif; ?></dt><dd>[[formatLessonResult(lesson.<?= $symbol ?>)]] <span><?= $unit ?></span></dd>
+<dt><?php if (in_array($symbol, ['r','d','C','S'], true)): ?><button type="button" class="py-measure-select" <?php if ($symbol === 'S'): ?>lesson-construction="S" lesson-construction-edit="sphereEdit"<?php else: ?>ng-click="highlightSphereMeasure('<?= $symbol ?>')"<?php endif; ?> ng-attr-aria-pressed="[[sphereEdit.highlight === '<?= $symbol ?>']]"><?php endif; ?>[[i18n.t('meshProperties.<?= $key ?>')]]&nbsp;<var><?= $symbol ?></var><?php if (in_array($symbol, ['r','d','C','S'], true)): ?></button><?php endif; ?></dt><dd>[[formatLessonResult(lesson.<?= $symbol ?>)]] <span><?= $unit ?></span></dd>
 <?php endforeach; ?>
 </dl>
 </div>
