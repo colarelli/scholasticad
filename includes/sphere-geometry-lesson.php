@@ -32,19 +32,28 @@
 <div ng-if="lesson.state === 'sphere'">
 <div class="ss-reference-overview">
 <svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 116" role="img" ng-attr-aria-label="[[i18n.t('meshProperties.sphereLesson.diagram')]]">
+<?php $surfacePattern = 'lesson-sphere-shell-hatch'; require __DIR__ . '/geometry-lesson-surface-pattern.php'; ?>
 <circle class="ss-diagram-outline" cx="78" cy="56" r="42"/>
+<g ng-if="sphereEdit.highlight === 'S'">
+<circle class="lesson-region-svg" fill="url(#lesson-sphere-shell-hatch)" cx="78" cy="56" r="42"/>
+<ellipse cx="78" cy="56" rx="20" ry="42" fill="none" stroke="#a04712"/>
+<path d="M43 32Q78 53 113 32 M43 80Q78 101 113 80" fill="none" stroke="#a04712"/>
+</g>
+<g ng-if="sphereEdit.highlight !== 'S'">
 <ellipse class="sphere-equator py-measure lesson-reference-dashed" ng-class="{'py-active':sphereEdit.highlight === 'C'}" cx="78" cy="56" rx="42" ry="13"/>
 <path class="py-measure py-h lesson-reference-dashed" ng-class="{'py-active':sphereEdit.highlight === 'd'}" d="M78 14V98"/>
 <path class="py-measure py-R lesson-reference-dashed" ng-class="{'py-active':sphereEdit.highlight === 'r'}" d="M78 56L111.6 30.8"/>
 <circle cx="78" cy="56" r="2.5" fill="#315e8a"/>
 <text class="py-label" x="64" y="24">d</text><text class="py-label" x="96" y="40">r</text><text class="py-label" x="65" y="52">O</text><text class="py-label" x="106" y="80">C</text>
+</g>
 </svg>
 <dl class="ss-reference-values">
 <?php $measures=['r'=>['circularLesson.radius','mm'],'d'=>['circularLesson.diameter','mm'],'C'=>['sphereLesson.circumference','mm'],'S'=>['sphereLesson.surface','mm²'],'V'=>['polygonLesson.volume','mm³']]; foreach ($measures as $symbol=>[$key,$unit]): ?>
-<dt><?php if (in_array($symbol, ['r','d','C'], true)): ?><button type="button" class="py-measure-select" ng-click="highlightSphereMeasure('<?= $symbol ?>')" ng-attr-aria-pressed="[[sphereEdit.highlight === '<?= $symbol ?>']]"><?php endif; ?>[[i18n.t('meshProperties.<?= $key ?>')]]&nbsp;<var><?= $symbol ?></var><?php if (in_array($symbol, ['r','d','C'], true)): ?></button><?php endif; ?></dt><dd>[[formatLessonResult(lesson.<?= $symbol ?>)]] <span><?= $unit ?></span></dd>
+<dt><?php if (in_array($symbol, ['r','d','C','S'], true)): ?><button type="button" class="py-measure-select" ng-click="highlightSphereMeasure('<?= $symbol ?>')" ng-attr-aria-pressed="[[sphereEdit.highlight === '<?= $symbol ?>']]"><?php endif; ?>[[i18n.t('meshProperties.<?= $key ?>')]]&nbsp;<var><?= $symbol ?></var><?php if (in_array($symbol, ['r','d','C','S'], true)): ?></button><?php endif; ?></dt><dd>[[formatLessonResult(lesson.<?= $symbol ?>)]] <span><?= $unit ?></span></dd>
 <?php endforeach; ?>
 </dl>
 </div>
+<p class="ss-reference-history" ng-if="sphereEdit.highlight === 'S'">[[i18n.t('meshProperties.geometryLesson.publishedSurface')]]</p>
 <p class="round-ideal-label" ng-hide="sphereEdit.referenceKind === 'ideal'">[[i18n.t('meshProperties.sphereLesson.ideal')]]</p>
 <?php $referenceEdit = 'sphereEdit'; require __DIR__ . '/geometry-lesson-reference-note.php'; ?>
 <?php
@@ -81,6 +90,7 @@ require __DIR__ . '/geometry-lesson-dimension.php';
 <details class="ss-formula py-topic">
 <summary>[[i18n.t('meshProperties.geometryLesson.surfaceTopic')]]</summary>
 <div class="ss-formula-rule">S = 4πr²</div>
+<?php $constructionEdit = 'sphereEdit'; $constructionId = 'S'; $constructionLabel = 'S'; require __DIR__ . '/geometry-lesson-construction-button.php'; ?>
 <div class="ss-formula-application">4π × [[formatLessonOperand(lesson.r)]]² <strong>≈ [[formatLessonOperand(lesson.S)]] mm²</strong></div>
 <div class="ss-formula-rule">V = 4πr³ / 3</div>
 <div class="ss-formula-application">4π × [[formatLessonOperand(lesson.r)]]³ / 3 <strong>≈ [[formatLessonOperand(lesson.V)]] mm³</strong></div>

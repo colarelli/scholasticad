@@ -167,6 +167,11 @@
         return region&&{...region,curved:true,axis:[0,1,0]};
     }
 
+    function sphereSurface(geometry){
+        const reference=publishedSurface(geometry,[0],'S','surface',[]);
+        return reference&&{...reference,curved:true};
+    }
+
     function worldReference(lesson,symbol,base){
         if(!lesson?.reference) return null;
         if(lesson.cachedReference?.symbol === symbol && lesson.cachedReference.base === base) return lesson.cachedReference;
@@ -341,7 +346,7 @@
             [0x92506a,0x246c57,0xa04712]);
     }
 
-    const api = {frame,baseDecomposition,pyramid,prism,circular,circularSurface,box,sphere,setSquare,polygonConstruction,sphereConstruction,worldReference};
+    const api = {frame,baseDecomposition,pyramid,prism,circular,circularSurface,box,sphere,sphereSurface,setSquare,polygonConstruction,sphereConstruction,worldReference};
     if(typeof module === 'object' && module.exports) module.exports = api;
     else root.ScholastiCADLessonReferences = api;
 })(globalThis);
