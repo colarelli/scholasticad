@@ -132,7 +132,7 @@
         const boundaries=[];
         for(const group of rims){
             const edges=new Map();
-            for(const face of selected.filter(face=>face.materialIndex===group)){
+            for(const face of geometry.faces.filter(face=>face.materialIndex===group)){
                 const ids=indices(face);
                 for(let i=0;i<3;i++){
                     const a=ids[i], b=ids[(i+1)%3];
@@ -158,9 +158,13 @@
     }
 
     function circularSurface(geometry,lesson,symbol,base){
-        if(symbol!=='B')return null;
         const group=(lesson.cone?lesson.inverted:base!=='lower')?1:2;
-        return publishedSurface(geometry,[group],symbol,'base',[group]);
+        const caps=lesson.cone?[group]:[1,2];
+        if(symbol==='B')return publishedSurface(geometry,[group],symbol,'base',[group]);
+        if(symbol==='round-bases'&&!lesson.cone)return publishedSurface(geometry,caps,'2B','surface',caps);
+        if(symbol!=='round-lateral'&&symbol!=='S')return null;
+        const region=publishedSurface(geometry,symbol==='S'?[0,...caps]:[0],symbol==='S'?'S':'L','surface',caps);
+        return region&&{...region,curved:true,axis:[0,1,0]};
     }
 
     function worldReference(lesson,symbol,base){
@@ -174,7 +178,7 @@
             const faces=reference.faces?.map(face=>face.map(toWorld));
             const anchor=toWorld(reference.anchor), [a,b,c]=faces?.[0]??reference.strokes[0].points.map(toWorld);
             const normal=b.clone().sub(a).cross(c.clone().sub(a)).normalize();
-            const outward=anchor.clone().sub(toWorld([0,0,0]));
+            const outward=anchor.clone().sub(new THREE.Vector3().applyMatrix4(lesson.referenceFrame));
             if(normal.dot(outward)<0)normal.negate();
             const mixed=reference.mixed?{
                 strokes:reference.strokes.map(stroke=>({...stroke,points:stroke.points.map(toWorld),
@@ -182,7 +186,8 @@
                 marks:reference.marks.map(toWorld)
             }:{};
             const boundaries=reference.boundaries?.map(loop=>loop.map(toWorld));
-            return lesson.cachedReference={...reference,...mixed,faces,boundaries,anchor,normal,symbol,base};
+            const axis=reference.axis&&new THREE.Vector3(...reference.axis).transformDirection(lesson.referenceFrame);
+            return lesson.cachedReference={...reference,...mixed,faces,boundaries,anchor,normal,axis,symbol,base};
         }
         if(reference.vertices){
             const vertices=reference.vertices.map(toWorld);

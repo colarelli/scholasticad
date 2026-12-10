@@ -78,7 +78,7 @@
             // Screen-space spacing in CSS pixels. The surface triangles clip the
             // pattern and the existing depth buffer hides it behind the solid.
             surfaceMaterial=new THREE.ShaderMaterial({
-                uniforms:{pixelRatio:{value:1},hatch:{value:ideal?.46:1},veil:{value:ideal?0:.16},
+                uniforms:{pixelRatio:{value:1},hatch:{value:ideal?.46:reference.curved?.68:1},veil:{value:ideal?0:reference.curved?.08:.16},
                     pitch:{value:ideal?19:12},ink:{value:new THREE.Color(mainColor)}},
                 vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
                 fragmentShader:`
