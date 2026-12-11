@@ -50,7 +50,7 @@ sugarcadApp.factory('lessonNetInteraction',function(){
                     return null;
                 }
                 return {mesh,lesson:current,definition:current.netDefinition(edit.netTopology,edit.base),
-                    percent:edit.netPercent,highlight:edit.highlight,base:edit.base,formatLength:scope.formatLessonResult};
+                    percent:Number(edit.netPercent),highlight:edit.highlight,base:edit.base,formatLength:scope.formatLessonResult};
             });
             frame(lesson);
             scope.render();
@@ -62,7 +62,7 @@ sugarcadApp.factory('lessonNetInteraction',function(){
         }
         scope.frameLessonNet=()=>{
             const lesson=readLesson();
-            if(net&&admitted(lesson))frame(lesson,edit.netPercent);
+            if(net&&admitted(lesson))frame(lesson,Number(edit.netPercent));
         };
         scope.updateLessonNet=()=>{
             scope.cancelLessonCameraMotion?.();

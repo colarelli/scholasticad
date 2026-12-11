@@ -65,6 +65,11 @@ for(let n=3;n<=12;n++){
             const perpendicular=flat[0][3].clone().sub(flat[0][0]).normalize();
             const heights=band.map(point=>point.dot(perpendicular));
             close(Math.max(...heights)-Math.min(...heights),height);
+            for(const total of [true,false]){
+                const [width,altitude]=geometry.dimensions(flat,total);
+                close(width.start.distanceTo(width.end),total?measured.P:measured.l);
+                close(altitude.start.distanceTo(altitude.end),height);
+            }
             close(flat.reduce((sum,face)=>sum+area(face),0),measured.S);
             for(let step=0;step<=100;step++){
                 const pose=geometry.points(step/100);

@@ -41,6 +41,7 @@
             direction=vertical.clone().addScaledVector(tangent,.16).addScaledVector(inward(lower,attachment),-.44);
         }
         return {faces,edges:boxNet.edges(faces),direction,selected,topology,
+            dimensions:topology==='strip'?(points,total)=>dimensions(points,total,count,radius,height):null,
             points:opening=>evaluate(faces,opening,anchor)};
     }
 
@@ -81,6 +82,25 @@
             id:net.faces[index].id,kind:net.faces[index].kind,
             points:face.map(([u,v])=>[(156-width*scale)/2+(u-x)*scale,(112-height*scale)/2+(v-y)*scale].join(',')).join(' ')
         }));
+    }
+
+    function dimensions(points,total,count,radius,height){
+        const origin=points[0][0];
+        const horizontal=points[0][1].clone().sub(origin).normalize();
+        const vertical=points[0][3].clone().sub(origin).normalize();
+        const positions=points.flat().map(point=>point.clone().sub(origin));
+        const upper=total?Math.max(...positions.map(point=>point.dot(vertical))):height;
+        const left=Math.min(0,...positions.map(point=>point.dot(horizontal)));
+        const side=2*radius*Math.sin(Math.PI/count);
+        const margin=Math.max(2,Math.min(height,side)*.18);
+        const at=(x,y)=>origin.clone().addScaledVector(horizontal,x).addScaledVector(vertical,y);
+        const width=total?count*side:side;
+        return [
+            {start:at(0,upper+margin),end:at(width,upper+margin),anchor:at(width/2,upper+2*margin),
+                tick:vertical.clone().multiplyScalar(margin*.25)},
+            {start:at(left-margin,0),end:at(left-margin,height),anchor:at(left-2*margin,height/2),
+                tick:horizontal.clone().multiplyScalar(margin*.25)}
+        ];
     }
 
     function selected(symbol,face,base){

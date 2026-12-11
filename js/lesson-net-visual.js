@@ -7,7 +7,7 @@
         let panels, border, fold, previousLesson, definition, opening, points, shape, dimensions;
         function release(object){
             scene.remove(object);
-            object.geometry?.dispose();
+            if(!object.isSprite)object.geometry.dispose();
             object.material.map?.dispose();
             object.material.dispose();
         }
@@ -102,21 +102,7 @@
             const labels=[(total?'P = ':'l = ')+format(total?lesson.P:lesson.l)+' mm','h = '+format(lesson.h)+' mm'];
             if(dimensions?.lesson!==lesson||dimensions.net!==net||dimensions.labels.join()!==labels.join()){
                 removeDimensions();
-                const origin=points[0][0];
-                const horizontal=points[0][1].clone().sub(origin).normalize();
-                const vertical=points[0][3].clone().sub(origin).normalize();
-                const positions=points.flat().map(point=>point.clone().sub(origin));
-                const upper=Math.max(...positions.map(point=>point.dot(vertical)));
-                const left=Math.min(0,...positions.map(point=>point.dot(horizontal)));
-                const margin=Math.max(2,Math.min(lesson.h,lesson.l)*.18);
-                const at=(x,y)=>origin.clone().addScaledVector(horizontal,x).addScaledVector(vertical,y);
-                const length=total?lesson.P:lesson.l;
-                const pairs=[
-                    [at(0,upper+margin),at(length,upper+margin),vertical,at(length/2,upper+2*margin)],
-                    [at(left-margin,0),at(left-margin,lesson.h),horizontal,at(left-2*margin,lesson.h/2)]
-                ];
-                const items=pairs.map(([start,end,perpendicular,anchor],index)=>{
-                    const tick=perpendicular.clone().multiplyScalar(margin*.25);
+                const items=net.dimensions(points,total).map(({start,end,anchor,tick},index)=>{
                     const geometry=new THREE.BufferGeometry().setFromPoints([
                         start,end,start.clone().sub(tick),start.clone().add(tick),end.clone().sub(tick),end.clone().add(tick)
                     ]);
@@ -151,25 +137,32 @@
             }
         }
         function workplaneMaterials(scope){
-            if(!scope.grid?.visible&&!scope.plane2?.visible)return [];
-            const plane=scope.plane2;
-            if(!plane)return [];
-            const normal=new THREE.Vector3(0,0,1).transformDirection(plane.matrixWorld);
-            const origin=plane.getWorldPosition(new THREE.Vector3());
-            const distances=points.flat().map(point=>point.clone().sub(origin).dot(normal));
-            const low=Math.min(...distances), high=Math.max(...distances);
-            if(low>1e-5 || high< -1e-5)return [];
-            const materials=new Set(plane.visible?[plane.material]:[]);
-            scope.grid?.traverse(object=>{
+            const materials=new Set();
+            const collect=root=>root?.traverseVisible(object=>{
                 if(object.material)for(const material of [].concat(object.material))materials.add(material);
             });
+            const interferes=plane=>{
+                const origin=plane.getWorldPosition(new THREE.Vector3());
+                const normal=new THREE.Vector3(0,0,1).transformDirection(plane.matrixWorld);
+                const distances=points.flat().map(point=>point.clone().sub(origin).dot(normal));
+                const eye=scope.camera.isOrthographicCamera
+                    ? scope.camera.getWorldDirection(new THREE.Vector3()).negate()
+                    : scope.camera.position.clone().sub(origin);
+                const side=eye.dot(normal);
+                return !(Math.min(...distances)>1e-5&&side>=0||Math.max(...distances)< -1e-5&&side<=0);
+            };
+            const {grid,plane2,maxHeightPlane}=scope;
+            if((grid?.visible||plane2?.visible)&&plane2&&interferes(plane2)){
+                collect(grid);
+                collect(plane2);
+            }
+            if(maxHeightPlane?.visible&&interferes(maxHeightPlane))collect(maxHeightPlane);
             return [...materials].map(material=>[material,material.depthWrite,material.opacity,material.transparent]);
         }
         return {
             draw(scope,state,drawMain){
                 const {mesh,lesson,definition:net,percent,highlight,base}=state;
                 update(lesson,net,percent);
-                updateDimensions(scope,state);
                 const {renderer,camera}=scope;
                 for(const [index,panel] of panels.entries()){
                     const uniforms=panel.material.uniforms;
@@ -196,6 +189,7 @@
                         material.transparent=true;
                     }
                     drawMain();
+                    updateDimensions(scope,state);
                     renderer.autoClear=false;
                     renderer.render(scene,camera);
                 }finally{

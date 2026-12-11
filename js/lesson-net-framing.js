@@ -6,6 +6,14 @@
         const samples=percent===undefined?Array.from({length:41},(_,i)=>i/40):[percent/100];
         const points=samples.map(opening=>net.points(opening).flat()
             .map(point=>point.applyMatrix4(frame))).flat();
+        if(net.dimensions&&(percent===undefined||percent===100)){
+            const flat=net.points(1);
+            for(const total of [true,false]){
+                for(const {start,end,anchor} of net.dimensions(flat,total)){
+                    points.push(...[start,end,anchor].map(point=>point.applyMatrix4(frame)));
+                }
+            }
+        }
         const width=viewport.width, height=viewport.height;
         if(width<220||height<200)return null;
         const direction=net.direction.clone().transformDirection(frame);
@@ -27,7 +35,7 @@
         const orthographic=camera.isOrthographicCamera;
         const canvasWidth=viewport.canvasWidth||width;
         const aspect=canvasWidth/height;
-        const safe={left:-1+128/canvasWidth,right:-1+2*(width-22)/canvasWidth,
+        const safe={left:-1+128/canvasWidth,right:-1+2*(width-(net.dimensions?58:22))/canvasWidth,
             top:1-(lesson.prism?286:230)/height,bottom:-1+126/height};
         // Offset the interest point into the actual visible rectangle when the canvas also runs behind the sidebar.
         const origin=target.clone();
