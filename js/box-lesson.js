@@ -6,11 +6,12 @@ sugarcadApp.directive('boxLesson', function(){
         const references=window.ScholastiCADLessonReferences;
         const netEngine=window.ScholastiCADBoxNet;
         const overlay=window.ScholastiCADLessonOverlay;
-        let net, owner, topic, trigger;
+        let net, owner, trigger;
+        const disclosures=[];
         function closeNet(){
             if(!net)return;
-            topic?.removeEventListener('toggle',onTopicToggle);
-            topic=undefined;
+            for(const details of disclosures)details.removeEventListener('toggle',onTopicToggle);
+            disclosures.length=0;
             overlay.closeNet(net);
             net=undefined;
             owner=undefined;
@@ -34,7 +35,11 @@ sugarcadApp.directive('boxLesson', function(){
             if(lesson?.state!=='regular'||!scope.actualObject?.parent)return;
             owner=scope.actualObject.name;
             trigger=event.currentTarget;
-            topic=trigger.closest('details');
+            for(let parent=trigger.parentElement;parent;parent=parent.parentElement){
+                if(parent.tagName!=='DETAILS')continue;
+                disclosures.push(parent);
+                parent.addEventListener('toggle',onTopicToggle);
+            }
             if(!netEngine.supports(edit.highlight))edit.highlight=null;
             edit.netOpen=true;
             edit.netPercent=0;
@@ -44,12 +49,12 @@ sugarcadApp.directive('boxLesson', function(){
                 if(!mesh?.parent||mesh.name!==owner||!scope.scene.getObjectById(mesh.id)||
                     scope.activeContextualTool!=='settings'||current?.state!=='regular'){
                     closeNet();
+                    trigger=undefined;
                     scope.$evalAsync();
                     return null;
                 }
                 return {mesh,lesson:current,percent:edit.netPercent,highlight:edit.highlight};
             });
-            topic.addEventListener('toggle',onTopicToggle);
             scope.moveLessonCamera?.(window.ScholastiCADNetFraming.pose(lesson,scope.camera,view()),()=>edit.netOpen);
             scope.render();
         };
@@ -59,8 +64,8 @@ sugarcadApp.directive('boxLesson', function(){
             event.stopPropagation();
             if(!event.repeat)scope.toggleBoxNet(event);
         };
-        function onTopicToggle(){
-            if(topic.open)return;
+        function onTopicToggle(event){
+            if(event.currentTarget.open)return;
             scope.$evalAsync(scope.closeBoxNet);
         }
         scope.closeBoxNet=event=>{
@@ -70,10 +75,7 @@ sugarcadApp.directive('boxLesson', function(){
             trigger=undefined;
             scope.render();
         };
-        scope.$on('$destroy',()=>{
-            topic?.removeEventListener('toggle',onTopicToggle);
-            closeNet();
-        });
+        scope.$on('$destroy',closeNet);
         scope.highlightBoxMeasure=symbol=>{ edit.highlight=edit.highlight===symbol?null:symbol; edit.observe(); };
         let previousMesh, previousKey, lesson;
         scope.getBoxLesson=function(){
