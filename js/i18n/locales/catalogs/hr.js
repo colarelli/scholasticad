@@ -186,6 +186,7 @@ window.ScholastiCADBootstrapLocales.hr = {
     "meshProperties.boxLesson.boxDiagram": "Kvadar širine a, dubine b i visine h",
     "meshProperties.boxLesson.boxIntro": "Kvadar nastaje podizanjem pravokutnika u visinu. Suprotne plohe su jednake.",
     "meshProperties.boxLesson.netFrame": "Kadriraj",
+    "meshProperties.prismLesson.netFixedBase": "Nepomična baza",
     "meshProperties.prismLesson.netTopology": "Raspored mreže",
     "meshProperties.prismLesson.netStrip": "Traka",
     "meshProperties.prismLesson.netRadial": "Radijalno",

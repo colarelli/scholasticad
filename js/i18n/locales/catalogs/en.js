@@ -397,6 +397,7 @@ window.ScholastiCADBootstrapLocales.en = {
     "meshProperties.boxLesson.otherDiagonals": "The other two pairs of faces may have different diagonals.",
     "meshProperties.boxLesson.cubeNetNote": "The net consists of six congruent squares.",
     "meshProperties.boxLesson.netFrame": "Frame",
+    "meshProperties.prismLesson.netFixedBase": "Fixed base",
     "meshProperties.prismLesson.netTopology": "Net layout",
     "meshProperties.prismLesson.netStrip": "Strip",
     "meshProperties.prismLesson.netRadial": "Radial",

@@ -186,6 +186,7 @@ window.ScholastiCADBootstrapLocales.es = {
     "meshProperties.boxLesson.boxDiagram": "Prisma rectangular con anchura a, profundidad b y altura h",
     "meshProperties.boxLesson.boxIntro": "Un prisma rectangular se obtiene al elevar un rectángulo. Sus caras opuestas son iguales.",
     "meshProperties.boxLesson.netFrame": "Encuadrar",
+    "meshProperties.prismLesson.netFixedBase": "Base fija",
     "meshProperties.prismLesson.netTopology": "Disposición del desarrollo",
     "meshProperties.prismLesson.netStrip": "En banda",
     "meshProperties.prismLesson.netRadial": "Radial",

@@ -186,6 +186,7 @@ window.ScholastiCADBootstrapLocales["ar-Latn-x-3arabizi"] = {
     "meshProperties.boxLesson.boxDiagram": "Motawazi mostatil, el 3ard a wel 3omq b wel irtifa3 h",
     "meshProperties.boxLesson.boxIntro": "Lamma nemadded mostatil le fo2 bene3mel motawazi mostatil. Kol weghein mo2ablein zayy ba3d.",
     "meshProperties.boxLesson.netFrame": "Kadder",
+    "meshProperties.prismLesson.netFixedBase": "El qa3da eth-thabta",
     "meshProperties.prismLesson.netTopology": "Tartib el patron",
     "meshProperties.prismLesson.netStrip": "Fi bande",
     "meshProperties.prismLesson.netRadial": "Radial",

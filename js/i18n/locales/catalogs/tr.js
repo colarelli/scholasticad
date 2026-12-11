@@ -186,6 +186,7 @@ window.ScholastiCADBootstrapLocales.tr = {
     "meshProperties.boxLesson.boxDiagram": "Genişliği a, derinliği b, yüksekliği h olan dikdörtgenler prizması",
     "meshProperties.boxLesson.boxIntro": "Bir dikdörtgenler prizması, bir dikdörtgenin yukarı doğru uzatılmasıyla oluşur. Karşılıklı yüzleri eştir.",
     "meshProperties.boxLesson.netFrame": "Kadrajla",
+    "meshProperties.prismLesson.netFixedBase": "Sabit taban",
     "meshProperties.prismLesson.netTopology": "Açınım düzeni",
     "meshProperties.prismLesson.netStrip": "Şerit",
     "meshProperties.prismLesson.netRadial": "Radyal",

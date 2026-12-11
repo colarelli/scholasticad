@@ -186,6 +186,7 @@ window.ScholastiCADBootstrapLocales.fr = {
     "meshProperties.boxLesson.boxDiagram": "Pavé droit de largeur a, de profondeur b et de hauteur h",
     "meshProperties.boxLesson.boxIntro": "Un pavé droit s'obtient en prolongeant un rectangle en hauteur. Ses faces opposées sont égales.",
     "meshProperties.boxLesson.netFrame": "Cadrer",
+    "meshProperties.prismLesson.netFixedBase": "Base fixe",
     "meshProperties.prismLesson.netTopology": "Disposition du patron",
     "meshProperties.prismLesson.netStrip": "En bande",
     "meshProperties.prismLesson.netRadial": "Radial",

@@ -186,6 +186,7 @@ window.ScholastiCADBootstrapLocales.sq = {
     "meshProperties.boxLesson.boxDiagram": "Prizëm drejtkëndor me gjerësi a, thellësi b dhe lartësi h",
     "meshProperties.boxLesson.boxIntro": "Prizmi drejtkëndor formohet duke e zgjatur një drejtkëndësh në lartësi. Faqet përballë janë të barabarta.",
     "meshProperties.boxLesson.netFrame": "Kadro",
+    "meshProperties.prismLesson.netFixedBase": "Baza fikse",
     "meshProperties.prismLesson.netTopology": "Renditja e shpalosjes",
     "meshProperties.prismLesson.netStrip": "Në brez",
     "meshProperties.prismLesson.netRadial": "Radiale",

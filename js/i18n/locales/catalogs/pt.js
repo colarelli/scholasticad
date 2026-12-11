@@ -186,6 +186,7 @@ window.ScholastiCADBootstrapLocales.pt = {
     "meshProperties.boxLesson.boxDiagram": "Prisma retangular de largura a, profundidade b e altura h",
     "meshProperties.boxLesson.boxIntro": "Um prisma retangular obtém-se prolongando um retângulo em altura. As faces opostas são iguais.",
     "meshProperties.boxLesson.netFrame": "Enquadrar",
+    "meshProperties.prismLesson.netFixedBase": "Base fixa",
     "meshProperties.prismLesson.netTopology": "Disposição da planificação",
     "meshProperties.prismLesson.netStrip": "Em faixa",
     "meshProperties.prismLesson.netRadial": "Radial",

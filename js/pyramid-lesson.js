@@ -105,7 +105,7 @@ sugarcadApp.directive('pyramidLesson', function(lessonNetInteraction){
         let diagramDefinition,diagram;
         scope.prismNetDiagram=lesson=>{
             if(!lesson.netDefinition)return [];
-            const definition=lesson.netDefinition(edit.netTopology,edit.base);
+            const definition=lesson.netDefinition(edit.netTopology,edit.netFixedBase);
             if(definition!==diagramDefinition){
                 diagramDefinition=definition;
                 diagram=prismNet.diagram(definition);

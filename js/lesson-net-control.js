@@ -16,7 +16,9 @@ sugarcadApp.factory('lessonNetInteraction',function(){
         function view(){
             const canvas=scope.renderer.domElement.getBoundingClientRect();
             const sidebar=document.querySelector('#mesh-properties-box').getBoundingClientRect();
+            const panel=document.querySelector('.lesson-net-control')?.getBoundingClientRect();
             return {left:canvas.left,top:canvas.top,width:Math.min(canvas.right,sidebar.left)-canvas.left,
+                panelBottom:panel?panel.bottom-canvas.top:0,
                 height:canvas.height,canvasWidth:canvas.width};
         }
         scope.netControlStyle=()=>{
@@ -39,6 +41,7 @@ sugarcadApp.factory('lessonNetInteraction',function(){
             edit.netOpen=true;
             edit.netPercent=0;
             edit.netTopology='strip';
+            edit.netFixedBase='lower';
             net=overlay.showNet(()=>{
                 const mesh=scope.actualObject;
                 const current=readLesson();
@@ -49,14 +52,14 @@ sugarcadApp.factory('lessonNetInteraction',function(){
                     scope.$evalAsync();
                     return null;
                 }
-                return {mesh,lesson:current,definition:current.netDefinition(edit.netTopology,edit.base),
+                return {mesh,lesson:current,definition:current.netDefinition(edit.netTopology,edit.netFixedBase),
                     percent:Number(edit.netPercent),highlight:edit.highlight,base:edit.base,formatLength:scope.formatLessonResult};
             });
             frame(lesson);
             scope.render();
         };
         function frame(lesson,percent){
-            const definition=lesson.netDefinition(edit.netTopology,edit.base);
+            const definition=lesson.netDefinition(edit.netTopology,edit.netFixedBase);
             const pose=window.ScholastiCADNetFraming.pose(lesson,scope.camera,view(),definition,percent);
             scope.moveLessonCamera?.(pose,()=>edit.netOpen);
         }

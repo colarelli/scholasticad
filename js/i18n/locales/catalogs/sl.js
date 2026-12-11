@@ -186,6 +186,7 @@ window.ScholastiCADBootstrapLocales.sl = {
     "meshProperties.boxLesson.boxDiagram": "Kvader s širino a, globino b in višino h",
     "meshProperties.boxLesson.boxIntro": "Kvader nastane, ko pravokotnik razširimo v višino. Nasprotni ploskvi sta skladni.",
     "meshProperties.boxLesson.netFrame": "Uokviri",
+    "meshProperties.prismLesson.netFixedBase": "Nepremična osnova",
     "meshProperties.prismLesson.netTopology": "Razporeditev mreže",
     "meshProperties.prismLesson.netStrip": "Trak",
     "meshProperties.prismLesson.netRadial": "Radialno",

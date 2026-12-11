@@ -186,6 +186,7 @@ window.ScholastiCADBootstrapLocales.el = {
     "meshProperties.boxLesson.boxDiagram": "Ορθογώνιο παραλληλεπίπεδο με πλάτος a, βάθος b και ύψος h",
     "meshProperties.boxLesson.boxIntro": "Ένα ορθογώνιο παραλληλεπίπεδο προκύπτει αν επεκτείνουμε ένα ορθογώνιο προς τα πάνω. Οι απέναντι έδρες του είναι ίσες.",
     "meshProperties.boxLesson.netFrame": "Προσαρμογή προβολής",
+    "meshProperties.prismLesson.netFixedBase": "Σταθερή βάση",
     "meshProperties.prismLesson.netTopology": "Διάταξη αναπτύγματος",
     "meshProperties.prismLesson.netStrip": "Λωρίδα",
     "meshProperties.prismLesson.netRadial": "Ακτινωτή",

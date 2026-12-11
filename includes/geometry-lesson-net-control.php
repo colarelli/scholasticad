@@ -26,4 +26,12 @@
         <option value="strip">[[i18n.t('meshProperties.prismLesson.netStrip')]]</option>
         <option value="radial">[[i18n.t('meshProperties.prismLesson.netRadial')]]</option>
     </select>
+    <div ng-if="lesson.prism && <?= $netEdit ?>.netTopology === 'radial'" class="lesson-net-fixed-base">
+        <label for="<?= $netId ?>-fixed-base">[[i18n.t('meshProperties.prismLesson.netFixedBase')]]</label>
+        <select id="<?= $netId ?>-fixed-base" class="cad-select lesson-net-topology"
+            ng-model="<?= $netEdit ?>.netFixedBase" ng-change="updateLessonNet()">
+            <option value="lower">[[i18n.t('meshProperties.geometryLesson.sceneReference.lowerBase')]]</option>
+            <option value="upper">[[i18n.t('meshProperties.geometryLesson.sceneReference.upperBase')]]</option>
+        </select>
+    </div>
 </section></div>

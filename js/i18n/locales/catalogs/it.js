@@ -397,6 +397,7 @@ window.ScholastiCADBootstrapLocales.it = {
     "meshProperties.boxLesson.otherDiagonals": "Le altre due coppie di facce possono avere diagonali diverse.",
     "meshProperties.boxLesson.cubeNetNote": "Lo sviluppo è formato da sei quadrati congruenti.",
     "meshProperties.boxLesson.netFrame": "Inquadra",
+    "meshProperties.prismLesson.netFixedBase": "Base fissa",
     "meshProperties.prismLesson.netTopology": "Topologia dello sviluppo",
     "meshProperties.prismLesson.netStrip": "A fascia",
     "meshProperties.prismLesson.netRadial": "Radiale",
