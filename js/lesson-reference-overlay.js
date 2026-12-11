@@ -1,12 +1,33 @@
 /* Render-only pass. Its objects never enter the modelling scene. */
 (function(){
     'use strict';
-    let active, visual;
+    let active, visual, currentNet;
     const colorCSS=color=>'#'+color.toString(16).padStart(6,'0');
     function dispose(){
         if(!visual) return;
         visual.resources.forEach(resource=>resource.dispose());
         visual = undefined;
+    }
+    function createSurfaceMaterial({strength,veil,pitch,base}){
+        return new THREE.ShaderMaterial({
+                uniforms:{pixelRatio:{value:1},hatch:{value:strength},veil:{value:veil},
+                    pitch:{value:pitch},ink:{value:new THREE.Color(0xa04712)}, base:{value:base||new THREE.Color()}},
+                vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+                fragmentShader:`
+                    uniform float pixelRatio,hatch,veil,pitch;
+                    uniform vec3 ink,base;
+                    void main(){
+                        vec2 pixel=gl_FragCoord.xy/pixelRatio;
+                        float lineDistance=abs(fract((pixel.x+pixel.y)/pitch+0.5)-0.5)*pitch;
+                        float edge=1.0-smoothstep(1.0,2.2,lineDistance);
+                        float stroke=1.0-smoothstep(0.35,1.2,lineDistance);
+                        vec3 color=mix(mix(ink,vec3(1.0),edge),ink,stroke);
+                        float opacity=max(veil,edge*hatch*.88);
+                        gl_FragColor=${base?'vec4(mix(base,color,opacity),1.0)':'vec4(color,opacity)'};
+                    }`,
+                transparent:!base,depthTest:true,depthWrite:!!base,side:THREE.DoubleSide,
+                polygonOffset:true,polygonOffsetFactor:base?1:-1,polygonOffsetUnits:base?1:-2
+            });
     }
     function build(reference, symbol){
         const scene = new THREE.Scene();
@@ -77,23 +98,8 @@
             geometry.addAttribute('position',new THREE.Float32BufferAttribute(positions,3));
             // Screen-space spacing in CSS pixels. The surface triangles clip the
             // pattern and the existing depth buffer hides it behind the solid.
-            surfaceMaterial=new THREE.ShaderMaterial({
-                uniforms:{pixelRatio:{value:1},hatch:{value:ideal?.46:reference.curved?.68:1},veil:{value:ideal?0:reference.curved?.08:.16},
-                    pitch:{value:ideal?19:12},ink:{value:new THREE.Color(mainColor)}},
-                vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-                fragmentShader:`
-                    uniform float pixelRatio,hatch,veil,pitch;
-                    uniform vec3 ink;
-                    void main(){
-                        vec2 pixel=gl_FragCoord.xy/pixelRatio;
-                        float lineDistance=abs(fract((pixel.x+pixel.y)/pitch+0.5)-0.5)*pitch;
-                        float edge=1.0-smoothstep(1.0,2.2,lineDistance);
-                        float stroke=1.0-smoothstep(0.35,1.2,lineDistance);
-                        vec3 color=mix(mix(ink,vec3(1.0),edge),ink,stroke);
-                        gl_FragColor=vec4(color,max(veil,edge*hatch*.88));
-                    }`,
-                transparent:true,depthTest:true,depthWrite:false,side:THREE.DoubleSide,
-                polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2
+            surfaceMaterial=createSurfaceMaterial({
+                strength:ideal?.46:reference.curved?.68:1,veil:ideal?0:reference.curved?.08:.16,pitch:ideal?19:12
             });
             const surface=new THREE.Mesh(geometry,surfaceMaterial);
             surface.name='lesson-surface';
@@ -196,6 +202,26 @@
     }
 
     window.ScholastiCADLessonOverlay = {
+        createSurfaceMaterial,
+        showNet(read){
+            currentNet?.visual.dispose();
+            currentNet={read,visual:window.ScholastiCADNetVisual.create(createSurfaceMaterial)};
+            return currentNet;
+        },
+        closeNet(net){
+            if(currentNet!==net)return;
+            currentNet.visual.dispose();
+            currentNet=undefined;
+        },
+        draw(scope,drawMain,omit){
+            const state=!omit&&currentNet?.read();
+            if(state){
+                currentNet.visual.draw(scope,state,drawMain);
+                return;
+            }
+            drawMain();
+            if(!omit)this.render(scope.renderer,scope.camera);
+        },
         bind(scope, edit, resolve){
             const read = (mesh,symbol) => {
                 if(scope.activeContextualTool !== 'settings' || mesh !== scope.actualObject || !mesh?.parent) return null;
