@@ -6,7 +6,7 @@ sugarcadApp.directive('boxLesson', function(){
         const references=window.ScholastiCADLessonReferences;
         const netEngine=window.ScholastiCADBoxNet;
         const overlay=window.ScholastiCADLessonOverlay;
-        let net, owner, topic;
+        let net, owner, topic, trigger;
         function closeNet(){
             if(!net)return;
             topic?.removeEventListener('toggle',onTopicToggle);
@@ -26,14 +26,15 @@ sugarcadApp.directive('boxLesson', function(){
         scope.netControlStyle=()=>{
             const bounds=view();
             return {right:Math.max(12,innerWidth-bounds.left-bounds.width+12)+'px',
-                top:bounds.top+16+'px',width:Math.min(220,Math.max(140,bounds.width-100))+'px'};
+                top:bounds.top+16+'px',width:Math.min(236,Math.max(140,bounds.width-100))+'px'};
         };
         scope.toggleBoxNet=event=>{
             if(net){scope.closeBoxNet();return;}
             const lesson=scope.getBoxLesson();
             if(lesson?.state!=='regular'||!scope.actualObject?.parent)return;
             owner=scope.actualObject.name;
-            topic=event.currentTarget.closest('details');
+            trigger=event.currentTarget;
+            topic=trigger.closest('details');
             if(!netEngine.supports(edit.highlight))edit.highlight=null;
             edit.netOpen=true;
             edit.netPercent=0;
@@ -62,10 +63,11 @@ sugarcadApp.directive('boxLesson', function(){
             if(topic.open)return;
             scope.$evalAsync(scope.closeBoxNet);
         }
-        scope.closeBoxNet=()=>{
-            topic?.removeEventListener('toggle',onTopicToggle);
-            topic=undefined;
+        scope.closeBoxNet=event=>{
+            const focus=event&&trigger?.isConnected;
             closeNet();
+            if(focus)trigger.focus();
+            trigger=undefined;
             scope.render();
         };
         scope.$on('$destroy',()=>{

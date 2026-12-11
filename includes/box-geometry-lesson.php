@@ -154,7 +154,7 @@
     <div class="lesson-net-heading">
         <label id="box-net-control-title" for="box-net-percent">[[i18n.t('meshProperties.boxLesson.netOpening')]]</label>
         <output for="box-net-percent">[[boxEdit.netPercent]]%</output>
-        <button type="button" ng-click="closeBoxNet()" ng-attr-aria-label="[[i18n.t('meshProperties.boxLesson.netClose')]]">×</button>
+        <button type="button" ng-click="closeBoxNet($event)" ng-attr-aria-label="[[i18n.t('meshProperties.boxLesson.netClose')]]">×</button>
     </div>
     <input id="box-net-percent" type="range" min="0" max="100" step="1" ng-model="boxEdit.netPercent"
         ng-change="render()" ng-attr-aria-valuetext="[[boxEdit.netPercent]]%">

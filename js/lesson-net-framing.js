@@ -28,7 +28,7 @@
         const canvasWidth=viewport.canvasWidth||width;
         const aspect=canvasWidth/height;
         const safe={left:-1+128/canvasWidth,right:-1+2*(width-22)/canvasWidth,
-            top:1-208/height,bottom:-1+126/height};
+            top:1-230/height,bottom:-1+126/height};
         // Offset the interest point into the actual visible rectangle when the canvas also runs behind the sidebar.
         const origin=target.clone();
         function test(distance){
