@@ -56,7 +56,7 @@
         const ids=new Map();
         for(const [index,face] of faces.entries()){
             face.corners.forEach((start,edge)=>{
-                const end=face.corners[(edge+1)%4];
+                const end=face.corners[(edge+1)%face.corners.length];
                 const key=[start.toArray().join(','),end.toArray().join(',')].sort().join('|');
                 if(!ids.has(key))ids.set(key,[]);
                 ids.get(key).push({index,edge});
@@ -86,5 +86,10 @@
     function supports(symbol){
         return ['B','S','box-lateral','box-pair-ab','box-pair-ah','box-pair-bh'].includes(symbol);
     }
-    return {layout,evaluate,edges,metricFrame,diagram,selected,supports};
+    function definition(a,b,h){
+        const faces=layout(a,b,h,'base');
+        return {faces,edges:edges(faces),direction:new THREE.Vector3(.47,1,.54),selected,
+            points:opening=>evaluate(faces,opening)};
+    }
+    return {layout,evaluate,edges,metricFrame,diagram,selected,supports,definition};
 });
