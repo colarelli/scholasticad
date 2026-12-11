@@ -4,13 +4,21 @@
     function create(surfaceMaterial){
         const engine=window.ScholastiCADBoxNet;
         const scene=new THREE.Scene();
-        let panels, border, fold, previousLesson, definition, opening, points, shape;
+        let panels, border, fold, previousLesson, definition, opening, points, shape, dimensions;
+        function release(object){
+            scene.remove(object);
+            object.geometry?.dispose();
+            object.material.map?.dispose();
+            object.material.dispose();
+        }
+        function removeDimensions(){
+            if(!dimensions)return;
+            for(const item of dimensions.items)for(const object of item.objects)release(object);
+            dimensions=undefined;
+        }
         function dispose(){
-            for(const object of [...scene.children]){
-                scene.remove(object);
-                object.geometry.dispose();
-                object.material.dispose();
-            }
+            removeDimensions();
+            for(const object of [...scene.children])release(object);
         }
         function allocate(net){
             dispose();
@@ -83,6 +91,65 @@
                 geometry.attributes.lineDistance.needsUpdate=true;
             }
         }
+        function updateDimensions(scope,{lesson,definition:net,percent,highlight,formatLength}){
+            const total=highlight==='prism-area-lateral';
+            if(net.topology!=='strip'||percent!==100||!total&&highlight!=='prism-area-face'){
+                removeDimensions();
+                return;
+            }
+            const color=0x315e8a;
+            const format=value=>formatLength?formatLength(value):String(value);
+            const labels=[(total?'P = ':'l = ')+format(total?lesson.P:lesson.l)+' mm','h = '+format(lesson.h)+' mm'];
+            if(dimensions?.lesson!==lesson||dimensions.net!==net||dimensions.labels.join()!==labels.join()){
+                removeDimensions();
+                const origin=points[0][0];
+                const horizontal=points[0][1].clone().sub(origin).normalize();
+                const vertical=points[0][3].clone().sub(origin).normalize();
+                const positions=points.flat().map(point=>point.clone().sub(origin));
+                const upper=Math.max(...positions.map(point=>point.dot(vertical)));
+                const left=Math.min(0,...positions.map(point=>point.dot(horizontal)));
+                const margin=Math.max(2,Math.min(lesson.h,lesson.l)*.18);
+                const at=(x,y)=>origin.clone().addScaledVector(horizontal,x).addScaledVector(vertical,y);
+                const length=total?lesson.P:lesson.l;
+                const pairs=[
+                    [at(0,upper+margin),at(length,upper+margin),vertical,at(length/2,upper+2*margin)],
+                    [at(left-margin,0),at(left-margin,lesson.h),horizontal,at(left-2*margin,lesson.h/2)]
+                ];
+                const items=pairs.map(([start,end,perpendicular,anchor],index)=>{
+                    const tick=perpendicular.clone().multiplyScalar(margin*.25);
+                    const geometry=new THREE.BufferGeometry().setFromPoints([
+                        start,end,start.clone().sub(tick),start.clone().add(tick),end.clone().sub(tick),end.clone().add(tick)
+                    ]);
+                    const line=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color,depthWrite:false}));
+                    const label=window.ScholastiCADLessonOverlay.createLabel(labels[index],anchor,color,false,true);
+                    label.name='lesson-net-dimension';
+                    scene.add(line,label);
+                    return {start,end,anchor,label,objects:[line,label]};
+                });
+                dimensions={lesson,net,labels,items};
+            }
+            const {camera,renderer}=scope, canvas=renderer.domElement.getBoundingClientRect();
+            const sidebar=document.querySelector('#mesh-properties-box').getBoundingClientRect();
+            const panel=document.querySelector('.lesson-net-control')?.getBoundingClientRect();
+            const right=Math.min(sidebar.left,canvas.right);
+            const height=28, width=112;
+            const scale=2*height/(canvas.height*Math.abs(camera.projectionMatrix.elements[5]));
+            const placed=[];
+            for(const item of dimensions.items){
+                const projected=item.anchor.clone().project(camera);
+                const x=canvas.left+(projected.x+1)*canvas.width/2, y=canvas.top+(1-projected.y)*canvas.height/2;
+                const a=item.start.clone().project(camera),b=item.end.clone().project(camera);
+                const length=Math.hypot((a.x-b.x)*canvas.width/2,(a.y-b.y)*canvas.height/2);
+                const overPanel=panel&&x+width/2>panel.left&&x-width/2<panel.right&&
+                    y+height/2>panel.top&&y-height/2<panel.bottom;
+                const visible=Math.abs(projected.z)<1&&length>=24&&!overPanel&&x-width/2>canvas.left+62&&
+                    x+width/2<right&&y-height/2>canvas.top&&y+height/2<canvas.bottom-54&&
+                    placed.every(point=>Math.abs(point.x-x)>width||Math.abs(point.y-y)>height);
+                if(visible)placed.push({x,y});
+                item.label.scale.set(4*scale,scale,1);
+                for(const object of item.objects)object.visible=visible;
+            }
+        }
         function workplaneMaterials(scope){
             if(!scope.grid?.visible&&!scope.plane2?.visible)return [];
             const plane=scope.plane2;
@@ -99,8 +166,10 @@
             return [...materials].map(material=>[material,material.depthWrite,material.opacity,material.transparent]);
         }
         return {
-            draw(scope,{mesh,lesson,definition:net,percent,highlight,base},drawMain){
+            draw(scope,state,drawMain){
+                const {mesh,lesson,definition:net,percent,highlight,base}=state;
                 update(lesson,net,percent);
+                updateDimensions(scope,state);
                 const {renderer,camera}=scope;
                 for(const [index,panel] of panels.entries()){
                     const uniforms=panel.material.uniforms;

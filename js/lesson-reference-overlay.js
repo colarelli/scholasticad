@@ -29,6 +29,30 @@
                 polygonOffset:true,polygonOffsetFactor:base?1:-1,polygonOffsetUnits:base?1:-2
             });
     }
+    function createLabel(symbol,anchor,color,depthTest=false,wide=false){
+        const canvas = document.createElement('canvas');
+        canvas.height=64;
+        canvas.width=wide?256:64;
+        const center=canvas.width/2;
+        const context = canvas.getContext('2d');
+        context.fillStyle = '#fff';
+        context.fillRect(6,6,canvas.width-12,52);
+        context.strokeStyle = colorCSS(color);
+        context.lineWidth = 3;
+        context.strokeRect(6,6,canvas.width-12,52);
+        context.fillStyle = context.strokeStyle;
+        context.font = wide?'bold 27px sans-serif':symbol.length>2?'bold 26px sans-serif':'bold 38px sans-serif';
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.fillText(symbol,center,34,canvas.width-20);
+        const label = new THREE.Sprite(new THREE.SpriteMaterial({
+            map:new THREE.CanvasTexture(canvas),depthTest,depthWrite:false,sizeAttenuation:false
+        }));
+        label.position.copy(anchor);
+        label.userData.anchor = anchor;
+        label.renderOrder = 3;
+        return label;
+    }
     function build(reference, symbol){
         const scene = new THREE.Scene();
         const resources=new Set(), lines=[], labels=[], markers=[];
@@ -59,25 +83,7 @@
             for(const resource of [geometry,material,outlineMaterial]) resources.add(resource);
         }
         function addLabel(symbol,anchor,color,depthTest=false){
-            const canvas = document.createElement('canvas');
-            canvas.width = canvas.height = 64;
-            const context = canvas.getContext('2d');
-            context.fillStyle = '#fff';
-            context.fillRect(6,6,52,52);
-            context.strokeStyle = colorCSS(color);
-            context.lineWidth = 3;
-            context.strokeRect(6,6,52,52);
-            context.fillStyle = context.strokeStyle;
-            context.font = symbol.length>2?'bold 26px sans-serif':'bold 38px sans-serif';
-            context.textAlign = 'center';
-            context.textBaseline = 'middle';
-            context.fillText(symbol,32,34);
-            const label = new THREE.Sprite(new THREE.SpriteMaterial({
-                map:new THREE.CanvasTexture(canvas),depthTest,depthWrite:false,sizeAttenuation:false
-            }));
-            label.position.copy(anchor);
-            label.userData.anchor = anchor;
-            label.renderOrder = 3;
+            const label=createLabel(symbol,anchor,color,depthTest);
             scene.add(label);
             labels.push(label);
             resources.add(label.material);
@@ -203,6 +209,7 @@
 
     window.ScholastiCADLessonOverlay = {
         createSurfaceMaterial,
+        createLabel,
         showNet(read){
             currentNet?.visual.dispose();
             currentNet={read,visual:window.ScholastiCADNetVisual.create(createSurfaceMaterial)};
