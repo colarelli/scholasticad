@@ -62,11 +62,13 @@ for(let n=3;n<=12;n++){
             const band=flat.slice(0,n).flat();
             const extent=band.map(point=>point.dot(direction));
             close(Math.max(...extent)-Math.min(...extent),measured.P);
-            close(Math.max(...band.map(point=>point.y))-Math.min(...band.map(point=>point.y)),height);
+            const perpendicular=flat[0][3].clone().sub(flat[0][0]).normalize();
+            const heights=band.map(point=>point.dot(perpendicular));
+            close(Math.max(...heights)-Math.min(...heights),height);
             close(flat.reduce((sum,face)=>sum+area(face),0),measured.S);
             for(let step=0;step<=100;step++){
                 const pose=geometry.points(step/100);
-                assert.deepEqual(pose[0],closed[0]);
+                pose[n].forEach((point,i)=>close(point.distanceTo(closed[n][i]),0));
                 assert.deepEqual(collisions(pose),[],'intersection at '+step+'%');
                 for(const {first,second,hinge} of edges){
                     const [a,b]=segment(pose,first),[c,d]=segment(pose,second);
@@ -92,6 +94,35 @@ test('world metric frame follows a reflected, rotated and translated prism',()=>
     const closed=effective.points(0).map(face=>face.map(point=>point.applyMatrix4(metric)));
     closed.forEach((face,i)=>face.forEach((point,j)=>close(point.distanceTo(canonical.faces[i].corners[j].clone().applyMatrix4(matrix)),0)));
     const world=effective.points(1).map(face=>face.map(point=>point.applyMatrix4(metric)));
-    assert.deepEqual(world[0],closed[0]);
+    world[5].forEach((point,i)=>close(point.distanceTo(closed[5][i]),0));
     close(world.reduce((s,f)=>s+area(f),0),closed.reduce((s,f)=>s+area(f),0));
+});
+
+
+test('radial nets preserve either selected cap for 3 to 12 sides',()=>{
+    for(let n=3;n<=12;n++){
+        const profile=prism.prismProfile({radialSegments:n,thetaStart:.37});
+        for(const height of [3,20,60,160])for(const base of ['lower','upper']){
+            const geometry=net.definition(profile,29,height,'radial',base);
+            const closed=geometry.points(0),flat=geometry.points(1);
+            assert.equal(geometry.faces[0].id,base);
+            assert.equal(geometry.edges.filter(edge=>edge.hinge).length,n+1);
+            assert.ok(flat.flat().every(p=>Math.abs(p.y-closed[0][0].y)<epsilon));
+            const total=closed.reduce((sum,face)=>sum+area(face),0);
+            for(let step=0;step<=100;step++){
+                const pose=geometry.points(step/100);
+                assert.deepEqual(pose[0],closed[0]);
+                assert.deepEqual(collisions(pose),[],'intersection at '+step+'%');
+                close(pose.reduce((sum,face)=>sum+area(face),0),total);
+                for(const {first,second,hinge} of geometry.edges){
+                    const [p,q]=segment(pose,first),[a,b]=segment(closed,first);
+                    close(p.distanceTo(q),a.distanceTo(b));
+                    if(hinge){
+                        const [u,v]=segment(pose,second);
+                        close(Math.min(p.distanceTo(u)+q.distanceTo(v),p.distanceTo(v)+q.distanceTo(u)),0);
+                    }
+                }
+            }
+        }
+    }
 });

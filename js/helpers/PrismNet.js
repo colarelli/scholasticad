@@ -3,36 +3,51 @@
     else root.ScholastiCADPrismNet=factory(root.THREE,root.ScholastiCADBoxNet);
 })(globalThis,function(THREE,boxNet){
     'use strict';
-    function definition(profile,radius,height){
+    function definition(profile,radius,height,topology='strip',base='lower'){
         const lower=profile.vertices.map(({x,z})=>new THREE.Vector3(x*radius,-height/2,z*radius));
         const upper=lower.map(point=>point.clone().setY(height/2));
         const count=lower.length;
         const vertical=new THREE.Vector3(0,1,0);
-        const faces=lower.map((point,index)=>{
+        const sides=lower.map((point,index)=>{
             const next=(index+1)%count;
-            return {id:'side-'+index,kind:'side',corners:[point,lower[next],upper[next],upper[index]],
-                parent:index?index-1:undefined,pivot:point,direction:vertical,angle:-2*Math.PI/count};
+            return {id:'side-'+index,kind:'side',corners:[point,lower[next],upper[next],upper[index]]};
         });
-        const attachment=Math.floor((count-1)/2);
-        for(const [id,ring] of [['lower',lower],['upper',upper]]){
-            const pivot=ring[attachment];
-            const next=ring[(attachment+1)%count];
-            const direction=next.clone().sub(pivot).normalize();
-            const inward=pivot.clone().lerp(next,.5).setY(0).negate().normalize();
-            const outward=vertical.clone().multiplyScalar(id==='upper'?1:-1);
-            const angle=Math.sign(direction.clone().cross(inward).dot(outward))*Math.PI/2;
-            faces.push({id,kind:'base',corners:ring,parent:attachment,pivot,direction,angle});
+        function hinge(face,parent,ring,index,from,to){
+            const pivot=ring[index];
+            const direction=ring[(index+1)%count].clone().sub(pivot).normalize();
+            const angle=Math.sign(direction.clone().cross(from).dot(to))*Math.PI/2;
+            return {...face,parent,pivot,direction,angle};
         }
-        const axis=lower[1].clone().sub(lower[0]).normalize();
-        const outward=lower[0].clone().lerp(lower[1],.5).setY(0).normalize();
-        const direction=outward.addScaledVector(axis,-.26).add(new THREE.Vector3(0,.27,0));
-        return {faces,edges:boxNet.edges(faces),direction,selected,points:opening=>evaluate(faces,opening)};
+        const inward=(ring,index)=>ring[index].clone().lerp(ring[(index+1)%count],.5).setY(0).negate().normalize();
+        const caps=[{id:'lower',kind:'base',corners:lower},{id:'upper',kind:'base',corners:upper}];
+        let faces, direction, anchor;
+        if(topology==='radial'){
+            const fixed=base==='upper'?1:0;
+            const root=caps[fixed], opposite=caps[1-fixed];
+            const toward=vertical.clone().multiplyScalar(fixed?-1:1);
+            faces=[root,...sides.map((face,index)=>hinge(face,0,root.corners,index,toward,inward(root.corners,index).negate())),
+                hinge(opposite,1,opposite.corners,0,inward(opposite.corners,0),toward)];
+            direction=new THREE.Vector3(.36,toward.y,.45);
+        }else{
+            const attachment=Math.floor((count-1)/2);
+            faces=sides.map((face,index)=>index?{...face,parent:index-1,pivot:lower[index],
+                direction:vertical,angle:-2*Math.PI/count}:face);
+            faces.push(...caps.map((face,index)=>hinge(face,attachment,face.corners,attachment,
+                inward(face.corners,attachment),vertical.clone().multiplyScalar(index?1:-1))));
+            // Express the existing strip in the moving lower cap's frame.
+            // Applying one common inverse preserves the entire relative motion.
+            anchor=count;
+            const tangent=lower[(attachment+1)%count].clone().sub(lower[attachment]).normalize();
+            direction=vertical.clone().addScaledVector(tangent,.16).addScaledVector(inward(lower,attachment),-.44);
+        }
+        return {faces,edges:boxNet.edges(faces),direction,selected,topology,
+            points:opening=>evaluate(faces,opening,anchor)};
     }
 
-    function evaluate(faces,opening){
+    function evaluate(faces,opening,anchor){
         const angleFraction=THREE.Math.clamp(opening,0,1);
         const transforms=[];
-        return faces.map(face=>{
+        for(const face of faces){
             const transform=new THREE.Matrix4();
             if(face.parent!==undefined){
                 const {x,y,z}=face.pivot;
@@ -42,14 +57,22 @@
                     .premultiply(transforms[face.parent]);
             }
             transforms.push(transform);
-            return face.corners.map(point=>point.clone().applyMatrix4(transform));
-        });
+        }
+        const fixed=anchor===undefined?null:new THREE.Matrix4().getInverse(transforms[anchor]);
+        return faces.map((face,index)=>face.corners.map(point=>{
+            const moved=point.clone().applyMatrix4(transforms[index]);
+            return fixed?moved.applyMatrix4(fixed):moved;
+        }));
     }
 
     function diagram(net){
         const flat=net.points(1), origin=flat[0][0];
-        const horizontal=flat[0][1].clone().sub(origin).normalize();
-        const planar=flat.map(face=>face.map(point=>[point.clone().sub(origin).dot(horizontal),origin.y-point.y]));
+        const horizontal=net.topology==='strip'?flat[0][1].clone().sub(origin).normalize():new THREE.Vector3(1,0,0);
+        const vertical=net.topology==='strip'?origin.clone().sub(flat[0][3]).normalize():new THREE.Vector3(0,0,1);
+        const planar=flat.map(face=>face.map(point=>{
+            const offset=point.clone().sub(origin);
+            return [offset.dot(horizontal),offset.dot(vertical)];
+        }));
         const xs=planar.flat().map(point=>point[0]), ys=planar.flat().map(point=>point[1]);
         const x=Math.min(...xs), y=Math.min(...ys);
         const width=Math.max(...xs)-x, height=Math.max(...ys)-y;
