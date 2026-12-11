@@ -88,4 +88,3 @@
     }
     return {layout,evaluate,edges,metricFrame,diagram,selected,supports};
 });
-

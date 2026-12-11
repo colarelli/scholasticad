@@ -91,6 +91,9 @@ sugarcadApp.directive('boxLesson', function(){
             const frame=references.frame(mesh);
             const axes=[0,4,8].map(i=>frame.elements.slice(i,i+3));
             lesson=api.measure(g.parameters,axes,modified,g.roundSize>0);
+            if(net&&lesson.cube&&netEngine.supports(edit.highlight)&&!['B','S'].includes(edit.highlight)){
+                edit.highlight=null;
+            }
             if(lesson.state==='regular'||lesson.state==='ideal'){
                 lesson.diagram=api.diagram(lesson);
                 lesson.reference=symbol=>references.box(g.parameters,lesson,symbol);
