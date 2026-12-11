@@ -16689,6 +16689,10 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	$scope.frameLessonReference = function(reference,mesh,stillActive){
 		var camera = $scope.camera, canvas = $scope.renderer.domElement;
 		var pose = ScholastiCADLessonFraming.pose(reference,mesh,camera,canvas.clientWidth,canvas.clientHeight);
+        $scope.moveLessonCamera(pose,stillActive);
+    };
+    $scope.moveLessonCamera = function(pose,stillActive){
+        var camera = $scope.camera;
 		$scope.cancelLessonCameraMotion();
 		if(!pose) return;
 		stopCubeViewTween();
