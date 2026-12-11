@@ -145,21 +145,7 @@
     ng-attr-style="[[boxNetFaceActive(face) ? 'fill:url(#lesson-cube-net-hatch)' : undefined]]"
     ng-attr-points="[[face.points]]"/>
 </svg></div>
-<button ng-if="lesson.state === 'regular'" type="button" class="py-measure-select lesson-construction-button"
-    ng-click="toggleBoxNet($event)" ng-keydown="boxNetKey($event)" ng-attr-aria-pressed="[[!!boxEdit.netOpen]]">
-    [[i18n.t('meshProperties.boxLesson.netShow')]]
-</button>
-<div ng-if="boxEdit.netOpen" lesson-net-control><section class="lesson-net-control" ng-style="netControlStyle()"
-    aria-labelledby="box-net-control-title">
-    <div class="lesson-net-heading">
-        <label id="box-net-control-title" for="box-net-percent">[[i18n.t('meshProperties.boxLesson.netOpening')]]</label>
-        <output for="box-net-percent">[[boxEdit.netPercent]]%</output>
-        <button type="button" ng-click="closeBoxNet($event)" ng-attr-aria-label="[[i18n.t('meshProperties.boxLesson.netClose')]]">×</button>
-    </div>
-    <input id="box-net-percent" type="range" min="0" max="100" step="1" ng-model="boxEdit.netPercent"
-        ng-change="render()" ng-attr-aria-valuetext="[[boxEdit.netPercent]]%">
-    <div class="lesson-net-endpoints"><span>[[i18n.t('meshProperties.boxLesson.netSolid')]]</span><span>[[i18n.t('meshProperties.boxLesson.netFlat')]]</span></div>
-</section></div>
+<?php $netEdit = 'boxEdit'; $netId = 'box-net'; require __DIR__ . '/geometry-lesson-net-control.php'; ?>
 <div class="ss-formula-rule">B = [[lesson.cube ? 'l²' : 'a × b']]</div>
 <div class="ss-formula-application">[[formatLessonOperand(lesson.a)]] × [[formatLessonOperand(lesson.b)]] <strong>[[referenceEquality(lesson.a,lesson.b,lesson.B)]] [[formatLessonOperand(lesson.B)]] mm²</strong></div>
 <div ng-if="lesson.state === 'regular'"><?php $constructionEdit = 'boxEdit'; $constructionId = 'B'; $constructionLabel = 'B'; require __DIR__ . '/geometry-lesson-construction-button.php'; ?></div>

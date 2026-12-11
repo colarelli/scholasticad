@@ -3,12 +3,12 @@
     function pose(lesson,camera,viewport){
         const engine=window.ScholastiCADBoxNet;
         const frame=engine.metricFrame(lesson.referenceFrame);
-        const faces=engine.layout(lesson.a,lesson.b,lesson.h,'base');
-        const points=Array.from({length:41},(_,i)=>engine.evaluate(faces,i/40).flat()
+        const net=lesson.netDefinition();
+        const points=Array.from({length:41},(_,i)=>net.points(i/40).flat()
             .map(point=>point.applyMatrix4(frame))).flat();
         const width=viewport.width, height=viewport.height;
         if(width<220||height<200)return null;
-        const direction=new THREE.Vector3(.47,1,.54).transformDirection(frame);
+        const direction=net.direction.clone().transformDirection(frame);
         if(Math.abs(direction.dot(camera.up))>.98)direction.add(new THREE.Vector3(.35,0,0)).normalize();
         const right=camera.up.clone().cross(direction).normalize();
         const up=direction.clone().cross(right);

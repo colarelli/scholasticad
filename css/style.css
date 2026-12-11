@@ -9065,6 +9065,7 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
 .box-lesson .box-base-key { color: #1e6585; }
 .box-lesson .box-solid-key { color: #8d436b; }
 .box-lesson .box-net-face { stroke: #315e8a; }
+.prism-net-face.prism-net-side { fill: #d7ebe4; }
 .box-lesson .box-net-0 { fill: #e3eef8; }
 .box-lesson .box-net-1 { fill: #f4e5ee; }
 .box-lesson .box-net-2 { fill: #e0f0ec; }

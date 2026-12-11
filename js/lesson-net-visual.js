@@ -4,17 +4,33 @@
     function create(surfaceMaterial){
         const engine=window.ScholastiCADBoxNet;
         const scene=new THREE.Scene();
-        scene.name='lesson-box-net';
-        const panels=Array.from({length:6},()=>{
-            const geometry=new THREE.BufferGeometry();
-            geometry.addAttribute('position',new THREE.BufferAttribute(new Float32Array(12),3));
-            geometry.setIndex([0,1,2,0,2,3]);
-            const material=surfaceMaterial({strength:0,veil:0,pitch:12,base:new THREE.Color()});
-            const panel=new THREE.Mesh(geometry,material);
-            panel.frustumCulled=false;
-            scene.add(panel);
-            return panel;
-        });
+        let panels, border, fold, definition, opening, points, shape;
+        function dispose(){
+            for(const object of [...scene.children]){
+                scene.remove(object);
+                object.geometry.dispose();
+                object.material.dispose();
+            }
+        }
+        function allocate(net){
+            dispose();
+            panels=net.faces.map(face=>{
+                const count=face.corners.length;
+                const geometry=new THREE.BufferGeometry();
+                geometry.addAttribute('position',new THREE.BufferAttribute(new Float32Array(count*3),3));
+                const triangles=[];
+                for(let i=1;i<count-1;i++)triangles.push(0,i,i+1);
+                geometry.setIndex(triangles);
+                const material=surfaceMaterial({strength:0,veil:0,pitch:12,base:new THREE.Color()});
+                const panel=new THREE.Mesh(geometry,material);
+                panel.frustumCulled=false;
+                scene.add(panel);
+                return panel;
+            });
+            const hinges=net.edges.filter(edge=>edge.hinge).length;
+            border=line(false,2*(net.edges.length-hinges));
+            fold=line(true,hinges);
+        }
         function line(dashed,count){
             const geometry=new THREE.BufferGeometry();
             geometry.addAttribute('position',new THREE.BufferAttribute(new Float32Array(count*6),3));
@@ -26,18 +42,19 @@
             scene.add(line);
             return geometry;
         }
-        const border=line(false,14), fold=line(true,5);
-        let definition, opening, faces, edges, points;
         function update(lesson,value){
             if(lesson===definition && value===opening)return;
+            const net=lesson.netDefinition();
             if(lesson!==definition){
-                faces=engine.layout(lesson.a,lesson.b,lesson.h,'base');
-                edges=engine.edges(faces);
+                const nextShape=net.faces.map(face=>face.corners.length).join(',');
+                if(shape!==nextShape)allocate(net);
+                shape=nextShape;
+                scene.name=lesson.prism?'lesson-prism-net':'lesson-box-net';
             }
             definition=lesson;
             opening=value;
             const frame=engine.metricFrame(lesson.referenceFrame);
-            points=engine.evaluate(faces,value/100).map(face=>face.map(point=>point.applyMatrix4(frame)));
+            points=net.points(value/100).map(face=>face.map(point=>point.applyMatrix4(frame)));
             points.forEach((face,index)=>{
                 const position=panels[index].geometry.attributes.position;
                 face.forEach((point,i)=>position.setXYZ(i,point.x,point.y,point.z));
@@ -45,14 +62,14 @@
             });
             let cutIndex=0, foldIndex=0;
             function append(geometry,index,edge){
-                const p=points[edge.index][edge.edge], q=points[edge.index][(edge.edge+1)%4];
+                const p=points[edge.index][edge.edge], q=points[edge.index][(edge.edge+1)%points[edge.index].length];
                 const {position,lineDistance}=geometry.attributes;
                 position.setXYZ(index,p.x,p.y,p.z);
                 position.setXYZ(index+1,q.x,q.y,q.z);
                 lineDistance.setX(index,0);
                 lineDistance.setX(index+1,p.distanceTo(q));
             }
-            for(const edge of edges){
+            for(const edge of net.edges){
                 if(edge.hinge){append(fold,foldIndex,edge.first);foldIndex+=2;}
                 else{
                     append(border,cutIndex,edge.first);
@@ -81,13 +98,14 @@
             return [...materials].map(material=>[material,material.depthWrite,material.opacity,material.transparent]);
         }
         return {
-            draw(scope,{mesh,lesson,percent,highlight},drawMain){
+            draw(scope,{mesh,lesson,percent,highlight,base},drawMain){
                 update(lesson,percent);
+                const net=lesson.netDefinition();
                 const {renderer,camera}=scope;
                 for(const [index,panel] of panels.entries()){
                     const uniforms=panel.material.uniforms;
                     uniforms.base.value.copy(mesh.originalHex||mesh.material.color);
-                    uniforms.hatch.value=engine.selected(highlight,faces[index])?.74:0;
+                    uniforms.hatch.value=net.selected(highlight,net.faces[index],base)?.74:0;
                     uniforms.pixelRatio.value=renderer.getPixelRatio();
                 }
                 const masks=new Map();
@@ -120,13 +138,7 @@
                     renderer.autoClear=autoClear;
                 }
             },
-            dispose(){
-                for(const object of scene.children){
-                    object.geometry.dispose();
-                    object.material.dispose();
-                }
-                scene.children.length=0;
-            }
+            dispose
         };
     }
     window.ScholastiCADNetVisual={create};

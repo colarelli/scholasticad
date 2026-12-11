@@ -1,5 +1,5 @@
 /* Mount the lesson on an inherited Inspector V2 scope. Only Apply edits the construction form. */
-sugarcadApp.directive('pyramidLesson', function(){
+sugarcadApp.directive('pyramidLesson', function(lessonNetInteraction){
     return {scope:true, link:function(scope){
         const api=window.ScholastiCADPyramidLesson;
         const drafts=window.ScholastiCADLessonDimensionDraft;
@@ -7,6 +7,8 @@ sugarcadApp.directive('pyramidLesson', function(){
         const locale=window.ScholastiCADI18n.getLocale;
         const edit=scope.pyramidLessonEdit={mode:'l',text:'',highlight:null,base:'upper'};
         const empty=[];
+        const prismNet=window.ScholastiCADPrismNet;
+        let net;
         let previousMesh, previousFrame, rows=empty;
         scope.getPyramidLesson=function(){
             const mesh=scope.actualObject;
@@ -19,7 +21,7 @@ sugarcadApp.directive('pyramidLesson', function(){
             const key=[g.uuid,p.width,p.height,p.depth,p.baseSides,p.regularBase,p.radius,p.radiusTop,p.radiusBottom,p.radialSegments,p.openEnded,p.thetaStart,p.thetaLength,modifier,
                 ...world.elements,...baked.flatMap(matrix=>matrix.elements)].join('|');
             if(mesh===previousMesh && key===previousFrame && rows.length)return rows;
-            if(mesh!==previousMesh){
+            if(mesh!==previousMesh&&!net?.owns(mesh)){
                 edit.mode=circular?'R':'l';
                 edit.highlight=null;
                 edit.base='upper';
@@ -37,6 +39,12 @@ sugarcadApp.directive('pyramidLesson', function(){
                     api.diagrams(m,THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides));
                 m.canBuild=!baked.length && [0,4,8].every(i=>Math.abs(Math.hypot(...world.elements.slice(i,i+3))-1)<1e-8);
                 const profile=circular?null:prism?api.prismProfile(p):THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides);
+                if(prism&&m.state==='regular'){
+                    let definition;
+                    m.netDefinition=()=>definition??=prismNet.definition(profile,m.R,m.h);
+                    let diagram;
+                    Object.defineProperty(m,'prismNet',{get:()=>diagram??=prismNet.diagram(m.netDefinition())});
+                }
                 if(!circular&&m.state==='regular'){
                     const diagrams=new Map();
                     m.mixedDiagram=symbol=>{
@@ -90,6 +98,9 @@ sugarcadApp.directive('pyramidLesson', function(){
             const m=scope.getPyramidLesson()[0];
             return references.worldReference(m,symbol,edit.base);
         });
+        net=lessonNetInteraction(scope,edit,()=>scope.getPyramidLesson()[0],
+            lesson=>lesson?.prism&&lesson.state==='regular',prismNet.supports);
+        scope.prismNetFaceActive=face=>prismNet.selected(edit.highlight,face,edit.base);
         scope.refreshLessonBase=()=>{edit.observe();scope.render();};
         scope.updatePyramidDraft=function(){
             const m=scope.getPyramidLesson()[0];
