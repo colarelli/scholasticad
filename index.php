@@ -242,6 +242,10 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php script_tag('js/helpers/LessonReferences.js'); ?>
 <?php script_tag('js/helpers/LessonFraming.js'); ?>
 <?php script_tag('js/lesson-reference-overlay.js'); ?>
+<?php script_tag('js/helpers/BoxNet.js'); ?>
+<?php script_tag('js/helpers/PrismNet.js'); ?>
+<?php script_tag('js/lesson-net-visual.js'); ?>
+<?php script_tag('js/lesson-net-framing.js'); ?>
 <?php script_tag('js/helpers/BoxLesson.js'); ?>
 <?php script_tag('js/helpers/SphereLesson.js'); ?>
 <?php script_tag('js/helpers/RoofGeometry.js'); ?>
@@ -321,6 +325,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php script_tag('js/blockly-controllers.js'); ?>
 <?php script_tag('js/userdefined-controllers.js'); ?>
 <?php script_tag('js/meshproperties-controllers.js'); ?>
+<?php script_tag('js/lesson-net-control.js'); ?>
 <?php script_tag('js/pyramid-lesson.js'); ?>
 <?php script_tag('js/box-lesson.js'); ?>
 <?php script_tag('js/sphere-lesson.js'); ?>

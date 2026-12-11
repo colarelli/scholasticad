@@ -13232,11 +13232,11 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 					$scope.renderer.render( $scope.scene, $scope.camera );
 				}
 				};
-				if($scope.grid?.renderWithUnderside) $scope.grid.renderWithUnderside($scope.camera,$scope.plane2,drawMainScene);
-				else drawMainScene();
-				if(!options?.omitLessonReference){
-					window.ScholastiCADLessonOverlay.render($scope.renderer, $scope.camera);
-				}
+                var drawWithWorkplane = function(){
+                    if($scope.grid?.renderWithUnderside) $scope.grid.renderWithUnderside($scope.camera,$scope.plane2,drawMainScene);
+                    else drawMainScene();
+                };
+                window.ScholastiCADLessonOverlay.draw($scope,drawWithWorkplane,options?.omitLessonReference);
 				$scope.updateOverlapBadges();
 				
 				// Aggiorna posizioni etichette TapeMeasure (mantiene dimensione costante durante zoom)
@@ -16698,6 +16698,10 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	$scope.frameLessonReference = function(reference,mesh,stillActive){
 		var camera = $scope.camera, canvas = $scope.renderer.domElement;
 		var pose = ScholastiCADLessonFraming.pose(reference,mesh,camera,canvas.clientWidth,canvas.clientHeight);
+        $scope.moveLessonCamera(pose,stillActive);
+    };
+    $scope.moveLessonCamera = function(pose,stillActive){
+        var camera = $scope.camera;
 		$scope.cancelLessonCameraMotion();
 		if(!pose) return;
 		stopCubeViewTween();

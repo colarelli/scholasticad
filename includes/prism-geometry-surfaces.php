@@ -1,30 +1,19 @@
 <details ng-if="lesson.prism" class="ss-formula py-topic">
 <summary>[[i18n.t('meshProperties.geometryLesson.surfaceTopic')]]</summary>
-<p>[[i18n.t('meshProperties.prismLesson.surfaceNote')]]</p>
+<p>[[i18n.t(pyramidLessonEdit.netTopology === 'radial' ? 'meshProperties.prismLesson.netRadialNote' : 'meshProperties.prismLesson.surfaceNote')]]</p>
 <div class="round-lesson-small">
 <svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 112" role="img" aria-label="[[i18n.t('meshProperties.prismLesson.surfaceParts')]]">
 <?php $surfacePattern = 'lesson-prism-net-hatch'; require __DIR__ . '/geometry-lesson-surface-pattern.php'; ?>
-<rect ng-repeat="x in lesson.diagram.netX track by $index" class="ss-diagram-outline" y="46"
-    ng-attr-x="[[x]]" ng-attr-width="[[132 / lesson.sides]]" height="20"
-    ng-attr-style="[[pyramidLessonEdit.highlight === 'S' || pyramidLessonEdit.highlight === 'prism-area-lateral' ||
-        ($index === 0 && pyramidLessonEdit.highlight === 'prism-area-face') ? 'fill:url(#lesson-prism-net-hatch)' : undefined]]"
-    ng-class="{'lesson-region-svg': pyramidLessonEdit.highlight === 'S' || pyramidLessonEdit.highlight === 'prism-area-lateral' ||
-        ($index === 0 && pyramidLessonEdit.highlight === 'prism-area-face')}"/>
-<svg x="12" y="0" width="46" height="46" viewBox="31 10 96 94">
-<polygon class="ss-diagram-outline" ng-attr-points="[[lesson.diagram.base]]"
-    ng-class="{'lesson-region-svg': ['S','prism-area-bases'].includes(pyramidLessonEdit.highlight)}"
-    ng-attr-style="[[['S','prism-area-bases'].includes(pyramidLessonEdit.highlight) ? 'fill:url(#lesson-prism-net-hatch)' : undefined]]"/>
-</svg>
-<svg ng-attr-x="[[12 + 132 / lesson.sides]]" y="66" width="46" height="46" viewBox="31 10 96 94">
-<polygon class="ss-diagram-outline" ng-attr-points="[[lesson.diagram.base]]"
-    ng-class="{'lesson-region-svg': ['S','prism-area-bases'].includes(pyramidLessonEdit.highlight)}"
-    ng-attr-style="[[['S','prism-area-bases'].includes(pyramidLessonEdit.highlight) ? 'fill:url(#lesson-prism-net-hatch)' : undefined]]"/>
-</svg>
+<polygon ng-repeat="face in prismNetDiagram(lesson) track by face.id" class="ss-diagram-outline prism-net-face"
+    ng-class="{'prism-net-side':face.kind === 'side','lesson-region-svg':prismNetFaceActive(face)}"
+    ng-attr-style="[[prismNetFaceActive(face) ? 'fill:url(#lesson-prism-net-hatch)' : undefined]]"
+    ng-attr-points="[[face.points]]"/>
 </svg>
 </div>
+<?php $netEdit = 'pyramidLessonEdit'; $netId = 'prism-net'; require __DIR__ . '/geometry-lesson-net-control.php'; ?>
 <?php foreach ([
     ['prism-area-face','S<sub>f</sub>','S<sub>f</sub> = l × h','lesson.l','lesson.h'],
-    ['prism-area-lateral','L','L = P × h','lesson.P','lesson.h'],
+    ['prism-area-lateral','L','L = n × l × h = P × h','lesson.P','lesson.h'],
     ['prism-area-bases','2B','B + B = 2B',null,null],
     ['S','S','S = 2B + L',null,null],
 ] as [$constructionId,$constructionLabel,$rule,$first,$second]): ?>
