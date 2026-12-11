@@ -1,10 +1,10 @@
 <details ng-if="lesson.prism" class="ss-formula py-topic">
 <summary>[[i18n.t('meshProperties.geometryLesson.surfaceTopic')]]</summary>
-<p>[[i18n.t('meshProperties.prismLesson.surfaceNote')]]</p>
+<p>[[i18n.t(pyramidLessonEdit.netTopology === 'radial' ? 'meshProperties.prismLesson.netRadialNote' : 'meshProperties.prismLesson.surfaceNote')]]</p>
 <div class="round-lesson-small">
 <svg class="ss-reference-diagram py-diagram" viewBox="0 0 156 112" role="img" aria-label="[[i18n.t('meshProperties.prismLesson.surfaceParts')]]">
 <?php $surfacePattern = 'lesson-prism-net-hatch'; require __DIR__ . '/geometry-lesson-surface-pattern.php'; ?>
-<polygon ng-repeat="face in lesson.prismNet track by face.id" class="ss-diagram-outline prism-net-face"
+<polygon ng-repeat="face in prismNetDiagram(lesson) track by face.id" class="ss-diagram-outline prism-net-face"
     ng-class="{'prism-net-side':face.kind === 'side','lesson-region-svg':prismNetFaceActive(face)}"
     ng-attr-style="[[prismNetFaceActive(face) ? 'fill:url(#lesson-prism-net-hatch)' : undefined]]"
     ng-attr-points="[[face.points]]"/>

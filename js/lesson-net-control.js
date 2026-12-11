@@ -38,6 +38,7 @@ sugarcadApp.factory('lessonNetInteraction',function(){
             if(!supports(edit.highlight))edit.highlight=null;
             edit.netOpen=true;
             edit.netPercent=0;
+            edit.netTopology='strip';
             net=overlay.showNet(()=>{
                 const mesh=scope.actualObject;
                 const current=readLesson();
@@ -48,9 +49,23 @@ sugarcadApp.factory('lessonNetInteraction',function(){
                     scope.$evalAsync();
                     return null;
                 }
-                return {mesh,lesson:current,percent:edit.netPercent,highlight:edit.highlight,base:edit.base};
+                return {mesh,lesson:current,definition:current.netDefinition(edit.netTopology,edit.base),
+                    percent:edit.netPercent,highlight:edit.highlight,base:edit.base};
             });
-            scope.moveLessonCamera?.(window.ScholastiCADNetFraming.pose(lesson,scope.camera,view()),()=>edit.netOpen);
+            frame(lesson);
+            scope.render();
+        };
+        function frame(lesson,percent){
+            const definition=lesson.netDefinition(edit.netTopology,edit.base);
+            const pose=window.ScholastiCADNetFraming.pose(lesson,scope.camera,view(),definition,percent);
+            scope.moveLessonCamera?.(pose,()=>edit.netOpen);
+        }
+        scope.frameLessonNet=()=>{
+            const lesson=readLesson();
+            if(net&&admitted(lesson))frame(lesson,edit.netPercent);
+        };
+        scope.updateLessonNet=()=>{
+            scope.cancelLessonCameraMotion?.();
             scope.render();
         };
         scope.lessonNetKey=event=>{

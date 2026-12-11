@@ -40,10 +40,12 @@ sugarcadApp.directive('pyramidLesson', function(lessonNetInteraction){
                 m.canBuild=!baked.length && [0,4,8].every(i=>Math.abs(Math.hypot(...world.elements.slice(i,i+3))-1)<1e-8);
                 const profile=circular?null:prism?api.prismProfile(p):THREE.PyramidGeometry.getRegularBaseProfile(p.baseSides);
                 if(prism&&m.state==='regular'){
-                    let definition;
-                    m.netDefinition=()=>definition??=prismNet.definition(profile,m.R,m.h);
-                    let diagram;
-                    Object.defineProperty(m,'prismNet',{get:()=>diagram??=prismNet.diagram(m.netDefinition())});
+                    const definitions=new Map();
+                    m.netDefinition=(topology,base)=>{
+                        const variant=topology==='radial'?base:'strip';
+                        if(!definitions.has(variant))definitions.set(variant,prismNet.definition(profile,m.R,m.h,topology,base));
+                        return definitions.get(variant);
+                    };
                 }
                 if(!circular&&m.state==='regular'){
                     const diagrams=new Map();
@@ -100,6 +102,16 @@ sugarcadApp.directive('pyramidLesson', function(lessonNetInteraction){
         });
         net=lessonNetInteraction(scope,edit,()=>scope.getPyramidLesson()[0],
             lesson=>lesson?.prism&&lesson.state==='regular',prismNet.supports);
+        let diagramDefinition,diagram;
+        scope.prismNetDiagram=lesson=>{
+            if(!lesson.netDefinition)return [];
+            const definition=lesson.netDefinition(edit.netTopology,edit.base);
+            if(definition!==diagramDefinition){
+                diagramDefinition=definition;
+                diagram=prismNet.diagram(definition);
+            }
+            return diagram;
+        };
         scope.prismNetFaceActive=face=>prismNet.selected(edit.highlight,face,edit.base);
         scope.refreshLessonBase=()=>{edit.observe();scope.render();};
         scope.updatePyramidDraft=function(){

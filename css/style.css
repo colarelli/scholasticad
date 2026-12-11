@@ -9116,3 +9116,5 @@ html:lang(el) #mesh-properties-box .ss-reference :is(h4, h5) {
     touch-action: none;
 }
 .lesson-net-control :focus-visible { outline: 2px solid #315e8a; outline-offset: 2px; }
+.lesson-net-heading .lesson-net-frame { display: inline-flex; align-items: center; justify-content: center; }
+.lesson-net-topology { width: 100%; margin-top: 6px; }

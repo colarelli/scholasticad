@@ -4,7 +4,7 @@
     function create(surfaceMaterial){
         const engine=window.ScholastiCADBoxNet;
         const scene=new THREE.Scene();
-        let panels, border, fold, definition, opening, points, shape;
+        let panels, border, fold, previousLesson, definition, opening, points, shape;
         function dispose(){
             for(const object of [...scene.children]){
                 scene.remove(object);
@@ -42,16 +42,16 @@
             scene.add(line);
             return geometry;
         }
-        function update(lesson,value){
-            if(lesson===definition && value===opening)return;
-            const net=lesson.netDefinition();
-            if(lesson!==definition){
+        function update(lesson,net,value){
+            if(lesson===previousLesson&&net===definition&&value===opening)return;
+            if(net!==definition){
                 const nextShape=net.faces.map(face=>face.corners.length).join(',');
                 if(shape!==nextShape)allocate(net);
                 shape=nextShape;
                 scene.name=lesson.prism?'lesson-prism-net':'lesson-box-net';
             }
-            definition=lesson;
+            previousLesson=lesson;
+            definition=net;
             opening=value;
             const frame=engine.metricFrame(lesson.referenceFrame);
             points=net.points(value/100).map(face=>face.map(point=>point.applyMatrix4(frame)));
@@ -84,23 +84,23 @@
             }
         }
         function workplaneMaterials(scope){
-            if(!scope.plane2?.visible || !scope.grid?.visible)return [];
+            if(!scope.grid?.visible&&!scope.plane2?.visible)return [];
             const plane=scope.plane2;
+            if(!plane)return [];
             const normal=new THREE.Vector3(0,0,1).transformDirection(plane.matrixWorld);
             const origin=plane.getWorldPosition(new THREE.Vector3());
             const distances=points.flat().map(point=>point.clone().sub(origin).dot(normal));
             const low=Math.min(...distances), high=Math.max(...distances);
             if(low>1e-5 || high< -1e-5)return [];
-            const materials=new Set([plane.material]);
-            scope.grid.traverse(object=>{
+            const materials=new Set(plane.visible?[plane.material]:[]);
+            scope.grid?.traverse(object=>{
                 if(object.material)for(const material of [].concat(object.material))materials.add(material);
             });
             return [...materials].map(material=>[material,material.depthWrite,material.opacity,material.transparent]);
         }
         return {
-            draw(scope,{mesh,lesson,percent,highlight,base},drawMain){
-                update(lesson,percent);
-                const net=lesson.netDefinition();
+            draw(scope,{mesh,lesson,definition:net,percent,highlight,base},drawMain){
+                update(lesson,net,percent);
                 const {renderer,camera}=scope;
                 for(const [index,panel] of panels.entries()){
                     const uniforms=panel.material.uniforms;
