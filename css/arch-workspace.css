@@ -540,3 +540,10 @@
     stroke: currentColor;
     stroke-width: 1;
 }
+
+.arch-comparison {
+    fill: none;
+    stroke: #af5600;
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+}

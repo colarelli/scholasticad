@@ -29,6 +29,7 @@
         const {x, y, scale, outline, path} = projection(model, width, height, 55, lower, projectedHalf);
         const a = recipe.span / 2;
         const pointed = recipe.family === 'pointed';
+        const ellipse = recipe.family === 'elliptic';
         const start = {x: -a, y: 0};
         const crown = {x: 0, y: f};
         const radiusPoint = arch.pointOnArc(inner, (inner.start + inner.end) * 0.48);
@@ -51,9 +52,9 @@
         const centers = pointed
             ? [screenPoint(leftCenter, 'O₁'), screenPoint(rightCenter, 'O₂')]
             : [screenPoint(leftCenter, 'O')];
-        const circles = centers.map(center => ({...center, radius: inner.radius * scale}));
+        const circles = ellipse ? [] : centers.map(center => ({...center, radius: inner.radius * scale}));
         const radiusMark = Math.min(21, inner.radius * scale * 0.45);
-        const angles = centers.map((center, i) => {
+        const angles = ellipse ? [] : centers.map((center, i) => {
             const sign = i ? -1 : 1;
             const start = sign * inner.start;
             const end = sign * (pointed ? inner.end : -inner.start);
@@ -61,6 +62,17 @@
             return 'M' + at(start) + ' A' + radiusMark + ',' + radiusMark + ' 0 ' +
                 (model.angle > Math.PI ? 1 : 0) + ',' + (i ? 0 : 1) + ' ' + at(end);
         });
+        if (ellipse) {
+            guideLines.splice(2, guideLines.length - 2,
+                horizontal(-a, a, 0, 'axes'), vertical(0, 0, f, 'axes'));
+            const c = Math.sqrt((Math.max(a, f) - Math.min(a, f)) * (a + f));
+            if (c > 0) {
+                for (const sign of [-1, 1]) {
+                    centers.push(screenPoint(a >= f ? {x: sign * c, y: 0} : {x: 0, y: sign * c}, sign < 0 ? 'F₁' : 'F₂'));
+                }
+            }
+        }
+        const comparison = ellipse && f < a ? path(arch.resolve({...recipe, family: 'segmental', mode: 'opening', leg: 0}).intrados) : null;
         const centerOutside = centers.some(center => center.x < 14 || center.x > width - 14 ||
             center.y < 14 || center.y > height - 14);
         const spanY = -19 / scale;
@@ -105,7 +117,7 @@
                 const at = (index + 1) * (model.intrados.length - 1) / recipe.count;
                 return line(model.intrados[at], model.extrados[at], 'sectorAngle');
             }) : [];
-        return {outline, joints, scale, x0: x(0), y0: y(0), intrados: path(model.intrados), extrados: path(model.extrados),
+        return {outline, joints, comparison, scale, x0: x(0), y0: y(0), intrados: path(model.intrados), extrados: path(model.extrados),
             guideLines, centers, circles, angles, centerOutside, crown: screenPoint(crown),
             feet: [screenPoint(start), screenPoint(rightFoot)], dimensions, extension,
             labels: recipe.mode === 'opening' ? labels.filter(label => !['extrados', 'thickness'].includes(label.id)) : labels};
@@ -117,6 +129,26 @@
         const a = L / 2;
         const fmt = value => format(value === 0 ? 0 : value);
         const mm = value => fmt(value) + ' mm';
+        if (family === 'elliptic') {
+            const A = Math.max(a, f), B = Math.min(a, f);
+            const c = Math.sqrt((A - B) * (A + B));
+            const coord = (x, y) => '(' + fmt(x) + ', ' + fmt(y) + ')';
+            const values = [
+                {id: 'axisHorizontal', feature: 'axes', value: mm(a), formula: 'a = L / 2'},
+                {id: 'axisVertical', feature: 'axes', value: mm(f), formula: 'b = f'},
+                {id: 'axisMajor', feature: 'axes', value: mm(A), formula: 'A = max(a, b)'},
+                {id: 'axisMinor', feature: 'axes', value: mm(B), formula: 'B = min(a, b)'},
+                {id: 'center', feature: 'center', value: 'O ' + coord(0, 0)},
+                {id: 'foci', feature: 'center', value: (a >= f ? [coord(-c, 0), coord(c, 0)] : [coord(0, -c), coord(0, c)]).join(' · '),
+                    formula: 'c = √(A² − B²)', operand: 'c = √(' + fmt(A) + '² − ' + fmt(B) + '²) ≈ ' + mm(c)},
+                {id: 'eccentricity', feature: 'center', value: format(c / A, 4), formula: 'e = c / A'},
+                {id: 'ratio', feature: 'axes', value: format(B / A, 4), formula: 'B / A'},
+                {id: 'outerSize', feature: 'outerSize', value: mm(outerWidth) + ' × ' + mm(outer.apex + model.leg)}
+            ];
+            if (recipe.mode !== 'opening') values.push({id: 'thickness', feature: 'thickness',
+                value: mm(recipe.thickness), formula: 'Pₑ = Pᵢ + t n̂'});
+            return values;
+        }
         const r = inner.radius;
         const X = fmt(L), F = fmt(f), A = fmt(a);
         const pointed = family === 'pointed';

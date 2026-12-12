@@ -397,5 +397,46 @@
       "width": 640,
       "height": 480
     }
+  },
+  {
+    "id": "waterloo-rennie",
+    "family": "elliptic",
+    "it": {
+      "name": "Waterloo Bridge di John Rennie",
+      "place": "Londra, Regno Unito",
+      "date": "1811–1817",
+      "context": "Il primo Waterloo Bridge attraversava il Tamigi con nove arcate ellittiche in granito. La cartolina del 1907 documenta il ponte di Rennie prima della sua sostituzione.",
+      "observe": "Segui il bordo interno di una delle campate. La sezione storica del London Museum mostra l’arco e la centina in prospetto."
+    },
+    "en": {
+      "name": "John Rennie’s Waterloo Bridge",
+      "place": "London, United Kingdom",
+      "date": "1811–1817",
+      "context": "The first Waterloo Bridge crossed the Thames on nine elliptical granite arches. The 1907 postcard records Rennie’s bridge before its replacement.",
+      "observe": "Follow the inner edge of a span. The London Museum’s historic section shows the arch and its centring in elevation."
+    },
+    "links": [
+      {
+        "label": "Rochester Bridge Trust",
+        "url": "https://rbt.org.uk/john-rennie/projects/waterloo-bridge/"
+      },
+      {
+        "label": "London Museum",
+        "url": "https://www.londonmuseum.org.uk/collections/v/object-94703/section-of-one-of-the-arches-of-waterloo-bridge/"
+      },
+      {
+        "label": "Historic England",
+        "url": "https://historicengland.org.uk/listing/the-list/list-entry/1428154"
+      }
+    ],
+    "image": {
+      "author": "Raphael Tuck & Sons · scansione di Leonard Bentley",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Waterloo_Bridge_(22427758288).jpg",
+      "file": "waterloo.webp",
+      "width": 1200,
+      "height": 753
+    }
   }
 ]

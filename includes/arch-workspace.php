@@ -73,8 +73,12 @@
                         <input class="cad-choice" type="checkbox" ng-model="layers[layer]" ng-attr-data-arch-layer="[[layer]]">
                         <span>[[i18n.t('arch.layer.' + layer)]]</span>
                     </label>
+                    <label ng-if="drawing.comparison">
+                        <input type="checkbox" class="cad-choice" ng-model="layers.comparison">
+                        [[i18n.t('arch.compareSegmental')]]
+                    </label>
                 </div>
-                <section class="arch-card" aria-labelledby="arch-front-title">
+                <section class="arch-card"  aria-labelledby="arch-front-title">
                     <h3 id="arch-front-title">[[i18n.t('arch.front')]]</h3>
                     <button class="btn btn-link arch-expand" type="button" ng-click="focusArchView('front')"
                         ng-attr-aria-pressed="[[expandedView === 'front']]">[[i18n.t('arch.focus')]]</button>
@@ -86,10 +90,12 @@
                         <g ng-if="drawing">
                             <path class="arch-outline" ng-attr-d="[[drawing.outline]]"
                                 ng-class="{'arch-highlight': reference === 'outerSize'}"></path>
+                            <path class="arch-comparison" ng-if="layers.comparison && drawing.comparison"
+                                ng-attr-d="[[drawing.comparison]]"></path>
                             <line class="arch-joint" ng-repeat="joint in drawing.joints track by $index"
                                 ng-attr-x1="[[joint.x1]]" ng-attr-y1="[[joint.y1]]"
                                 ng-attr-x2="[[joint.x2]]" ng-attr-y2="[[joint.y2]]"></line>
-                            <g ng-if="layers.construction || reference === 'radius' || reference === 'center' || reference === 'angle'" class="arch-construction">
+                            <g ng-if="layers.construction || reference === 'radius' || reference === 'axes' || reference === 'center' || reference === 'angle'" class="arch-construction">
                                 <circle ng-if="layers.construction" ng-repeat="circle in drawing.circles track by $index"
                                     ng-attr-cx="[[circle.x]]" ng-attr-cy="[[circle.y]]" ng-attr-r="[[circle.radius]]" class="arch-guide-circle"></circle>
                                 <line ng-repeat="line in drawing.guideLines track by $index"
@@ -169,7 +175,7 @@
                                 </dd>
                             </div>
                         </dl>
-                        <p ng-if="model.recipe.mode !== 'opening'">[[i18n.t('arch.radialConvention')]]</p>
+                        <p ng-if="model.recipe.mode !== 'opening'">[[i18n.t(model.recipe.family === 'elliptic' ? 'arch.normalConvention' : 'arch.radialConvention')]]</p>
                     </div>
                 </details>
                 <details class="arch-detail arch-catalog" data-catalog-url="<?= htmlspecialchars(versioned_url('assets/arch-catalog/catalog.json'), ENT_QUOTES, 'UTF-8') ?>">

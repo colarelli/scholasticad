@@ -193,3 +193,24 @@ test('round voussoirs share interfaces, preserve area and alternate crown parity
         assert.equal(parts.some(part => part.intrados[0].x === 0), count % 2 === 0);
     }
 });
+
+test('ellipse axes, circular limit and outward normal offset share one profile', () => {
+    const drawing = require('../../../js/helpers/ArchDrawing.js');
+    for (const b of [12, 50, 80]) {
+        const a = 50;
+        const model = arch.resolve(dims('elliptic', b));
+        const projection = drawing.references(model);
+        assert.equal(Boolean(projection.comparison), b < a);
+        assert.equal(projection.centers.length, b === a ? 1 : 3);
+        assertSimple(model.profile);
+        assertMesh(model);
+        assertMesh(arch.resolve({...model.recipe, mode: 'opening', leg: 30}));
+        model.intrados.forEach((point, index) => {
+            const outside = model.extrados[index];
+            close((point.x / a) ** 2 + (point.y / b) ** 2, 1);
+            close(Math.hypot(outside.x - point.x, outside.y - point.y), model.recipe.thickness);
+            close((outside.x - point.x) * point.y / (b * b) -
+                (outside.y - point.y) * point.x / (a * a), 0);
+        });
+    }
+});

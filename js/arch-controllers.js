@@ -68,7 +68,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
             rise: arch.defaultRise(id, 100), thickness: 16, depth: 20});
         return {id, icon: drawing.projection(model, 76, 48, 4).outline};
     });
-    $scope.isIdealComparison = id => ['colosseo', 'anji', 'saint-denis', 'cordova'].includes(id);
+    $scope.isIdealComparison = id => ['colosseo', 'anji', 'saint-denis', 'cordova', 'waterloo-rennie'].includes(id);
     $scope.idealOutline = family => $scope.families.find(entry => entry.id === family)?.icon;
     $scope.pointedPresets = Object.keys(arch.pointedPresets);
     $scope.formatArch = format;

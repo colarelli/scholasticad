@@ -11,7 +11,7 @@
     const version = 1;
     const limits = {min: 0.1, max: 1000, envelope: 2000};
     const pointedPresets = {low: 0.65, equilateral: Math.sqrt(3) / 2, high: 1.15};
-    const defaults = {round: null, segmental: 0.30, pointed: pointedPresets.equilateral, horseshoe: 0.75};
+    const defaults = {round: null, segmental: 0.30, pointed: pointedPresets.equilateral, horseshoe: 0.75, elliptic: 0.28};
     const families = Object.keys(defaults);
 
     function defaultRise(family, span) {
@@ -21,6 +21,12 @@
     // Measure angles from the upward radius. This expression for y is stable
     // even when a shallow circular arch has a very distant center.
     function pointOnArc(arc, angle) {
+        if (arc.a !== undefined) {
+            const sin = Math.sin(angle), cos = Math.cos(angle);
+            const norm = Math.hypot(arc.b * sin, arc.a * cos);
+            return {x: (arc.a + arc.offset * arc.b / norm) * sin,
+                y: (arc.b + arc.offset * arc.a / norm) * cos};
+        }
         return {
             x: arc.cx + arc.radius * Math.sin(angle),
             y: arc.top - 2 * arc.radius * Math.sin(angle / 2) ** 2
@@ -54,11 +60,33 @@
         };
     }
 
-    const constructions = {round: circular, segmental: circular, pointed, horseshoe: circular};
+    function elliptic(a, b, t) {
+        const base = {a, b, cx: 0, cy: 0, start: -Math.PI / 2, end: 0};
+        return {inner: {...base, offset: 0, foot: a, apex: b},
+            outer: {...base, offset: t, foot: a + t, apex: b + t}, angle: null};
+    }
+
+    const constructions = {round: circular, segmental: circular, pointed, horseshoe: circular, elliptic};
 
     function sample(arc, thickness) {
         // The chord error is at most t/8 and no angular step exceeds 2.5°.
-        const step = Math.min(Math.PI / 72, Math.sqrt(thickness / arc.radius));
+        const step = Math.min(Math.PI / 72, Math.sqrt(thickness / (arc.radius ?? Math.max(arc.a, arc.b))));
+        if (arc.a !== undefined) {
+            const quarter = [{x: -arc.foot, y: 0}];
+            const count = Math.ceil(Math.PI / 2 / step);
+            // Bound angular steps both in parameter space and in normal direction.
+            const parameters = Array.from({length: count - 1}, (_, i) => (i + 1) * Math.PI / (2 * count));
+            const angles = parameters.concat(parameters.map(theta => Math.atan2(arc.a * Math.sin(theta), arc.b * Math.cos(theta))))
+                .sort((a, b) => b - a);
+            let previous = Math.PI / 2;
+            for (const theta of angles) {
+                if (previous - theta < 1e-10) continue;
+                quarter.push(pointOnArc(arc, -theta));
+                previous = theta;
+            }
+            quarter.push({x: 0, y: arc.apex});
+            return quarter.concat(quarter.slice(0, -1).reverse().map(({x, y}) => ({x: -x, y})));
+        }
         const angles = arc.start < -Math.PI / 2 - 1e-8 ? [arc.start, -Math.PI / 2, arc.end] : [arc.start, arc.end];
         const half = [{x: -arc.foot, y: 0}];
         for (let i = 1; i < angles.length; i++) {
