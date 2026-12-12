@@ -7,7 +7,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     const numeric = ScholastiCADLessonDimensionDraft;
     const panel = $element[0];
     const canvasHost = panel.querySelector('.arch-preview-3d');
-    let session, preview, observer, previewMesh, model;
+    let session, preview, observer, previewMesh, model, sceneContext;
     const seeds = {};
     let riseDrafts;
     const color = 0x5ca7b7;
@@ -21,6 +21,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     function seed(field, value) {
         const text = value === null ? '' : format(value, 4);
         $scope.inputs[field] = text;
+        $scope.sliders[field] = value;
         seeds[field] = {text, value};
     }
 
@@ -34,6 +35,30 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     }
 
     $scope.fields = ['span', 'rise', 'thickness', 'depth'];
+    $scope.slideArch = function (field) {
+        seed(field, $scope.sliders[field]);
+        $scope.refresh();
+    };
+    $scope.focusArchView = function (view) {
+        $scope.expandedView = $scope.expandedView === view ? null : view;
+    };
+    $scope.toggleArchContext = function () {
+        if (!preview) return;
+        if (!sceneContext) {
+            sceneContext = new THREE.Group();
+            main.scene.updateMatrixWorld(true);
+            for (const object of main.sceneObjects || []) {
+                if (!object.visible || !object.geometry || object === session.mesh) continue;
+                const proxy = new THREE.Mesh(object.geometry, object.material);
+                proxy.matrixAutoUpdate = false;
+                proxy.matrix.copy(object.matrixWorld);
+                sceneContext.add(proxy);
+            }
+            preview.getScene().add(sceneContext);
+        }
+        sceneContext.visible = $scope.contextVisible;
+        preview.render();
+    };
     $scope.families = arch.families.map(id => {
         const model = arch.resolve({version: arch.version, family: id, span: 100,
             rise: arch.defaultRise(id, 100), thickness: 16, depth: 20});
@@ -66,21 +91,22 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     };
 
     function drawPreview() {
-        if (!preview || !previewMesh) return;
+        if (!preview || !previewMesh || !canvasHost.clientWidth) return;
         preview.resizeCanvas();
         const camera = preview.getCamera();
         const controls = preview.getControls();
         const sphere = previewMesh.geometry.boundingSphere;
+        const center = sphere.center.clone().add(previewMesh.position);
         const halfFov = THREE.Math.degToRad(camera.fov / 2);
         const fitAngle = Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect));
         const distance = sphere.radius / Math.sin(fitAngle) * 1.12;
         const direction = new THREE.Vector3(0.52, 0.39, 1).normalize();
         camera.near = Math.min(1, distance / 100);
-        camera.position.copy(sphere.center).addScaledVector(direction, distance);
-        camera.lookAt(sphere.center);
+        camera.position.copy(center).addScaledVector(direction, distance);
+        camera.lookAt(center);
         camera.updateProjectionMatrix();
         if (controls) {
-            controls.target.copy(sphere.center);
+            controls.target.copy(center);
             controls.update();
         }
         preview.render();
@@ -102,7 +128,10 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
             if (field === 'rise' && recipe.family === 'round') continue;
             const parsed = number(field);
             $scope.fieldState[field] = parsed.state;
-            if (parsed.state === 'ready') recipe[field] = parsed.value;
+            if (parsed.state === 'ready') {
+                recipe[field] = parsed.value;
+                $scope.sliders[field] = parsed.value;
+            }
         }
         if (Object.values($scope.fieldState).some(state => state !== 'ready')) {
             $scope.issue = Object.values($scope.fieldState).some(numericState => numericState !== 'ready' &&
@@ -164,7 +193,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         panel.querySelector('.arch-heading').focus();
         try {
             preview = new Preview3D({containerSelector: '#arch-workspace .arch-preview-3d',
-                gridSize: {w: 250, h: 190}, gridStep: 10, maxPlaneVisible: false,
+                gridSize: main.gridSize, gridStep: main.gridStep, maxPlaneVisible: false,
                 font: main.loadedFonts['lato-regular']});
             if (!preview.init()) throw new Error('Preview unavailable');
             preview.stopRenderLoop();
@@ -189,6 +218,9 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         $scope.inputs = {};
         riseDrafts = {};
         $scope.family = recipe.family;
+        $scope.sliders = {};
+        $scope.expandedView = null;
+        $scope.contextVisible = false;
         $scope.editing = !!mesh;
         $scope.previewUnavailable = false;
         $scope.layers = {dimensions: false, construction: false, names: false};
@@ -211,6 +243,8 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         observer = null;
         releaseMesh();
         if (preview) {
+            if (sceneContext) preview.getScene().remove(sceneContext);
+            sceneContext = null;
             preview.getControls()?.dispose();
             preview.getRenderer()?.forceContextLoss();
             preview.dispose();

@@ -5,6 +5,21 @@
 #sidebar .column-icon { background: url(../img/column.svg) center / contain no-repeat; }
 #sidebar .dome-icon { background: url(../img/dome.svg) center / contain no-repeat; }
 
+#arch-workspace :is(.arch-controls, .arch-card, .arch-layer-bar, .arch-detail, .arch-properties > div, .arch-gallery article) {
+    border: 0;
+    border-radius: 0;
+    border-bottom: 1px solid var(--arch-divider);
+}
+
+#arch-workspace .arch-properties > div { padding-inline: 0; }
+#arch-workspace .arch-card { position: relative; }
+#arch-workspace .arch-expand { position: absolute; inset: 0 0 auto auto; margin: 0; }
+.arch-fields .range-slider__range { display: block; width: 100%; margin: 5px 0; }
+.arch-focus-front .arch-card[aria-labelledby="arch-3d-title"],
+.arch-focus-preview .arch-card[aria-labelledby="arch-front-title"] { display: none; }
+:is(.arch-focus-front, .arch-focus-preview) .arch-card { grid-column: 1 / -1; }
+:is(.arch-focus-front, .arch-focus-preview) :is(.arch-front, .arch-preview-3d) { height: min(65vh, 640px); }
+
 #arch-workspace {
     --arch-ink: #304f5b;
     --arch-edge: #69808b;

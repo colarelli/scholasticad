@@ -3,6 +3,8 @@ window.ScholastiCADBootstrapLocales.it = {
     "arch.title": "Archi",
     "arch.sidebar": "Arte e Architettura",
     "arch.column": "Colonne",
+    "arch.focus": "Ingrandisci",
+    "arch.sceneContext": "Mostra la scena",
     "arch.dome": "Cupole",
     "arch.edit": "Modifica arco",
     "arch.type": "Tipologia",

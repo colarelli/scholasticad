@@ -27,6 +27,9 @@
                 <div class="arch-fields" role="group" aria-labelledby="arch-parameters-title">
                     <label class="arch-field" ng-repeat="field in fields track by field" ng-if="field !== 'rise' || family !== 'round'">
                         <span>[[i18n.t('arch.' + field)]]</span>
+                        <input class="range-slider__range" type="range" min="0.1" max="1000" step="0.1"
+                            numeric-range-model ng-model="sliders[field]" ng-change="slideArch(field)"
+                            ng-attr-aria-label="[[i18n.t('arch.' + field)]]">
                         <span class="arch-field-input">
                             <input class="cad-field" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
                                 ng-attr-data-arch-input="[[field]]" ng-model="inputs[field]" ng-change="refresh()"
@@ -54,7 +57,7 @@
                     </dl>
                 </details>
             </aside>
-            <div class="arch-views">
+            <div class="arch-views" ng-class="{'arch-focus-front': expandedView === 'front', 'arch-focus-preview': expandedView === 'preview'}">
                 <div class="arch-layer-bar" role="group" ng-attr-aria-label="[[i18n.t('arch.front')]]">
                     <label class="arch-layer" ng-repeat="layer in layerIds track by layer">
                         <input class="cad-choice" type="checkbox" ng-model="layers[layer]" ng-attr-data-arch-layer="[[layer]]">
@@ -63,6 +66,8 @@
                 </div>
                 <section class="arch-card" aria-labelledby="arch-front-title">
                     <h3 id="arch-front-title">[[i18n.t('arch.front')]]</h3>
+                    <button class="btn btn-link arch-expand" type="button" ng-click="focusArchView('front')"
+                        ng-attr-aria-pressed="[[expandedView === 'front']]">[[i18n.t('arch.focus')]]</button>
                     <svg class="arch-front" viewBox="0 0 440 300" role="img" aria-labelledby="arch-front-title">
                         <defs>
                             <marker id="arch-dimension-tip" viewBox="0 0 6 8" refX="3" refY="4" markerWidth="6" markerHeight="8"
@@ -121,7 +126,13 @@
                 </section>
                 <section class="arch-card" aria-labelledby="arch-3d-title">
                     <h3 id="arch-3d-title">[[i18n.t('arch.preview')]]</h3>
+                    <button class="btn btn-link arch-expand" type="button" ng-click="focusArchView('preview')"
+                        ng-attr-aria-pressed="[[expandedView === 'preview']]">[[i18n.t('arch.focus')]]</button>
                     <div class="arch-preview-3d" ng-class="{'arch-preview-hidden': previewUnavailable}"></div>
+                    <label class="arch-layer">
+                        <input type="checkbox" class="cad-choice" ng-model="contextVisible" ng-change="toggleArchContext()">
+                        <span>[[i18n.t('arch.sceneContext')]]</span>
+                    </label>
                     <p class="arch-preview-message" ng-if="previewUnavailable">[[i18n.t('arch.error.preview')]]</p>
                 </section>
                 <p id="arch-parameter-status" class="arch-status" role="status">
