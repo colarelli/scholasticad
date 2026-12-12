@@ -181,6 +181,30 @@
     gap: 8px 12px;
 }
 
+.arch-layer-bar {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 16px;
+    padding: 5px 10px;
+    background: var(--arch-surface);
+    border: 1px solid var(--arch-divider);
+    border-radius: 6px;
+}
+
+.arch-layer {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    color: var(--arch-ink);
+    font-weight: 600;
+}
+
+.arch-layer .cad-choice {
+    margin: 0;
+}
+
 .arch-card {
     overflow: hidden;
     background: #fff;
@@ -204,6 +228,158 @@
     stroke: var(--arch-ink);
     stroke-linejoin: round;
     stroke-width: 1.6;
+}
+
+.arch-front text {
+    fill: currentColor;
+    stroke: #fff;
+    stroke-width: 2.5;
+    paint-order: stroke fill;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.arch-construction {
+    color: #315e8a;
+}
+
+.arch-construction line, .arch-guide-circle {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
+    stroke-dasharray: 4 3;
+}
+
+.arch-guide-circle {
+    opacity: .43;
+}
+
+.arch-construction .arch-radius {
+    stroke: #246c57;
+    stroke-dasharray: 2 2;
+}
+
+.arch-center {
+    fill: currentColor;
+    stroke: #fff;
+    stroke-width: 1;
+}
+
+.arch-dimensions {
+    color: #315e8a;
+}
+
+.arch-extension {
+    stroke: currentColor;
+    stroke-opacity: .55;
+    stroke-width: .8;
+}
+
+.arch-tick {
+    fill: none;
+    stroke: #315e8a;
+    stroke-width: 1.15;
+}
+
+.arch-dimension {
+    stroke: currentColor;
+    stroke-width: 1.15;
+    marker-start: url(#arch-dimension-tip);
+    marker-end: url(#arch-dimension-tip);
+}
+
+.arch-dimension.arch-rise {
+    stroke: #92506a;
+}
+
+.arch-dimensions text, .arch-names text {
+    text-anchor: middle;
+}
+
+.arch-names line, .arch-inner-edge, .arch-outer-edge {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.1;
+}
+
+.arch-inner-edge {
+    color: #246c57;
+    stroke-width: 2.3;
+}
+
+.arch-outer-edge {
+    color: #315e8a;
+    stroke-width: 2.3;
+}
+
+.arch-front .arch-highlight {
+    stroke: #a04712;
+    stroke-width: 2.7;
+    stroke-dasharray: none;
+}
+
+.arch-detail {
+    border: 1px solid var(--arch-divider);
+    border-radius: 6px;
+    overflow: hidden;
+    background: #fff;
+}
+
+.arch-detail summary {
+    padding: 8px 11px;
+    background: var(--arch-context);
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.arch-glossary {
+    margin-top: 12px;
+}
+
+.arch-glossary dl, .arch-math-content {
+    margin: 0;
+    padding: 10px 12px;
+}
+
+.arch-glossary dl > div + div {
+    margin-top: 6px;
+}
+
+.arch-glossary dl {
+    font-size: 12px;
+}
+
+.arch-math {
+    grid-column: 1 / -1;
+}
+
+.arch-math-content p:last-child {
+    margin-bottom: 0;
+}
+
+.arch-properties {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.arch-properties > div {
+    min-width: 0;
+    padding: 7px;
+    border: 1px solid var(--arch-divider);
+    border-radius: 4px;
+}
+
+.arch-properties button {
+    text-align: start;
+    max-width: 100%;
+}
+
+.arch-properties dd > * {
+    display: block;
+    margin-top: 3px;
+    overflow-wrap: anywhere;
 }
 
 .arch-preview-hidden {

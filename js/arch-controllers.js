@@ -3,6 +3,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
 
     const main = $scope.$parent;
     const arch = ScholastiCADArches;
+    const drawing = ScholastiCADArchDrawing;
     const numeric = ScholastiCADLessonDimensionDraft;
     const panel = $element[0];
     const canvasHost = panel.querySelector('.arch-preview-3d');
@@ -31,23 +32,22 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
             value => numeric.length(value, arch.limits.min, arch.limits.max));
     }
 
-    function diagram(model, width, height, padding) {
-        const scale = Math.min((width - padding * 2) / model.outerWidth, (height - padding * 2) / model.outer.apex);
-        const base = (height + model.outer.apex * scale) / 2;
-        const x = value => width / 2 + value * scale;
-        const y = value => base - value * scale;
-        const path = points => points.map((point, index) =>
-            (index ? 'L' : 'M') + x(point.x) + ',' + y(point.y)).join(' ');
-        return {x, y, scale, path, outline: path(model.profile) + ' Z'};
-    }
-
     $scope.fields = ['span', 'rise', 'thickness', 'depth'];
     $scope.families = arch.families.map(id => {
         const model = arch.resolve({version: arch.version, family: id, span: 100,
             rise: arch.defaultRise(id, 100), thickness: 16, depth: 20});
-        return {id, icon: diagram(model, 76, 48, 4).outline};
+        return {id, icon: drawing.projection(model, 76, 48, 4).outline};
     });
     $scope.pointedPresets = Object.keys(arch.pointedPresets);
+    $scope.formatArch = format;
+    $scope.layerIds = ['dimensions', 'construction', 'names'];
+    $scope.glossary = ['span', 'rise', 'thickness', 'intrados', 'extrados', 'spring'];
+    $scope.setReference = function (feature) {
+        $scope.reference = $scope.reference === feature ? null : feature;
+    };
+    $scope.isDimensionVisible = function (feature) {
+        return $scope.layers.dimensions || $scope.reference === feature;
+    };
 
     function drawPreview() {
         if (!preview || !previewMesh) return;
@@ -108,7 +108,8 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         }
         releaseMesh();
         model = candidate;
-        $scope.outline = diagram(model, 440, 300, 34).outline;
+        $scope.drawing = drawing.references(model);
+        $scope.properties = drawing.properties(model, format);
         $scope.model = model;
         previewMesh = new THREE.Mesh(geometry,
             new THREE.MeshLambertMaterial({color: session?.mesh?.originalHex ?? color, flatShading: true}));
@@ -120,6 +121,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     $scope.chooseFamily = function (family) {
         if (family === $scope.family) return;
         $scope.family = family;
+        $scope.reference = null;
         const span = number('span');
         seed('rise', span.state === 'ready' ? arch.defaultRise(family, span.value) : null);
         $scope.refresh();
@@ -165,6 +167,9 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         $scope.family = recipe.family;
         $scope.editing = !!mesh;
         $scope.previewUnavailable = false;
+        $scope.layers = {dimensions: false, construction: false, names: false};
+        $scope.reference = null;
+        panel.querySelectorAll('details[open]').forEach(details => { details.open = false; });
         $scope.fields.forEach(field => seed(field, recipe[field]));
         main.showArchPanelFlag = true;
         main.disableRender = true;
@@ -189,7 +194,8 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         }
         canvasHost.replaceChildren();
         model = $scope.model = null;
-        $scope.outline = null;
+        $scope.drawing = null;
+        $scope.properties = null;
         main.showArchPanelFlag = false;
         main.disableRender = previous.rendering;
         if (previous.orbitEnabled) main.orbit?.enable();

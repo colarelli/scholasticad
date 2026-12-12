@@ -107,7 +107,25 @@ async function basic(page, size) {
         });
         assert.ok(layout, `${size} ${id} layout`);
         await capture(page, `${size}-${id}`);
+        await section.locator('[data-arch-layer=dimensions]').check();
+        assert.equal(await section.locator('.arch-dimension').count(), id === 'horseshoe' ? 4 : 3);
+        assert.equal(await section.locator('.arch-construction').count(), 0);
+        await section.locator('[data-arch-layer=construction]').check();
+        assert.equal(await section.locator('.arch-guide-circle').count(), id === 'pointed' ? 2 : 1);
+        await section.locator('[data-arch-layer=names]').check();
+        assert.ok(await section.locator('.arch-names').isVisible());
+        await capture(page, `${size}-${id}-layers`);
+        await section.locator('[data-arch-layer=dimensions]').uncheck();
+        assert.equal(await section.locator('.arch-dimension').count(), 0);
+        assert.ok(await section.locator('.arch-names').isVisible());
+        await section.locator('[data-arch-layer=construction]').uncheck();
+        await section.locator('[data-arch-layer=names]').uncheck();
     }
+    await section.locator('.arch-math summary').click();
+    assert.match(await section.locator('.arch-math').innerText(), /L² \/ \(8f\) \+ f \/ 2/);
+    await section.locator('[data-arch-property=radius]').click();
+    assert.ok(await section.locator('.arch-construction .arch-highlight').count() > 0);
+    await capture(page, `${size}-formulas`);
     await section.locator('[data-arch-cancel]').click();
     assert.deepEqual(await scene(page), before);
     assert.equal(await section.isVisible(), false);

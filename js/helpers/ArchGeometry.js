@@ -151,5 +151,5 @@
         return fillGeometry(geometry, model);
     }
 
-    return {version, limits, families, pointedPresets, defaultRise, resolve, geometryFromProfile};
+    return {version, limits, families, pointedPresets, defaultRise, resolve, geometryFromProfile, pointOnArc};
 });

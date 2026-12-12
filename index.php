@@ -240,6 +240,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php script_tag('js/helpers/PyramidGeometry.js'); ?>
 <?php script_tag('js/helpers/LessonDimensionDraft.js'); ?>
 <?php script_tag('js/helpers/ArchGeometry.js'); ?>
+<?php script_tag('js/helpers/ArchDrawing.js'); ?>
 <?php script_tag('js/helpers/PyramidLesson.js'); ?>
 <?php script_tag('js/helpers/LessonReferences.js'); ?>
 <?php script_tag('js/helpers/LessonFraming.js'); ?>
