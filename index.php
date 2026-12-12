@@ -3058,7 +3058,8 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
     <dl class="arch-inspector-dimensions">
         <div><dt>[[i18n.t('arch.span')]]</dt><dd>[[actualObject.geometry.parameters.span | number:2]] mm</dd></div>
         <div><dt>[[i18n.t('arch.rise')]]</dt><dd>[[ (actualObject.geometry.parameters.rise || actualObject.geometry.parameters.span / 2) | number:2 ]] mm</dd></div>
-        <div><dt>[[i18n.t('arch.thickness')]]</dt><dd>[[actualObject.geometry.parameters.thickness | number:2]] mm</dd></div>
+        <div ng-if="actualObject.geometry.parameters.mode !== 'opening'"><dt>[[i18n.t('arch.thickness')]]</dt><dd>[[actualObject.geometry.parameters.thickness | number:2]] mm</dd></div>
+        <div ng-if="actualObject.geometry.parameters.mode === 'opening'"><dt>[[i18n.t('arch.leg')]]</dt><dd>[[actualObject.geometry.parameters.leg | number:2]] mm</dd></div>
         <div><dt>[[i18n.t('arch.depth')]]</dt><dd>[[actualObject.geometry.parameters.depth | number:2]] mm</dd></div>
     </dl>
     <button class="btn drawing-source-button" type="button" data-edit-arch

@@ -24,10 +24,14 @@
                     </button>
                 </div>
                 <h3 id="arch-parameters-title">[[i18n.t('arch.parameters')]]</h3>
+                <select class="cad-select" ng-model="generationMode" ng-change="refresh()" ng-attr-aria-label="[[i18n.t('arch.mode')]]">
+                    <option value="body">[[i18n.t('arch.body')]]</option>
+                    <option value="opening">[[i18n.t('arch.opening')]]</option>
+                </select>
                 <div class="arch-fields" role="group" aria-labelledby="arch-parameters-title">
-                    <label class="arch-field" ng-repeat="field in fields track by field" ng-if="field !== 'rise' || family !== 'round'">
+                    <label class="arch-field" ng-repeat="field in fields track by field" ng-if="showArchField(field)">
                         <span>[[i18n.t('arch.' + field)]]</span>
-                        <input class="range-slider__range" type="range" min="0.1" max="1000" step="0.1"
+                        <input class="range-slider__range" type="range" ng-attr-min="[[field === 'leg' ? 0 : 0.1]]" max="1000" step="0.1"
                             numeric-range-model ng-model="sliders[field]" ng-change="slideArch(field)"
                             ng-attr-aria-label="[[i18n.t('arch.' + field)]]">
                         <span class="arch-field-input">
@@ -50,7 +54,7 @@
                 <details class="arch-detail arch-glossary">
                     <summary>[[i18n.t('arch.glossary')]]</summary>
                     <dl>
-                        <div ng-repeat="term in glossary track by term">
+                        <div ng-repeat="term in glossary track by term" ng-if="generationMode !== 'opening' || (term !== 'extrados' && term !== 'thickness')">
                             <dt><button type="button" class="btn btn-link" ng-click="setReference(term)"
                                 ng-attr-aria-pressed="[[reference === term]]">[[i18n.t('arch.' + term)]]</button></dt>
                             <dd>[[i18n.t('arch.definition.' + term)]]</dd>
@@ -157,7 +161,7 @@
                                 </dd>
                             </div>
                         </dl>
-                        <p>[[i18n.t('arch.radialConvention')]]</p>
+                        <p ng-if="model.recipe.mode !== 'opening'">[[i18n.t('arch.radialConvention')]]</p>
                     </div>
                 </details>
                 <details class="arch-detail arch-catalog" data-catalog-url="<?= htmlspecialchars(versioned_url('assets/arch-catalog/catalog.json'), ENT_QUOTES, 'UTF-8') ?>">

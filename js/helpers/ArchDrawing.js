@@ -9,6 +9,7 @@
     'use strict';
 
     function projection(model, width, height, padding, lower = 0, halfWidth = model.outerWidth / 2) {
+        lower = Math.min(lower, -(model.leg || 0));
         const scale = Math.min((width - padding * 2) / (halfWidth * 2),
             (height - padding * 2) / (model.outer.apex - lower));
         const base = (height + (model.outer.apex + lower) * scale) / 2;
@@ -93,9 +94,16 @@
             {id: 'thickness', tx: Math.max(38, x(-half * 0.85)), ty: Math.max(20, y(outer.apex) - 16), target: outerPoint}
         ].map(label => ({...label, x: x(label.target.x), y: y(label.target.y)}));
 
+        if (recipe.mode === 'opening') {
+            const index = dimensions.findIndex(dim => dim.key === 'thickness');
+            dimensions.splice(index, 1);
+            if (model.leg > 0) dimensions.push({...vertical(riseX, -model.leg, 0, 'leg'), tx: x(riseX) - 6,
+                ty: y(-model.leg / 2), key: 'leg', rotate: true, symbol: 'h', value: model.leg});
+        }
         return {outline, scale, x0: x(0), y0: y(0), intrados: path(model.intrados), extrados: path(model.extrados),
             guideLines, centers, circles, angles, centerOutside, crown: screenPoint(crown),
-            feet: [screenPoint(start), screenPoint(rightFoot)], dimensions, extension, labels};
+            feet: [screenPoint(start), screenPoint(rightFoot)], dimensions, extension,
+            labels: recipe.mode === 'opening' ? labels.filter(label => !['extrados', 'thickness'].includes(label.id)) : labels};
     }
 
     function properties(model, format) {
@@ -128,7 +136,7 @@
         ];
         if (family === 'horseshoe') result.push({id: 'innerWidth', feature: 'innerWidth', value: mm(innerWidth),
             formula: '2r = 2 × ' + fmt(r)});
-        return result;
+        return recipe.mode === 'opening' ? result.filter(property => property.id !== 'thickness') : result;
     }
 
     return {projection, references, properties};
