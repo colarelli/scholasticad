@@ -578,3 +578,30 @@
     }
     .arch-main { border-inline-end: 0; }
 }
+
+.arch-inspector-views {
+    display: flex;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--arch-divider);
+    margin-bottom: 10px;
+}
+
+.arch-inspector-views .btn {
+    margin: 0;
+    padding: 6px 9px;
+    color: var(--arch-ink);
+    text-transform: none;
+}
+
+.arch-inspector-views .btn[aria-pressed="true"] {
+    box-shadow: inset 0 -2px #326a7a;
+    font-weight: 700;
+}
+
+.arch-mode-label, .arch-mode-note {
+    display: block;
+    margin-top: 6px;
+    color: var(--arch-ink);
+}
+
+.arch-side .arch-glossary { margin-top: 0; }

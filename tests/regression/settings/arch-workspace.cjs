@@ -197,12 +197,12 @@ async function basic(page, size) {
         await section.locator('[data-arch-layer=construction]').uncheck();
         await section.locator('[data-arch-layer=names]').uncheck();
     }
-    await section.locator('.arch-math summary').click();
+    await section.locator('[data-arch-side=math]').click();
     assert.match(await section.locator('.arch-math').innerText(), /L² \/ \(8f\) \+ f \/ 2/);
     await section.locator('[data-arch-property=radius]').click();
     assert.ok(await section.locator('.arch-construction .arch-highlight').count() > 0);
     await capture(page, `${size}-formulas`);
-    await section.locator('.arch-math summary').click();
+    await section.locator('[data-arch-side=parameters]').click();
     await catalog(page, section, size);
     await section.locator('[data-arch-cancel]').click();
     await waitWorkspaceClosed(page);
@@ -625,13 +625,13 @@ async function phaseTwo(page, size) {
     await section.locator('.arch-field input[type=range]').nth(2).press('ArrowRight');
     await page.waitForFunction(() => Number(document.querySelector('[data-arch-input=depth]').value.replace(',', '.')) > 24);
     await depth.fill('24');
-    await section.locator('.arch-glossary summary').click();
+    await section.locator('[data-arch-side=glossary]').click();
     await page.waitForFunction(() => document.querySelector('[data-arch-layer=names]').checked);
     assert.ok(!await section.locator('[data-arch-layer=construction]').isChecked());
     assert.ok(!await section.locator('[data-arch-layer=dimensions]').isChecked());
     await section.locator('.arch-glossary button').first().click();
     assert.ok(await section.locator('.arch-highlight').count() > 0);
-    await section.locator('.arch-glossary summary').click();
+    await section.locator('[data-arch-side=parameters]').click();
     const front = section.locator('.arch-front');
     const originalView = await front.getAttribute('viewBox');
     assert.equal(originalView, '0 0 440 300');
@@ -663,6 +663,53 @@ async function phaseTwo(page, size) {
     await section.locator('[data-arch-cancel]').click();
     await waitWorkspaceClosed(page);
     assert.deepEqual(await scene(page), before);
+}
+
+async function productionPanels(page, size) {
+    await open(page);
+    const section = page.locator('#arch-workspace');
+    const mode = section.locator('[ng-model=generationMode]');
+    const confirm = section.locator('[data-arch-confirm]');
+    const fields = () => section.locator('[data-arch-input]:visible').evaluateAll(nodes =>
+        nodes.map(node => node.dataset.archInput));
+    assert.deepEqual(await fields(), ['span', 'thickness', 'depth']);
+    await capture(page, size + '-corpo');
+    await mode.selectOption('opening');
+    assert.deepEqual(await fields(), ['span', 'depth', 'leg']);
+    await section.locator('[data-arch-input=leg]').fill('30');
+    await capture(page, size + '-vano');
+    await mode.selectOption('sectors');
+    assert.deepEqual(await fields(), ['span', 'thickness', 'depth', 'count']);
+    const count = section.locator('[data-arch-input=count]');
+    await count.fill('5,5');
+    assert.ok(await confirm.isDisabled());
+    await count.fill('6');
+    assert.ok(await confirm.isEnabled());
+    assert.equal(await section.locator('.arch-joint').count(), 5);
+    await count.fill('5');
+    const ranges = section.locator('.arch-field input[type=range]');
+    assert.equal(await ranges.last().getAttribute('step'), '1');
+    await ranges.last().press('ArrowRight');
+    assert.equal(await count.inputValue(), '6');
+    await count.fill('5');
+    await section.locator('[data-arch-layer=dimensions]').check();
+    await section.locator('[data-arch-layer=construction]').check();
+    await section.locator('[data-arch-side=glossary]').click();
+    assert.ok(await section.locator('.arch-key-sector').isVisible());
+    await section.locator('.arch-glossary button').first().click();
+    assert.ok(await section.locator('.arch-highlight').count() > 0);
+    await capture(page, size + '-conci-lessico');
+    await section.locator('[data-arch-side=math]').click();
+    await section.locator('[data-arch-property=sectorAngle]').click();
+    assert.ok(await section.locator('.arch-front').isVisible());
+    assert.ok(await section.locator('.arch-math').isVisible());
+    await capture(page, size + '-formule');
+    await section.locator('[data-arch-side=parameters]').click();
+    await chooseFamily(section, 'pointed');
+    assert.equal(await mode.inputValue(), 'body');
+    assert.ok(await mode.locator('option[value=sectors]').isDisabled());
+    await section.locator('[data-arch-cancel]').click();
+    await waitWorkspaceClosed(page);
 }
 
 async function sharedPreviewControls(page, size) {
@@ -785,7 +832,8 @@ async function newProjects(page) {
     await open(page);
     const section = page.locator('#arch-workspace');
     const history = (await scene(page)).history;
-    const countField = section.locator('[data-arch-count]');
+    await section.locator('[ng-model=generationMode]').selectOption('sectors');
+    const countField = section.locator('[data-arch-input=count]');
     await countField.fill('5');
     assert.ok(await countField.evaluate(input => input.getBoundingClientRect().right <=
         input.closest('.arch-controls').getBoundingClientRect().right));
@@ -799,6 +847,24 @@ async function newProjects(page) {
     const onlyParts = await dump(page);
     await reopen(page, onlyParts);
     assert.deepEqual(await page.evaluate(() => main.sceneObjects.map(mesh => mesh.geometry.parameters.sector).sort()), [0, 1, 2, 3, 4]);
+    const parts = () => page.evaluate(() => main.sceneObjects.map(mesh => ({
+        name: mesh.name, color: mesh.originalHex.getHex(), position: mesh.position.toArray(),
+        ...mesh.geometry.parameters
+    })).sort((a, b) => a.sector - b.sector));
+    const originalParts = await parts();
+    assert.equal(new Set(originalParts.map(part => part.color)).size, 1, 'preview colors stay out of the model');
+    await edit(page, originalParts[2].name);
+    assert.ok(await section.locator('[ng-model=generationMode]').isDisabled());
+    assert.equal(await section.locator('[ng-model=generationMode]').inputValue(), 'sectors');
+    assert.equal(await countField.count(), 0);
+    await section.locator('[data-arch-input=depth]').fill('29');
+    await section.locator('[data-arch-confirm]').click();
+    await waitWorkspaceClosed(page);
+    const editedParts = originalParts.map(part => part.sector === 2 ? {...part, depth: 29} : part);
+    assert.deepEqual(await parts(), editedParts);
+    await page.locator('#pyramid-settings-exit-area button').click();
+    await reopen(page, await dump(page));
+    assert.deepEqual((await parts()).map(part => part.depth), [24, 24, 29, 24, 24]);
     const faces = await page.evaluate(() => main.sceneObjects.reduce((sum, mesh) => sum + mesh.geometry.faces.length, 0));
     await exportFiles(page, faces, 'conci');
     await page.evaluate(() => main.$apply(() => {
@@ -930,6 +996,7 @@ async function run() {
                     await waitWorkspaceClosed(page);
                     await compareEditors(page, size);
                     await phaseTwo(page, size);
+                    await productionPanels(page, size);
                     assert.deepEqual(page.errors, []);
                     console.log('M14 UI', size, 'PASS');
                     continue;
@@ -937,6 +1004,7 @@ async function run() {
                 await basic(page, `${width}x${height}`);
                 await sharedPreviewControls(page, `${width}x${height}`);
                 await phaseTwo(page, `${width}x${height}`);
+                await productionPanels(page, size);
                 await checkAnnotationCombinations(page, `${width}x${height}`);
                 await compareEditors(page, `${width}x${height}`);
                 console.log(`Archi ${width}×${height}: browser checks passed`);

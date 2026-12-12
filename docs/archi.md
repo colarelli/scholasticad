@@ -130,3 +130,5 @@ Nella barra della vista 3D, **Home** ripristina la vista iniziale e **+ / −** 
 ## Revisione dell’esperienza di lavoro · M14–M16
 
 M14 porta il prospetto a sinistra e dispone anteprima e controlli nella colonna destra. Il confronto in Chrome con Tracciato a punti e Solido di rivoluzione ha portato a una griglia di circa due terzi e un terzo, con più spazio ai parametri di Archi. I controlli scorrono nella propria colonna. Il prospetto usa Home, zoom, rotella, trascinamento e frecce. Per i centri fuori campo, **Inquadra i centri** mostra il riferimento insieme all’arco. Le quote forniscono la scala metrica della costruzione.
+
+M15 distingue **Corpo**, **Vano** e **Arco per conci**. Il numero di conci si imposta con la maniglia numerica e lo slider da 3 a 25. I colori della chiave e dei pezzi adiacenti aiutano a leggere l’anteprima. In scena i conci ricevono il colore base del generatore. Si sceglie la suddivisione alla creazione del tutto sesto. Ogni concio inserito si può riaprire e modificare con il proprio indice e la propria posa. Parametri, Proprietà e formule e Lessico sono viste alternative della stessa colonna, con il prospetto sempre visibile.

@@ -42,6 +42,7 @@
                             <path class="arch-key-sector" ng-if="drawing.keyOutline && (layers.names || reference === 'sectorAngle')"
                                 ng-attr-d="[[drawing.keyOutline]]"></path>
                             <line class="arch-joint" ng-repeat="joint in drawing.joints track by $index"
+                                ng-class="{'arch-highlight': reference === 'sectorAngle'}"
                                 ng-attr-x1="[[joint.x1]]" ng-attr-y1="[[joint.y1]]"
                                 ng-attr-x2="[[joint.x2]]" ng-attr-y2="[[joint.y2]]"></line>
                             <g ng-if="layers.construction || reference === 'radius' || reference === 'axes' || reference === 'center' || reference === 'angle'" class="arch-construction">
@@ -120,6 +121,15 @@
                     <p class="arch-preview-message" ng-if="previewUnavailable">[[i18n.t('arch.error.preview')]]</p>
                 </section>
             <div class="arch-controls">
+                <nav class="arch-inspector-views" aria-label="Archi">
+                    <button class="btn btn-link" type="button" data-arch-side="parameters"
+                        ng-click="showArchSide('parameters')" ng-attr-aria-pressed="[[sideView === 'parameters']]">[[i18n.t('arch.parameters')]]</button>
+                    <button class="btn btn-link" type="button" data-arch-side="math"
+                        ng-click="showArchSide('math')" ng-attr-aria-pressed="[[sideView === 'math']]">[[i18n.t('arch.math')]]</button>
+                    <button class="btn btn-link" type="button" data-arch-side="glossary"
+                        ng-click="showArchSide('glossary')" ng-attr-aria-pressed="[[sideView === 'glossary']]">[[i18n.t('arch.glossaryShort')]]</button>
+                </nav>
+                <div ng-show="sideView === 'parameters'">
                 <h3 id="arch-family-title">[[i18n.t('arch.type')]]</h3>
                 <details class="arch-family-picker">
                     <summary class="cad-select" ng-attr-aria-label="[[i18n.t('arch.type')]]">
@@ -135,31 +145,31 @@
                     </button>
                     </div>
                 </details>
-                <h3 id="arch-parameters-title">[[i18n.t('arch.parameters')]]</h3>
-                <select class="cad-select" ng-model="generationMode" ng-disabled="editingSector" ng-change="refresh()" ng-attr-aria-label="[[i18n.t('arch.mode')]]">
+                <h3 class="sr-only" id="arch-parameters-title">[[i18n.t('arch.parameters')]]</h3>
+                <label class="arch-mode-label" for="arch-generation-mode">[[i18n.t('arch.mode')]]</label>
+                <select id="arch-generation-mode" class="cad-select" ng-model="generationMode" ng-disabled="editingSector" ng-change="refresh()">
                     <option value="body">[[i18n.t('arch.body')]]</option>
                     <option value="opening">[[i18n.t('arch.opening')]]</option>
+                    <option value="sectors" ng-disabled="family !== 'round' || (editing && !editingSector)">[[i18n.t('arch.sectorMode')]]</option>
                 </select>
-                <label class="arch-count" ng-if="!editing && family === 'round' && generationMode === 'body'">
-                    <span>[[i18n.t('arch.sectors')]]</span>
-                    <input type="number" class="cad-field" data-arch-count min="3" max="25" step="1"
-                        ng-model="partition.count" ng-change="refresh()" ng-model-options="{allowInvalid: true}">
-                </label>
+                <small class="arch-mode-note" ng-if="family !== 'round'">[[i18n.t('arch.sectorsRoundOnly')]]</small>
+                <small class="arch-mode-note" ng-if="editing && family === 'round' && !editingSector">[[i18n.t('arch.sectorsNewOnly')]]</small>
+                <small class="arch-mode-note" ng-if="editingSector">[[i18n.t('arch.singleSector', {index: model.recipe.sector + 1, total: model.recipe.count})]]</small>
                 <div class="arch-fields" role="group" aria-labelledby="arch-parameters-title">
                     <div class="arch-field" ng-repeat="field in fields track by field" ng-if="showArchField(field)">
                         <label ng-attr-for="arch-input-[[field]]">[[i18n.t('arch.' + field)]]</label>
                         <div class="inspector-thumb-value cad-thumb" inspector-thumb-value inspector-live-draft>
-                            <input class="range-slider__range" type="range" ng-attr-min="[[field === 'leg' ? 0 : 0.1]]"
-                                ng-attr-max="[[ sliderMaxima[field] ]]" step="0.1" numeric-range-model
+                            <input class="range-slider__range" type="range" ng-attr-min="[[field === 'count' ? 3 : field === 'leg' ? 0 : 0.1]]"
+                                ng-attr-max="[[ sliderMaxima[field] ]]" ng-attr-step="[[field === 'count' ? 1 : 0.1]]" numeric-range-model
                                 ng-model="sliders[field]" ng-change="slideArch(field)"
                                 ng-attr-aria-label="[[i18n.t('arch.' + field)]]">
                             <span class="inspector-thumb-value-box">
-                                <input class="inspector-thumb-value-number" type="text" inputmode="decimal"
+                                <input class="inspector-thumb-value-number" type="text" ng-attr-inputmode="[[field === 'count' ? 'numeric' : 'decimal']]"
                                     autocomplete="off" spellcheck="false" ng-attr-id="arch-input-[[field]]"
                                     ng-attr-data-arch-input="[[field]]" ng-model="inputs[field]" ng-change="refresh()"
                                     ng-attr-aria-invalid="[[(fieldState[field] !== 'ready' && fieldState[field] !== 'incomplete') || (field === 'rise' && issue === family)]]"
                                     aria-describedby="arch-parameter-status">
-                                <span class="pyramid-inspector-v1-unit" aria-hidden="true">mm</span>
+                                <span class="pyramid-inspector-v1-unit" ng-if="field !== 'count'" aria-hidden="true">mm</span>
                             </span>
                         </div>
                     </div>
@@ -172,22 +182,12 @@
                             ng-disabled="!canApplyPreset()">[[i18n.t('arch.preset.' + preset)]]</button>
                     </div>
                 </div>
-                <details class="arch-detail arch-glossary">
-                    <summary>[[i18n.t('arch.glossary')]]</summary>
-                    <dl>
-                        <div ng-repeat="term in glossary track by term" ng-if="generationMode !== 'opening' || (term !== 'extrados' && term !== 'thickness')">
-                            <dt><button type="button" class="btn btn-link" ng-click="setReference(term)"
-                                ng-attr-aria-pressed="[[reference === term]]">[[i18n.t('arch.' + term)]]</button></dt>
-                            <dd>[[i18n.t('arch.definition.' + term)]]</dd>
-                        </div>
-                    </dl>
-                </details>
+                </div>
                 <p id="arch-parameter-status" class="arch-status" role="status">
                     <span ng-if="issue">[[i18n.t('arch.error.' + issue)]]</span>
                     <span ng-if="issue && model">[[i18n.t('arch.lastPreview')]]</span>
                 </p>
-                <details class="arch-detail arch-math" ng-if="model">
-                    <summary>[[i18n.t('arch.math')]]</summary>
+                <section class="arch-math" ng-show="sideView === 'math'" ng-if="model" ng-attr-aria-label="[[i18n.t('arch.math')]]">
                     <div class="arch-math-content">
                         <p>[[i18n.t('arch.description.' + model.recipe.family)]]</p>
                         <dl class="arch-properties">
@@ -204,7 +204,16 @@
                         </dl>
                         <p ng-if="model.recipe.mode !== 'opening'">[[i18n.t(model.recipe.family === 'elliptic' ? 'arch.normalConvention' : 'arch.radialConvention')]]</p>
                     </div>
-                </details>
+                </section>
+                <section class="arch-glossary" ng-show="sideView === 'glossary'" ng-attr-aria-label="[[i18n.t('arch.glossary')]]">
+                    <dl>
+                        <div ng-repeat="term in glossary track by term" ng-if="generationMode !== 'opening' || (term !== 'extrados' && term !== 'thickness')">
+                            <dt><button type="button" class="btn btn-link" ng-click="setReference(term)"
+                                ng-attr-aria-pressed="[[reference === term]]">[[i18n.t('arch.' + term)]]</button></dt>
+                            <dd>[[i18n.t('arch.definition.' + term)]]</dd>
+                        </div>
+                    </dl>
+                </section>
                 <details class="arch-detail arch-catalog" data-catalog-url="<?= htmlspecialchars(versioned_url('assets/arch-catalog/catalog.json'), ENT_QUOTES, 'UTF-8') ?>">
                     <summary ng-click="loadArchCatalog()">[[i18n.t('arch.catalog.title')]]</summary>
                     <div class="arch-catalog-content">

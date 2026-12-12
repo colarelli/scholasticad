@@ -30,15 +30,17 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         if (seeds[field]?.text === text && seeds[field].value !== null) {
             return {state: 'ready', value: seeds[field].value};
         }
-        return numeric.evaluate(text, null, numeric.parse,
-            value => numeric.length(value, arch.limits.min, arch.limits.max));
+        return numeric.evaluate(text, null, numeric.parse, value => field === 'count'
+            ? {state: Number.isInteger(value) && value >= 3 && value <= 25 ? 'ready' : 'domain'}
+            : numeric.length(value, arch.limits.min, arch.limits.max));
     }
 
-    const fields = ['span', 'rise', 'thickness', 'depth', 'leg'];
+    const fields = ['span', 'rise', 'thickness', 'depth', 'leg', 'count'];
     $scope.fields = fields;
     $scope.showArchField = field => (field !== 'rise' || $scope.family !== 'round') &&
         (field !== 'thickness' || $scope.generationMode !== 'opening') &&
-        (field !== 'leg' || $scope.generationMode === 'opening');
+        (field !== 'leg' || $scope.generationMode === 'opening') &&
+        (field !== 'count' || ($scope.generationMode === 'sectors' && !$scope.editingSector));
     $scope.slideArch = function (field) {
         seed(field, $scope.sliders[field]);
         $scope.refresh();
@@ -163,13 +165,26 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     $scope.glossary = ['span', 'rise', 'thickness', 'intrados', 'extrados', 'spring'];
     $scope.setReference = function (feature) {
         $scope.reference = $scope.reference === feature ? null : feature;
+        if (!$scope.reference) return;
+        const construction = ['center', 'radius', 'angle'].includes(feature);
+        if (construction && $scope.drawing.centerOutside) {
+            $scope.fitFrontConstruction();
+            return;
+        }
+        // Keep the chosen scale when the highlighted reference is already in frame.
+        const drawing = $scope.drawing;
+        const dimension = drawing.dimensions.find(entry => entry.feature === feature);
+        const label = drawing.labels.find(entry => entry.id === feature);
+        const points = dimension ? [{x: dimension.x1, y: dimension.y1}, {x: dimension.x2, y: dimension.y2}]
+            : label ? [label] : [drawing.crown, ...drawing.feet, ...(construction ? drawing.centers : [])];
+        if (points.some(point => point.x < frontView.x || point.x > frontView.x + frontView.w ||
+            point.y < frontView.y || point.y > frontView.y + frontView.h)) $scope.resetFront();
     };
-    const glossary = panel.querySelector('.arch-glossary');
-    function openGlossary() {
-        if (glossary.open && session) $scope.$evalAsync(() => { $scope.layers.names = true; });
-    }
-    glossary.addEventListener('toggle', openGlossary);
-    $scope.$on('$destroy', () => glossary.removeEventListener('toggle', openGlossary));
+    $scope.showArchSide = function (view) {
+        $scope.sideView = view;
+        if (view === 'glossary') $scope.layers.names = true;
+        panel.querySelector('.arch-controls').scrollTop = 0;
+    };
     $scope.isNamedDimension = feature => ['span', 'rise', 'thickness'].includes(feature);
     $scope.isDimensionVisible = function (feature) {
         return $scope.layers.dimensions || $scope.reference === feature;
@@ -225,7 +240,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     }
 
     $scope.refresh = function () {
-        const recipe = {version: arch.version, family: $scope.family, rise: null, mode: $scope.generationMode};
+        const recipe = {version: arch.version, family: $scope.family, rise: null, mode: $scope.generationMode === 'opening' ? 'opening' : 'body'};
         $scope.fieldState = {};
         $scope.issue = null;
         for (const field of $scope.fields) {
@@ -250,8 +265,6 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         if (existing?.sector !== undefined) {
             recipe.count = existing.count;
             recipe.sector = existing.sector;
-        } else if ($scope.partition.count && recipe.family === 'round' && recipe.mode !== 'opening') {
-            recipe.count = Number($scope.partition.count);
         }
         const candidate = arch.resolve(recipe);
         if (candidate.error) {
@@ -320,6 +333,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         if (family === $scope.family || $scope.editingSector) return;
         if ($scope.family !== 'round') riseDrafts[$scope.family] = {text: $scope.inputs.rise, seed: seeds.rise};
         $scope.family = family;
+        if (family !== 'round' && $scope.generationMode === 'sectors') $scope.generationMode = 'body';
         $scope.reference = null;
         const previous = riseDrafts[family];
         if (previous) {
@@ -389,13 +403,13 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         };
         const recipe = active.geometry?.parameters ?? {family: 'round', span: 100, rise: null, thickness: 14, depth: 24};
         $scope.inputs = {};
-        $scope.partition = {count: null};
         $scope.editingSector = recipe.sector !== undefined;
         riseDrafts = {};
         $scope.family = recipe.family;
-        $scope.generationMode = recipe.mode ?? 'body';
+        $scope.generationMode = $scope.editingSector ? 'sectors' : recipe.mode ?? 'body';
+        $scope.sideView = 'parameters';
         $scope.sliders = {};
-        $scope.sliderMaxima = Object.fromEntries(fields.map(field => [field, 200]));
+        $scope.sliderMaxima = Object.fromEntries(fields.map(field => [field, field === 'count' ? 25 : 200]));
         $scope.resetFront();
         $scope.closing = false;
         $scope.backgroundHeld = false;
@@ -405,7 +419,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         $scope.layers = {dimensions: false, construction: false, names: false};
         $scope.reference = null;
         panel.querySelectorAll('details[open]').forEach(details => { details.open = false; });
-        $scope.fields.forEach(field => seed(field, recipe[field] ?? ({thickness: 14, leg: 0}[field] ?? null)));
+        $scope.fields.forEach(field => seed(field, recipe[field] ?? ({thickness: 14, leg: 0, count: 5}[field] ?? null)));
         main.showArchPanelFlag = true;
         main.disableRender = true;
         main.stopAnimation();
@@ -494,7 +508,11 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
             $rootScope.$broadcast('archSourceChanged', mesh);
         } else {
             const parts = previewParts
-                ? previewParts.map(part => new THREE.Mesh(part.geometry.clone(), part.material.clone()))
+                ? previewParts.map(part => {
+                    const material = previewMesh.material.clone();
+                    material.visible = true;
+                    return new THREE.Mesh(part.geometry.clone(), material);
+                })
                 : [new THREE.Mesh(next, previewMesh.material.clone())];
             if (previewParts) next.dispose();
             for (const inserted of parts) {
