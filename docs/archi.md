@@ -17,9 +17,9 @@ Il generatore lavora con ingresso luce/freccia e con famiglia esplicita. Per est
 | Stato | Milestone | Verifica prevista |
 | --- | --- | --- |
 | Completata | M0 · Progettazione | Ricognizione degli editor, del caricatore SPJ, delle lezioni e dei runner. Specifiche `CAP-ARCHI`, `REQ-ARCHI`, `RISK-ARCHI` in Engineering. |
-| In corso | M1 · Motore | Formule e dominio, sezioni chiuse, assenza di intersezioni, winding e volume. |
-| Prevista | M2 · Ambiente | Selettore, campi localizzati, due viste, conferma e annullamento in Chromium. |
-| Prevista | M3 · Rappresentazioni | Tre livelli indipendenti, formule sostituite ed evidenziazione dei riferimenti. |
+| Completata | M1 · Motore | Verificate formule e dominio, sezioni chiuse, assenza di autointersezioni, orientamento delle facce e volume. |
+| Implementata | M2 · Ambiente | Selettore, campi localizzati, due viste, conferma e annullamento. Collaudo congiunto in M5. |
+| In corso | M3 · Rappresentazioni | Tre livelli indipendenti, formule sostituite ed evidenziazione dei riferimenti. |
 | Prevista | M4 · Catalogo | Collegamenti, attribuzioni, miniature e percorso di esplorazione. |
 | Prevista | M5 · Collaudo | Browser a 1366×768 e 1024×600, History, SPJ, posa, booleane, export ed esempi. |
 

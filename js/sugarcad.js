@@ -428,6 +428,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		if(geometry.splineVertices) return "spline";
 		if(geometry.type === "FreehandGeometry" || geometry.curvePoints) return "freehand";
 		if(geometry.type === "LatheGeometry" || geometry.latheRecipe || geometry._handDrawnLathe) return "lathe";
+		if(geometry.type === "ArchGeometry") return "arch";
 		return null;
 	};
 	// Final-mesh Inspector routing is based on editable construction capability,
@@ -982,6 +983,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	$scope.showFreehandPanelFlag = false;
 	$scope.showRotationPanelFlag = false;
 	$scope.showLathePanelFlag = false;
+	$scope.showArchPanelFlag = false;
 	$scope.showSplinePanelFlag = false;
 	$scope.showUserdefinedPanelFlag = false;
 	$scope.showIsometriePanelFlag = false;
@@ -1306,6 +1308,21 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		return $scope.addObject( object );
 	}
 	
+	$scope.canEditArch = function(mesh){
+		return !!(mesh && mesh.geometry?.type === "ArchGeometry" && $scope.sceneObjects.includes(mesh) &&
+			!$scope.isChildOfBooled(mesh) && !mesh.children.length && !mesh.replicaMaster && !mesh.replicaCoords &&
+			!mesh.geometry.twist && !mesh.geometry.bend && !mesh.geometry.taper &&
+			Array.isArray(mesh.transformations) && mesh.transformations.every(function(matrix){
+				return matrix?.elements?.every(Number.isFinite) && Math.abs(matrix.determinant()) > 1e-12;
+			}));
+	};
+
+	$scope.addArch = function(mesh, event){
+		event?.preventDefault();
+		if($scope.showArchPanelFlag || $scope.disableRender || $scope.insertMode || (mesh && !$scope.canEditArch(mesh))) return;
+		$scope.$broadcast("openArch", mesh, event?.currentTarget || document.activeElement);
+	};
+
 	//aggiungi solido di rotazione
 	$scope.addLathe = function(){
 		// Chiudi e reset altri pannelli
@@ -8095,6 +8112,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			$scope.showFreehandPanelFlag ||
 			$scope.showRotationPanelFlag ||
 			$scope.showLathePanelFlag ||
+			$scope.showArchPanelFlag ||
 			$scope.showSplinePanelFlag ||
 			$scope.showUserdefinedPanelFlag ||
 			$scope.showIsometriePanelFlag ||
@@ -15850,6 +15868,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	}
 
 	$scope.onKeyDown = function(event){
+		if($scope.showArchPanelFlag) return;
 		if($("#align-panel").hasClass("on") || $("#replica-panel").hasClass("on")){
 			return;
 		}
@@ -19342,6 +19361,7 @@ sugarcadApp.controller('contextualToolsController',function($scope, $rootScope,l
 		"ImportedGeometry": "sidebar.item.import3d",
 		"BlocklyGeometry": "sidebar.item.generateWithCode",
 		"LatheGeometry": "sidebar.item.solidOfRevolution",
+		"ArchGeometry": "arch.title",
 		"FreehandGeometry": "sidebar.item.freehand",
 		"TextGeometry": "meshProperties.parameter.text",
 		"HeartGeometry": "sidebar.item.heart",

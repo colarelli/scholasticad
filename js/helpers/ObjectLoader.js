@@ -473,6 +473,10 @@ Object.assign( THREE.ObjectLoader.prototype, {
 						
 						break;
 
+					case 'ArchGeometry':
+						geometry = new THREE.ArchGeometry(data.version, data.family, data.span, data.rise, data.thickness, data.depth);
+						break;
+
 					case 'PyramidGeometry':
 						geometry = new THREE.PyramidGeometry(
 							data.width,

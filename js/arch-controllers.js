@@ -1,0 +1,254 @@
+sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $element, $timeout) {
+    'use strict';
+
+    const main = $scope.$parent;
+    const arch = ScholastiCADArches;
+    const numeric = ScholastiCADLessonDimensionDraft;
+    const panel = $element[0];
+    const canvasHost = panel.querySelector('.arch-preview-3d');
+    let session, preview, observer, previewMesh, model;
+    const seeds = {};
+    const color = 0x5ca7b7;
+
+    function format(value, digits = 2) {
+        return new Intl.NumberFormat(ScholastiCADI18n.getLocale(), {
+            maximumFractionDigits: digits, useGrouping: false
+        }).format(value);
+    }
+
+    function seed(field, value) {
+        const text = value === null ? '' : format(value, 4);
+        $scope.inputs[field] = text;
+        seeds[field] = {text, value};
+    }
+
+    function number(field) {
+        const text = $scope.inputs[field];
+        if (seeds[field]?.text === text && seeds[field].value !== null) {
+            return {state: 'ready', value: seeds[field].value};
+        }
+        return numeric.evaluate(text, null, numeric.parse,
+            value => numeric.length(value, arch.limits.min, arch.limits.max));
+    }
+
+    function diagram(model, width, height, padding) {
+        const scale = Math.min((width - padding * 2) / model.outerWidth, (height - padding * 2) / model.outer.apex);
+        const base = (height + model.outer.apex * scale) / 2;
+        const x = value => width / 2 + value * scale;
+        const y = value => base - value * scale;
+        const path = points => points.map((point, index) =>
+            (index ? 'L' : 'M') + x(point.x) + ',' + y(point.y)).join(' ');
+        return {x, y, scale, path, outline: path(model.profile) + ' Z'};
+    }
+
+    $scope.fields = ['span', 'rise', 'thickness', 'depth'];
+    $scope.families = arch.families.map(id => {
+        const model = arch.resolve({version: arch.version, family: id, span: 100,
+            rise: arch.defaultRise(id, 100), thickness: 16, depth: 20});
+        return {id, icon: diagram(model, 76, 48, 4).outline};
+    });
+    $scope.pointedPresets = Object.keys(arch.pointedPresets);
+
+    function drawPreview() {
+        if (!preview || !previewMesh) return;
+        preview.resizeCanvas();
+        const camera = preview.getCamera();
+        const controls = preview.getControls();
+        const sphere = previewMesh.geometry.boundingSphere;
+        const halfFov = THREE.Math.degToRad(camera.fov / 2);
+        const fitAngle = Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect));
+        const distance = sphere.radius / Math.sin(fitAngle) * 1.12;
+        const direction = new THREE.Vector3(0.52, 0.39, 1).normalize();
+        camera.near = Math.min(1, distance / 100);
+        camera.position.copy(sphere.center).addScaledVector(direction, distance);
+        camera.lookAt(sphere.center);
+        camera.updateProjectionMatrix();
+        if (controls) {
+            controls.target.copy(sphere.center);
+            controls.update();
+        }
+        preview.render();
+    }
+
+    function releaseMesh() {
+        if (!previewMesh) return;
+        if (preview) preview.removeMesh(previewMesh);
+        previewMesh.geometry.dispose();
+        previewMesh.material.dispose();
+        previewMesh = null;
+    }
+
+    $scope.refresh = function () {
+        const recipe = {version: arch.version, family: $scope.family, rise: null};
+        $scope.fieldState = {};
+        $scope.issue = null;
+        for (const field of $scope.fields) {
+            if (field === 'rise' && recipe.family === 'round') continue;
+            const parsed = number(field);
+            $scope.fieldState[field] = parsed.state;
+            if (parsed.state === 'ready') recipe[field] = parsed.value;
+        }
+        if (Object.values($scope.fieldState).some(state => state !== 'ready')) {
+            $scope.issue = Object.values($scope.fieldState).some(numericState => numericState !== 'ready' &&
+                numericState !== 'incomplete') ? 'dimensions' : 'incomplete';
+            return;
+        }
+        const candidate = arch.resolve(recipe);
+        if (candidate.error) {
+            $scope.issue = candidate.error;
+            return;
+        }
+        let geometry;
+        try {
+            geometry = arch.geometryFromProfile(candidate);
+        } catch (error) {
+            console.warn('Archi', error);
+            $scope.issue = 'profile';
+            return;
+        }
+        releaseMesh();
+        model = candidate;
+        $scope.outline = diagram(model, 440, 300, 34).outline;
+        $scope.model = model;
+        previewMesh = new THREE.Mesh(geometry,
+            new THREE.MeshLambertMaterial({color: session?.mesh?.originalHex ?? color, flatShading: true}));
+        previewMesh.name = 'arch-preview';
+        if (preview) preview.addMesh(previewMesh);
+        drawPreview();
+    };
+
+    $scope.chooseFamily = function (family) {
+        if (family === $scope.family) return;
+        $scope.family = family;
+        const span = number('span');
+        seed('rise', span.state === 'ready' ? arch.defaultRise(family, span.value) : null);
+        $scope.refresh();
+    };
+
+    $scope.applyPreset = function (preset) {
+        const span = number('span');
+        if (span.state !== 'ready') return;
+        seed('rise', span.value * arch.pointedPresets[preset]);
+        $scope.refresh();
+    };
+
+    $scope.canApplyPreset = () => number('span').state === 'ready';
+
+    function startPreview(active) {
+        if (session !== active) return;
+        panel.querySelector('.arch-heading').focus();
+        try {
+            preview = new Preview3D({containerSelector: '#arch-workspace .arch-preview-3d',
+                gridSize: {w: 250, h: 190}, gridStep: 10, maxPlaneVisible: false,
+                font: main.loadedFonts['lato-regular']});
+            if (!preview.init()) throw new Error('Preview unavailable');
+            preview.stopRenderLoop();
+            if (previewMesh) preview.addMesh(previewMesh);
+            drawPreview();
+            observer = new ResizeObserver(drawPreview);
+            observer.observe(canvasHost);
+        } catch (error) {
+            console.warn('Archi', error);
+            $scope.previewUnavailable = true;
+        }
+    }
+
+    $scope.$on('openArch', function (event, mesh, opener) {
+        const active = session = {
+            mesh, opener, geometry: mesh?.geometry, history: main.history,
+            transforms: mesh ? mesh.transformations.map(matrix => matrix.clone()) : [],
+            rendering: main.disableRender, animating: main.animationframe !== undefined,
+            orbitEnabled: main.orbit?.enabled
+        };
+        const recipe = active.geometry?.parameters ?? {family: 'round', span: 100, rise: null, thickness: 14, depth: 24};
+        $scope.inputs = {};
+        $scope.family = recipe.family;
+        $scope.editing = !!mesh;
+        $scope.previewUnavailable = false;
+        $scope.fields.forEach(field => seed(field, recipe[field]));
+        main.showArchPanelFlag = true;
+        main.disableRender = true;
+        main.stopAnimation();
+        if (main.orbit) main.orbit.disable();
+        $scope.refresh();
+        $timeout(() => startPreview(active));
+    });
+
+    $scope.cancel = function () {
+        if (!session) return;
+        const previous = session;
+        session = null;
+        observer?.disconnect();
+        observer = null;
+        releaseMesh();
+        if (preview) {
+            preview.getControls()?.dispose();
+            preview.getRenderer()?.forceContextLoss();
+            preview.dispose();
+            preview = null;
+        }
+        canvasHost.replaceChildren();
+        model = $scope.model = null;
+        $scope.outline = null;
+        main.showArchPanelFlag = false;
+        main.disableRender = previous.rendering;
+        if (previous.orbitEnabled) main.orbit?.enable();
+        if (previous.animating) main.startAnimation();
+        else main.render();
+        $timeout(() => previous.opener?.focus());
+    };
+
+    $scope.confirm = function () {
+        if (!session || $scope.issue || !previewMesh) return;
+        const {mesh, geometry, transforms, history} = session;
+        if (mesh && (mesh.geometry !== geometry || main.history !== history || !main.canEditArch(mesh) ||
+            mesh.transformations.length !== transforms.length ||
+            transforms.some((matrix, i) => !matrix.equals(mesh.transformations[i])))) {
+            $scope.issue = 'unavailable';
+            return;
+        }
+        if (mesh && angular.equals(geometry.parameters, model.recipe)) {
+            $scope.cancel();
+            return;
+        }
+        const next = previewMesh.geometry.clone();
+        if (mesh) {
+            transforms.forEach(matrix => next.applyMatrix(matrix));
+            next.name = geometry.name;
+            next.hole = geometry.hole;
+            next.booled = geometry.booled;
+            next.computeFlatVertexNormals();
+            try {
+                main.replaceDrawingGeometry(mesh, next);
+            } catch (error) {
+                console.warn('Archi', error);
+                next.dispose();
+                $scope.issue = 'save';
+                return;
+            }
+            $rootScope.$broadcast('archSourceChanged', mesh);
+        } else {
+            const inserted = new THREE.Mesh(next, previewMesh.material.clone());
+            inserted.position.set(main.orbit.center.x, 0, main.orbit.center.z);
+            main.addObject(inserted);
+            main.initHistory(undefined, undefined, {commitImmediately: true});
+        }
+        $scope.cancel();
+    };
+
+    $scope.workspaceKey = function (event) {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            $scope.cancel();
+        }
+        if (event.key !== 'Tab') return;
+        const controls = Array.from(panel.querySelectorAll('button:not(:disabled), input:not(:disabled), summary, a[href]'))
+            .filter(control => control.getClientRects().length);
+        const boundary = event.shiftKey ? controls.at(0) : controls.at(-1);
+        if (event.target === boundary || (event.shiftKey && event.target.classList.contains('arch-heading'))) {
+            event.preventDefault();
+            (event.shiftKey ? controls.at(-1) : controls.at(0))?.focus();
+        }
+    };
+});

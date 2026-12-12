@@ -1,5 +1,11 @@
 (function(root){
     'use strict';
+    function parse(text){
+        const normalized=typeof text==='string'?text.trim():'';
+        return /^[+]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?$/.test(normalized)
+            ? Number(normalized.replace(',','.')) : NaN;
+    }
+
     function evaluate(text,initial,parse,resolve){
         text=(text||'').trim();
         if(text===initial)return {state:'current'};
@@ -25,7 +31,7 @@
         return ['format','domain','below','above'].includes(draft?.state);
     }
 
-    const api={evaluate,length,invalid};
+    const api={parse,evaluate,length,invalid};
     if(typeof module==='object'&&module.exports)module.exports=api;
     else root.ScholastiCADLessonDimensionDraft=api;
 })(typeof window==='object'?window:globalThis);

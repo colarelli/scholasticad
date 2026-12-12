@@ -1,0 +1,257 @@
+.arch-icon {
+    background: url(../img/arch.svg) center / contain no-repeat;
+}
+
+#arch-workspace {
+    --arch-ink: #304f5b;
+    --arch-edge: #69808b;
+    --arch-divider: #bccfd9;
+    --arch-surface: #eff7f9;
+    --arch-context: #e6f0f3;
+    --arch-active: #bfe7ee;
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #fff;
+    color: var(--arch-ink);
+}
+
+.arch-toolbar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 24px;
+    border-bottom: 1px solid var(--arch-divider);
+    background: var(--arch-surface);
+}
+
+.arch-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.arch-heading .arch-icon {
+    width: 40px;
+    height: 40px;
+}
+
+.arch-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.arch-actions .btn {
+    margin: 4px 0;
+}
+
+.arch-body {
+    flex: 1;
+    overflow: auto;
+    padding: 16px 24px;
+}
+
+.arch-layout {
+    display: grid;
+    grid-template-columns: minmax(205px, 250px) minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+    max-width: 1500px;
+    margin: 0 auto;
+}
+
+.arch-controls, .arch-card {
+    min-width: 0;
+    border: 1px solid var(--arch-divider);
+    border-radius: 6px;
+}
+
+.arch-controls {
+    padding: 12px;
+    background: var(--arch-surface);
+}
+
+.arch-controls h3, .arch-card h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.arch-family-list, .arch-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.arch-family-list {
+    margin-bottom: 14px;
+}
+
+.arch-family, .arch-chip {
+    color: var(--arch-ink);
+    border: 1px solid var(--arch-divider);
+    border-radius: 4px;
+    background: #fff;
+}
+
+.arch-family {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 3px 4px 5px;
+    font-size: 12px;
+    line-height: 1.15;
+    text-align: center;
+}
+
+.arch-family svg {
+    width: 64px;
+    height: 36px;
+    fill: #92cad6;
+    stroke: var(--arch-ink);
+    stroke-width: 1.5px;
+}
+
+.arch-family[aria-pressed="true"], .arch-chip[aria-pressed="true"] {
+    border-color: #326a7a;
+    background: var(--arch-active);
+}
+
+.arch-family:hover, .arch-chip:hover {
+    border-color: var(--arch-edge);
+}
+
+#arch-workspace :focus-visible {
+    outline: 2px solid #326a7a;
+    outline-offset: 2px;
+}
+
+.arch-field {
+    min-width: 0;
+    margin: 0;
+    color: var(--arch-ink);
+    font-weight: 600;
+    font-size: 12px;
+}
+
+.arch-field-input {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 2px;
+}
+
+.arch-field-input .cad-field[aria-invalid="true"] {
+    border-color: #9c292d;
+}
+
+.arch-field-input > span {
+    font-weight: 400;
+}
+
+.arch-presets h4 {
+    margin: 10px 0 4px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.arch-presets > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.arch-chip {
+    padding: 4px 7px;
+    font-size: 12px;
+}
+
+.arch-views {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 8px 12px;
+}
+
+.arch-card {
+    overflow: hidden;
+    background: #fff;
+}
+
+.arch-card h3 {
+    padding: 9px 12px;
+    margin: 0;
+    border-bottom: 1px solid var(--arch-divider);
+    background: var(--arch-context);
+}
+
+.arch-front, .arch-preview-3d {
+    display: block;
+    width: 100%;
+    height: clamp(210px, 45vh, 410px);
+}
+
+.arch-outline {
+    fill: #d7ecf0;
+    stroke: var(--arch-ink);
+    stroke-linejoin: round;
+    stroke-width: 1.6;
+}
+
+.arch-preview-hidden {
+    display: none;
+}
+
+.arch-preview-message {
+    padding: 12px;
+}
+
+.arch-status {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: #9c292d;
+}
+
+.arch-status:empty {
+    display: none;
+}
+
+.arch-inspector-dimensions > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+@media (max-width: 1140px) {
+    .arch-layout {
+        grid-template-columns: minmax(185px, 215px) minmax(0, 1fr);
+    }
+
+    .arch-body, .arch-toolbar {
+        padding-inline: 12px;
+    }
+}
+
+@media (max-width: 720px) {
+    .arch-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .arch-front, .arch-preview-3d {
+        height: 230px;
+    }
+}
+
+@media (max-width: 475px) {
+    .arch-views {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

@@ -463,7 +463,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 	
 	var drawingSettings = null;
 	var drawingLabels = {spline: "sidebar.item.pointPath", freehand: "sidebar.item.freehand",
-		lathe: "sidebar.item.solidOfRevolution"};
+		lathe: "sidebar.item.solidOfRevolution", arch: "arch.title"};
 	var drawingGeometryControls = ["manualWidth","manualHeight","junctorWidth","junctorHeight","smoothness",
 		"twisted","twistAngle","twistAxis","taped","taperForce","taperPower","taperNormal","taperDimensions",
 		"bended","bendAngle","bendForce","bendOffset"];
@@ -1917,6 +1917,19 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		finishDrawingSettings(true);
 		$rootScope.$broadcast("editLatheSource", target);
 	};
+
+	$scope.openArchSourceEditor = function(opener){
+		var target = $scope.actualObject;
+		if(!$scope.$parent.canEditArch(target)) return;
+		finishDrawingSettings(true);
+		$scope.$parent.addArch(target, opener);
+	};
+
+	$scope.$on("archSourceChanged", function(event, mesh){
+		if($scope.actualObject !== mesh) return;
+		$scope.actualObject = null;
+		$scope.$emit("pointToMesh", {mesh: mesh.name});
+	});
 
 	$scope.$on("latheSourceChanged", function(event, mesh){
 		if($scope.actualObject !== mesh) return;
