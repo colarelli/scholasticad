@@ -38,7 +38,7 @@
                         <label ng-attr-for="arch-input-[[field]]">[[i18n.t('arch.' + field)]]</label>
                         <div class="inspector-thumb-value cad-thumb" inspector-thumb-value inspector-live-draft>
                             <input class="range-slider__range" type="range" ng-attr-min="[[field === 'leg' ? 0 : 0.1]]"
-                                ng-attr-max="[[sliderMaxima[field]]]" step="0.1" numeric-range-model
+                                ng-attr-max="[[ sliderMaxima[field] ]]" step="0.1" numeric-range-model
                                 ng-model="sliders[field]" ng-change="slideArch(field)"
                                 ng-attr-aria-label="[[i18n.t('arch.' + field)]]">
                             <span class="inspector-thumb-value-box">

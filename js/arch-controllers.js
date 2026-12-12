@@ -7,7 +7,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     const numeric = ScholastiCADLessonDimensionDraft;
     const panel = $element[0];
     const canvasHost = panel.querySelector('.arch-preview-3d');
-    let session, preview, observer, previewMesh, model, sceneContext, jointLines;
+    let session, preview, observer, previewMesh, model, sceneContext, jointLines, previewParts;
     const seeds = {};
     let riseDrafts;
     const color = 0x5ca7b7;
@@ -154,6 +154,12 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
             jointLines.material.dispose();
             jointLines = null;
         }
+        for (const part of previewParts ?? []) {
+            previewMesh.remove(part);
+            part.geometry.dispose();
+            part.material.dispose();
+        }
+        previewParts = null;
         previewMesh.geometry.dispose();
         previewMesh.material.dispose();
         previewMesh = null;
@@ -194,9 +200,18 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
             return;
         }
         let geometry;
+        const parts = [];
+        const {count, sector, depth} = candidate.recipe;
         try {
             geometry = arch.geometryFromProfile(candidate);
+            if (count && sector === undefined) {
+                for (let index = 0; index < count; index++) {
+                    parts.push(arch.geometryFromProfile(arch.resolve({...candidate.recipe, sector: index})));
+                }
+            }
         } catch (error) {
+            geometry?.dispose();
+            parts.forEach(part => part.dispose());
             console.warn('Archi', error);
             $scope.issue = 'profile';
             return;
@@ -210,8 +225,17 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
             new THREE.MeshLambertMaterial({color: session?.mesh?.originalHex ?? color, flatShading: true}));
         previewMesh.name = 'arch-preview';
         previewMesh.matrixAutoUpdate = false;
-        const {count, sector, depth} = candidate.recipe;
-        if (count && sector === undefined) {
+        if (parts.length) {
+            previewMesh.material.visible = false;
+            previewParts = parts.map((part, index) => {
+                const material = previewMesh.material.clone();
+                material.visible = true;
+                if (index % 2) material.color.multiplyScalar(0.86);
+                if (count % 2 && index === Math.floor(count / 2)) material.color.setHex(0xc39554);
+                const mesh = new THREE.Mesh(part, material);
+                previewMesh.add(mesh);
+                return mesh;
+            });
             const positions = [];
             for (let index = 1; index < count; index++) {
                 const at = index * (candidate.intrados.length - 1) / count;
@@ -367,12 +391,11 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
             }
             $rootScope.$broadcast('archSourceChanged', mesh);
         } else {
-            const {count} = model.recipe;
-            const geometries = count ? Array.from({length: count}, (_, sector) =>
-                arch.geometryFromProfile(arch.resolve({...model.recipe, sector}))) : [next];
-            if (count) next.dispose();
-            for (const part of geometries) {
-                const inserted = new THREE.Mesh(part, previewMesh.material.clone());
+            const parts = previewParts
+                ? previewParts.map(part => new THREE.Mesh(part.geometry.clone(), part.material.clone()))
+                : [new THREE.Mesh(next, previewMesh.material.clone())];
+            if (previewParts) next.dispose();
+            for (const inserted of parts) {
                 inserted.position.set(main.orbit.center.x, model.leg, main.orbit.center.z);
                 main.addObject(inserted);
             }
