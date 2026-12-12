@@ -21351,6 +21351,7 @@ window.applyBackgroundImagesToPreview = function(scope, gridHelper, maxHeightPla
 		loader.load(
 			backgroundImages.horizontal,
 			function(texture) {
+				if (scope.previewIsActive && !scope.previewIsActive()) { texture.dispose(); return; }
 				texture.generateMipmaps = false;
 				texture.minFilter = THREE.LinearFilter;
 				texture.magFilter = THREE.LinearFilter;
@@ -21478,6 +21479,7 @@ window.applyBackgroundImagesToPreview = function(scope, gridHelper, maxHeightPla
 		loader.load(
 				backgroundImages.vertical,
 			function(texture) {
+				if (scope.previewIsActive && !scope.previewIsActive()) { texture.dispose(); return; }
 				texture.generateMipmaps = false;
 				texture.minFilter = THREE.LinearFilter;
 				texture.magFilter = THREE.LinearFilter;

@@ -7,7 +7,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     const numeric = ScholastiCADLessonDimensionDraft;
     const panel = $element[0];
     const canvasHost = panel.querySelector('.arch-preview-3d');
-    let session, preview, observer, previewMesh, model, sceneContext, jointLines, previewParts;
+    let session, preview, observer, previewMesh, model, sceneContext, backgrounds, jointLines, previewParts;
     const seeds = {};
     let riseDrafts;
     const color = 0x5ca7b7;
@@ -46,23 +46,44 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     $scope.focusArchView = function (view) {
         $scope.expandedView = $scope.expandedView === view ? null : view;
     };
-    $scope.toggleArchContext = function () {
-        if (!preview) return;
-        if (!sceneContext) {
-            sceneContext = new THREE.Group();
-            main.scene.updateMatrixWorld(true);
-            for (const object of main.sceneObjects || []) {
-                if (!object.visible || !object.geometry || object === session.mesh) continue;
-                const proxy = new THREE.Mesh(object.geometry, object.material);
-                proxy.matrixAutoUpdate = false;
-                proxy.matrix.copy(object.matrixWorld);
-                sceneContext.add(proxy);
-            }
-            preview.getScene().add(sceneContext);
+    function setBackgroundVisibility() {
+        for (const plane of [backgrounds?.horizontalImagePlane, backgrounds?.verticalImagePlane]) {
+            if (plane) plane.visible = !$scope.backgroundHeld;
         }
-        sceneContext.visible = $scope.contextVisible;
-        drawPreview();
+    }
+
+    $scope.holdArchView = function (view, held) {
+        if (!preview || $scope.closing) return;
+        if (view === 'scene') {
+            if (held) sceneContext.show();
+            else sceneContext.hide();
+        } else if (view === 'object') {
+            $scope.objectHeld = held;
+            if (previewMesh) previewMesh.visible = !held;
+        } else if (view === 'background') {
+            $scope.backgroundHeld = held;
+            setBackgroundVisibility();
+        }
+        preview.render();
     };
+    $scope.archViewKey = function (event, view, held) {
+        if (event.key !== ' ' && event.key !== 'Enter') return;
+        event.preventDefault();
+        if (!event.repeat) $scope.holdArchView(view, held);
+    };
+    $scope.homeArchView = function () {
+        if (!preview) return;
+        const controls = preview.getControls();
+        if (!controls?.resetImmediately) {
+            preview.resetCamera();
+            return;
+        }
+        controls.resetImmediately();
+        controls.update();
+        preview.getCamera().updateProjectionMatrix();
+        preview.render();
+    };
+    $scope.zoomArchView = direction => preview?.zoom(direction);
     $scope.families = arch.families.map(id => {
         const model = arch.resolve({version: arch.version, family: id, span: 100,
             rise: arch.defaultRise(id, 100), thickness: 16, depth: 20});
@@ -109,39 +130,16 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     };
 
     function drawPreview() {
-        if (!preview || !previewMesh || !canvasHost.clientWidth) return;
-        preview.resizeCanvas();
-        const camera = preview.getCamera();
-        const controls = preview.getControls();
-        previewMesh.matrix.identity();
-        if (session.mesh && $scope.contextVisible) {
+        if (!preview || !previewMesh) return;
+        if (session.mesh) {
             session.mesh.updateMatrixWorld(true);
             previewMesh.matrix.fromArray(session.frame).premultiply(session.mesh.matrixWorld);
         } else {
             const {center} = main.orbit;
-            previewMesh.matrix.makeTranslation($scope.contextVisible ? center.x : 0,
-                model.leg, $scope.contextVisible ? center.z : 0);
+            previewMesh.matrix.makeTranslation(center.x, model.leg, center.z);
         }
         previewMesh.matrixWorldNeedsUpdate = true;
         previewMesh.updateMatrixWorld(true);
-        const box = previewMesh.geometry.boundingBox.clone().applyMatrix4(previewMesh.matrixWorld);
-        if ($scope.contextVisible && sceneContext?.children.length) {
-            box.union(new THREE.Box3().setFromObject(sceneContext));
-        }
-        const sphere = box.getBoundingSphere(new THREE.Sphere());
-        const center = sphere.center;
-        const halfFov = THREE.Math.degToRad(camera.fov / 2);
-        const fitAngle = Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect));
-        const distance = sphere.radius / Math.sin(fitAngle) * 1.12;
-        const direction = new THREE.Vector3(0.52, 0.39, 1).normalize();
-        camera.near = Math.min(1, distance / 100);
-        camera.position.copy(center).addScaledVector(direction, distance);
-        camera.lookAt(center);
-        camera.updateProjectionMatrix();
-        if (controls) {
-            controls.target.copy(center);
-            controls.update();
-        }
         preview.render();
     }
 
@@ -224,6 +222,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         previewMesh = new THREE.Mesh(geometry,
             new THREE.MeshLambertMaterial({color: session?.mesh?.originalHex ?? color, flatShading: true}));
         previewMesh.name = 'arch-preview';
+        previewMesh.visible = !$scope.objectHeld;
         previewMesh.matrixAutoUpdate = false;
         if (parts.length) {
             previewMesh.material.visible = false;
@@ -284,14 +283,34 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         if (session !== active) return;
         panel.querySelector('.arch-heading').focus();
         try {
-            preview = new Preview3D({containerSelector: '#arch-workspace .arch-preview-3d',
-                gridSize: main.gridSize, gridStep: main.gridStep, maxPlaneVisible: false,
-                font: main.loadedFonts['lato-regular']});
+            const settings = main.modelerSettings;
+            const viewport = preview = new Preview3D({containerSelector: '#arch-workspace .arch-preview-3d',
+                gridSize: main.gridSize, gridStep: main.gridStep, maxPlaneHeight: settings.maxPlaneHeight,
+                maxPlaneVisible: settings.maxPlaneVisible, font: main.loadedFonts['lato-regular']});
             if (!preview.init()) throw new Error('Preview unavailable');
             preview.stopRenderLoop();
+            sceneContext = new SceneReferencePreview({
+                getScene: () => viewport.getScene(),
+                getSceneObjects: () => main.sceneObjects,
+                getSourceName: () => active.mesh?.name,
+                isModifier: object => main.isModifier?.(object),
+                render: () => viewport.render()
+            });
+            backgrounds = {
+                scene: viewport.getScene(),
+                $parent: {backgroundImages: main.backgroundImages, imageSettings: angular.copy(main.imageSettings),
+                    gridSize: main.gridSize},
+                previewIsActive: () => preview === viewport,
+                render() {
+                    setBackgroundVisibility();
+                    viewport.render();
+                }
+            };
+            window.applyBackgroundImagesToPreview(backgrounds, preview.getGridHelper(),
+                preview.getMaxHeightPlane(), main.gridSize);
             if (previewMesh) preview.addMesh(previewMesh);
             drawPreview();
-            observer = new ResizeObserver(drawPreview);
+            observer = new ResizeObserver(() => viewport.resizeCanvas());
             observer.observe(canvasHost);
         } catch (error) {
             console.warn('Archi', error);
@@ -316,7 +335,9 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         $scope.sliders = {};
         $scope.sliderMaxima = Object.fromEntries(fields.map(field => [field, 200]));
         $scope.expandedView = null;
-        $scope.contextVisible = false;
+        $scope.closing = false;
+        $scope.backgroundHeld = false;
+        $scope.objectHeld = false;
         $scope.editing = !!mesh;
         $scope.previewUnavailable = false;
         $scope.layers = {dimensions: false, construction: false, names: false};
@@ -331,16 +352,19 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         $timeout(() => startPreview(active));
     });
 
-    $scope.cancel = function () {
-        if (!session) return;
+    function closeWorkspace() {
         const previous = session;
         session = null;
         observer?.disconnect();
         observer = null;
         releaseMesh();
         if (preview) {
-            if (sceneContext) preview.getScene().remove(sceneContext);
+            sceneContext?.hide();
             sceneContext = null;
+            for (const plane of [backgrounds?.horizontalImagePlane, backgrounds?.verticalImagePlane]) {
+                plane?.material.map?.dispose();
+            }
+            backgrounds = null;
             preview.getControls()?.dispose();
             preview.getRenderer()?.forceContextLoss();
             preview.dispose();
@@ -362,8 +386,24 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         });
     };
 
+    $scope.cancel = function () {
+        if (!session || $scope.closing) return;
+        $scope.closing = true;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) closeWorkspace();
+        else {
+            const finish = event => {
+                if (event && (event.target !== panel || event.animationName !== 'fadeOutUp')) return;
+                panel.removeEventListener('animationend', finish);
+                if (event) $timeout.cancel(fallback);
+                $scope.$evalAsync(closeWorkspace);
+            };
+            const fallback = $timeout(() => finish(), 450);
+            panel.addEventListener('animationend', finish);
+        }
+    };
+
     $scope.confirm = function () {
-        if (!session || $scope.issue || !previewMesh) return;
+        if (!session || $scope.closing || $scope.issue || !previewMesh) return;
         const {mesh, geometry, frame, history} = session;
         if (mesh && (mesh.geometry !== geometry || main.history !== history || !main.canEditArch(mesh) ||
             !angular.equals(frame, geometry.archFrame))) {

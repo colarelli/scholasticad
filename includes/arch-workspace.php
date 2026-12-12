@@ -1,15 +1,11 @@
-<section id="arch-workspace" ng-controller="archGeometryController" ng-show="showArchPanelFlag"
+<section id="arch-workspace" ng-controller="archGeometryController" ng-show="showArchPanelFlag" ng-class="{'fadeInDown': !closing, 'fadeOutUp': closing}"
+    class="animated2"
     aria-labelledby="arch-title" ng-keydown="workspaceKey($event)">
-    <header class="arch-toolbar">
+    <header class="arch-header">
         <h2 class="arch-heading" id="arch-title" tabindex="-1">
             <span class="arch-icon" aria-hidden="true"></span>
             [[i18n.t(editing ? 'arch.edit' : 'arch.title')]]
         </h2>
-        <div class="arch-actions">
-            <button type="button" class="btn btn-default" data-arch-cancel ng-click="cancel()">[[i18n.t('overlay.cancel')]]</button>
-            <button type="button" class="btn btn-primary btn-raised" data-arch-confirm ng-click="confirm()"
-                ng-disabled="!model || issue">[[i18n.t(editing ? 'background.apply' : 'geometryEditors.editor.insert')]]</button>
-        </div>
     </header>
     <div class="arch-body">
         <div class="arch-layout">
@@ -154,11 +150,23 @@
                     <h3 id="arch-3d-title">[[i18n.t('arch.preview')]]</h3>
                     <button class="btn btn-link arch-expand" type="button" ng-click="focusArchView('preview')"
                         ng-attr-aria-pressed="[[expandedView === 'preview']]">[[i18n.t('arch.focus')]]</button>
-                    <div class="arch-preview-3d" ng-class="{'arch-preview-hidden': previewUnavailable}"></div>
-                    <label class="arch-layer">
-                        <input type="checkbox" class="cad-choice" ng-model="contextVisible" ng-change="toggleArchContext()">
-                        <span>[[i18n.t('arch.sceneContext')]]</span>
-                    </label>
+                    <div class="preview-area arch-preview-area" ng-show="!previewUnavailable">
+                        <div class="panels-buttons">
+                            <div ng-attr-aria-label="[[i18n.t('geometryEditors.preview.verticalGroupAria')]]" class="btn-group-vertical" role="group">
+                                <button class="btn btn-default tools-button home" data-animation="false" data-placement="right" data-toggle="tooltip" data-tool="home" ng-click="homeArchView()" data-sch-i18n-tooltip="viewport.home" ng-attr-title="[[i18n.t('viewport.home')]]" ng-attr-aria-label="[[i18n.t('viewport.home')]]" type="button"><div class="home-icon-container"></div></button>
+                            </div>
+                            <div ng-attr-aria-label="[[i18n.t('geometryEditors.preview.verticalGroupAria')]]" class="btn-group-vertical" role="group">
+                                <button class="btn btn-default tools-button background-toggle" data-animation="false" data-placement="right" data-toggle="tooltip" ng-mousedown="holdArchView('background', true)" ng-mouseup="holdArchView('background', false)" ng-mouseleave="holdArchView('background', false)" ng-blur="holdArchView('background', false)" ng-keydown="archViewKey($event, 'background', true)" ng-keyup="archViewKey($event, 'background', false)" data-sch-i18n-tooltip="geometryEditors.preview.hideBackgroundHold" ng-attr-title="[[i18n.t('geometryEditors.preview.hideBackgroundHold')]]" ng-attr-aria-label="[[i18n.t('geometryEditors.preview.hideBackgroundHold')]]" type="button"><div class="background-icon-container"></div></button>
+                                <button class="btn btn-default tools-button object-toggle" data-animation="false" data-placement="right" data-toggle="tooltip" ng-mousedown="holdArchView('object', true)" ng-mouseup="holdArchView('object', false)" ng-mouseleave="holdArchView('object', false)" ng-blur="holdArchView('object', false)" ng-keydown="archViewKey($event, 'object', true)" ng-keyup="archViewKey($event, 'object', false)" data-sch-i18n-tooltip="geometryEditors.preview.hideObjectHold" ng-attr-title="[[i18n.t('geometryEditors.preview.hideObjectHold')]]" ng-attr-aria-label="[[i18n.t('geometryEditors.preview.hideObjectHold')]]" type="button"><div class="object-icon-container"></div></button>
+                                <button class="btn btn-default tools-button show-scene-toggle" data-animation="false" data-placement="right" data-toggle="tooltip" ng-mousedown="holdArchView('scene', true)" ng-mouseup="holdArchView('scene', false)" ng-mouseleave="holdArchView('scene', false)" ng-blur="holdArchView('scene', false)" ng-keydown="archViewKey($event, 'scene', true)" ng-keyup="archViewKey($event, 'scene', false)" data-sch-i18n-tooltip="geometryEditors.preview.showFullSceneHold" ng-attr-title="[[i18n.t('geometryEditors.preview.showFullSceneHold')]]" ng-attr-aria-label="[[i18n.t('geometryEditors.preview.showFullSceneHold')]]" type="button"><div class="show-scene-icon-container"></div></button>
+                            </div>
+                            <div ng-attr-aria-label="[[i18n.t('geometryEditors.preview.verticalGroupAria')]]" class="btn-group-vertical" role="group">
+                                <button class="btn btn-default tools-button zoom-button zoom-in" data-animation="false" data-placement="right" data-toggle="tooltip" ng-click="zoomArchView('+')" data-sch-i18n-tooltip="viewport.zoomIn" ng-attr-title="[[i18n.t('viewport.zoomIn')]]" ng-attr-aria-label="[[i18n.t('viewport.zoomIn')]]" type="button"><div class="zoom-icon-container"></div></button>
+                                <button class="btn btn-default tools-button zoom-button zoom-out" data-animation="false" data-placement="right" data-toggle="tooltip" ng-click="zoomArchView('-')" data-sch-i18n-tooltip="viewport.zoomOut" ng-attr-title="[[i18n.t('viewport.zoomOut')]]" ng-attr-aria-label="[[i18n.t('viewport.zoomOut')]]" type="button"><div class="zoom-icon-container"></div></button>
+                            </div>
+                        </div>
+                        <div class="arch-preview-3d"></div>
+                    </div>
                     <p class="arch-preview-message" ng-if="previewUnavailable">[[i18n.t('arch.error.preview')]]</p>
                 </section>
                 <p id="arch-parameter-status" class="arch-status" role="status">
@@ -242,4 +250,11 @@
             </div>
         </div>
     </div>
+    <footer class="control-buttons arch-footer">
+        <div class="pull-right arch-actions">
+            <button type="button" class="btn btn-link" data-arch-cancel ng-click="cancel()" ng-disabled="closing">[[i18n.t('overlay.cancel')]]</button>
+            <button type="button" class="btn btn-default btn-raised" data-arch-confirm ng-click="confirm()"
+                ng-disabled="closing || !model || issue">[[i18n.t(editing ? 'background.apply' : 'geometryEditors.editor.insert')]]</button>
+        </div>
+    </footer>
 </section>

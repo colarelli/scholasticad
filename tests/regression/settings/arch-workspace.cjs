@@ -56,7 +56,10 @@ async function boot(browser, width, height) {
     await page.evaluate(() => {
         const addMesh = Preview3D.prototype.addMesh;
         Preview3D.prototype.addMesh = function (mesh) {
-            if (mesh.name === 'arch-preview') window.archPreview = mesh;
+            if (mesh.name === 'arch-preview') {
+                window.archPreview = mesh;
+                window.archViewport = this;
+            }
             return addMesh.call(this, mesh);
         };
     });
@@ -79,6 +82,12 @@ async function open(page) {
     await page.locator('[data-open-arch]').click();
     await page.locator('#arch-workspace .arch-preview-3d canvas').waitFor({timeout: 7000});
     await page.locator('#arch-workspace .arch-outline').waitFor();
+    await page.locator('#arch-workspace').evaluate(element =>
+        Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => {}))));
+}
+
+function waitWorkspaceClosed(page) {
+    return page.locator('#arch-workspace').waitFor({state: 'hidden'});
 }
 
 async function scene(page) {
@@ -191,11 +200,13 @@ async function basic(page, size) {
     await section.locator('.arch-math summary').click();
     await catalog(page, section, size);
     await section.locator('[data-arch-cancel]').click();
+    await waitWorkspaceClosed(page);
     assert.deepEqual(await scene(page), before);
     assert.equal(await section.isVisible(), false);
     await open(page);
     const previewVertices = await page.evaluate(() => archPreview.geometry.vertices.map(v => v.toArray()));
     await confirm.click();
+    await waitWorkspaceClosed(page);
     assert.equal(await section.isVisible(), false);
     const inserted = await scene(page);
     assert.equal(inserted.count, before.count + 1);
@@ -206,6 +217,7 @@ async function basic(page, size) {
     const selected = await scene(page);
     await open(page);
     await page.keyboard.press('Escape');
+    await waitWorkspaceClosed(page);
     assert.deepEqual(await scene(page), selected);
     assert.deepEqual(page.errors, []);
 }
@@ -331,6 +343,7 @@ async function lifecycle(page) {
     await workspace.locator('[data-arch-input=depth]').fill('37,5');
     const beforeCancel = await scene(page);
     await workspace.locator('[data-arch-cancel]').click();
+    await waitWorkspaceClosed(page);
     assertSameArch(await archState(page, initial.name), moved);
     assert.deepEqual(await scene(page), beforeCancel);
 
@@ -342,6 +355,7 @@ async function lifecycle(page) {
         return main.history.actualState;
     });
     await workspace.locator('[data-arch-confirm]').click();
+    await waitWorkspaceClosed(page);
     assert.equal(await workspace.isVisible(), false);
     const edited = await archState(page, initial.name);
     assert.deepEqual(edited.matrix, moved.matrix);
@@ -364,6 +378,7 @@ async function lifecycle(page) {
     await edit(page, reopened.name);
     assert.equal(await workspace.locator('[data-arch-input=depth]').inputValue(), '37,5');
     await workspace.locator('[data-arch-cancel]').click();
+    await waitWorkspaceClosed(page);
     await page.locator('#mesh-properties-box .pyramid-inspector-v2-back').click();
     await exportFiles(page, edited.faces, 'arco-trasformato');
 
@@ -402,6 +417,7 @@ async function reflection(page) {
     await edit(page, reopened.name);
     await page.locator('[data-arch-input=thickness]').fill('16');
     await page.locator('[data-arch-confirm]').click();
+    await waitWorkspaceClosed(page);
     const edited = await archState(page, reopened.name);
     assert.deepEqual(edited.matrix, reflected.matrix);
     assert.deepEqual(edited.frame, reflected.frame);
@@ -592,10 +608,14 @@ async function phaseTwo(page, size) {
     await open(page);
     const section = page.locator('#arch-workspace');
     const before = await scene(page);
-    await section.locator('[ng-model=contextVisible]').check();
+    const sceneToggle = section.locator('.show-scene-toggle');
+    await sceneToggle.hover();
+    await page.mouse.down();
+    await page.waitForFunction(() => archViewport.getScene().children.some(child => child.userData.sceneReferencePreviewObject));
     await capture(page, size + '-contesto-3d');
     assert.deepEqual(await scene(page), before);
-    await section.locator('[ng-model=contextVisible]').uncheck();
+    await page.mouse.up();
+    assert.ok(await page.evaluate(() => !archViewport.getScene().children.some(child => child.userData.sceneReferencePreviewObject)));
     const depth = section.locator('[data-arch-input=depth]');
     await section.locator('.arch-field input[type=range]').nth(2).press('ArrowRight');
     await page.waitForFunction(() => Number(document.querySelector('[data-arch-input=depth]').value.replace(',', '.')) > 24);
@@ -627,7 +647,88 @@ async function phaseTwo(page, size) {
     assert.ok(await section.locator('.arch-dimensions').textContent().then(x => x.includes('32,5')));
     await capture(page, size + '-vano-ellittico');
     await section.locator('[data-arch-cancel]').click();
+    await waitWorkspaceClosed(page);
     assert.deepEqual(await scene(page), before);
+}
+
+async function sharedPreviewControls(page, size) {
+    const vertical = size === '1366x768';
+    await page.evaluate(vertical => main.$apply(() => {
+        window.previousArchSettings = {
+            settings: main.modelerSettings, images: main.backgroundImages, imageSettings: main.imageSettings
+        };
+        const paper = document.createElement('canvas');
+        const ink = paper.getContext('2d');
+        ink.strokeStyle = '#527e94';
+        ink.setLineDash([6, 4]);
+        ink.strokeRect(45, 28, 210, 94);
+        ink.beginPath();
+        ink.moveTo(150, 16);
+        ink.lineTo(150, 134);
+        ink.stroke();
+        const sample = paper.toDataURL();
+        main.modelerSettings = {...main.modelerSettings, maxPlaneHeight: 160, maxPlaneVisible: vertical};
+        main.backgroundImages = {horizontal: sample, vertical: sample};
+        main.imageSettings = {horizontal: {opacity: 42, scale: 75}, vertical: {opacity: 63}};
+    }), vertical);
+    await open(page);
+    const section = page.locator('#arch-workspace');
+    await page.waitForFunction(vertical => archViewport.getScene().children.filter(child =>
+        /^backgroundImagePlane/.test(child.name)).length === (vertical ? 2 : 1), vertical);
+    const state = () => page.evaluate(() => ({
+        grid: archViewport.gridSize,
+        mainGrid: main.gridSize,
+        vertical: Boolean(archViewport.getMaxHeightPlane()),
+        height: archViewport.maxPlaneHeight,
+        camera: archViewport.getCamera().position.toArray(),
+        background: archViewport.getScene().children.filter(child => /^backgroundImagePlane/.test(child.name))
+            .map(child => ({opacity: child.material.opacity, visible: child.visible}))
+    }));
+    const initial = await state();
+    assert.deepEqual(initial.grid, initial.mainGrid);
+    assert.equal(initial.height, 160);
+    assert.equal(initial.vertical, vertical);
+    assert.deepEqual(initial.background.map(bg => bg.opacity).sort(), vertical ? [.42, .63] : [.42]);
+    assert.ok(await section.evaluate(el => {
+        const footer = el.querySelector('.control-buttons').getBoundingClientRect();
+        return Math.abs(footer.bottom - innerHeight) < 1 && footer.height === 55;
+    }));
+    assert.ok(await section.evaluate(el => getComputedStyle(el).animationName === 'fadeInDown'));
+    const controls = section.locator('.arch-preview-area .panels-buttons');
+    await controls.locator('.zoom-in').click();
+    const zoomed = (await state()).camera;
+    assert.notDeepEqual(zoomed, initial.camera);
+    await section.locator('[data-arch-input=depth]').fill('25');
+    assert.deepEqual((await state()).camera, zoomed);
+    await controls.locator('.home').click();
+    assert.ok((await state()).camera.every((coordinate, i) => Math.abs(coordinate - initial.camera[i]) < 1e-8));
+    await controls.locator('.background-toggle').focus();
+    await page.keyboard.down('Space');
+    assert.ok((await state()).background.every(bg => !bg.visible));
+    await page.keyboard.up('Space');
+    assert.deepEqual((await state()).background, initial.background);
+    await controls.locator('.object-toggle').hover();
+    await page.mouse.down();
+    assert.equal(await page.evaluate(() => archPreview.visible), false);
+    await page.mouse.up();
+    assert.equal(await page.evaluate(() => archPreview.visible), true);
+    await capture(page, size + '-archi-editor-preview');
+    await section.locator('[data-arch-cancel]').click();
+    assert.ok(await section.evaluate(el => el.classList.contains('fadeOutUp')));
+    await waitWorkspaceClosed(page);
+    assert.ok(await page.evaluate(() => !main.showArchPanelFlag && main.imageSettings.horizontal.originalGridSize === undefined));
+    await page.evaluate(() => main.$apply(() => {
+        const {settings, images, imageSettings} = previousArchSettings;
+        Object.assign(main, {modelerSettings: settings, backgroundImages: images, imageSettings});
+    }));
+    if (!vertical) {
+        await page.emulateMedia({reducedMotion: 'reduce'});
+        await open(page);
+        assert.equal(await section.evaluate(el => getComputedStyle(el).animationName), 'none');
+        await page.keyboard.press('Escape');
+        await waitWorkspaceClosed(page);
+        await page.emulateMedia({reducedMotion: 'no-preference'});
+    }
 }
 
 async function checkAnnotationCombinations(page, size) {
@@ -657,6 +758,7 @@ async function checkAnnotationCombinations(page, size) {
         await capture(page, size + '-' + family + '-proporzioni-estreme');
     }
     await section.locator('[data-arch-cancel]').click();
+    await waitWorkspaceClosed(page);
 }
 
 async function newProjects(page) {
@@ -678,6 +780,7 @@ async function newProjects(page) {
     assert.ok(await section.locator('.arch-key-sector').isVisible());
     await capture(page, 'tutto-sesto-conci');
     await section.locator('[data-arch-confirm]').click();
+    await waitWorkspaceClosed(page);
     assert.equal((await scene(page)).history, history + 1);
     const onlyParts = await dump(page);
     await reopen(page, onlyParts);
@@ -714,11 +817,13 @@ async function newProjects(page) {
     await section.locator('[ng-model=generationMode]').selectOption('opening');
     await section.locator('[data-arch-input=leg]').fill('45');
     await section.locator('[data-arch-confirm]').click();
+    await waitWorkspaceClosed(page);
     const name = await page.evaluate(() => main.sceneObjects.find(mesh => mesh.geometry.type === 'ArchGeometry').name);
     await edit(page, name);
     const pose = await page.evaluate(name => main.sceneObjects.find(mesh => mesh.name === name).position.toArray(), name);
     await section.locator('[data-arch-input=leg]').fill('48');
     await section.locator('[data-arch-confirm]').click();
+    await waitWorkspaceClosed(page);
     assert.deepEqual(await page.evaluate(name => main.sceneObjects.find(mesh => mesh.name === name).position.toArray(), name), pose);
     await page.locator('#pyramid-settings-exit-area button').click();
     const opening = await dump(page);
@@ -804,6 +909,7 @@ async function run() {
             const page = await boot(browser, width, height);
             try {
                 await basic(page, `${width}x${height}`);
+                await sharedPreviewControls(page, `${width}x${height}`);
                 await phaseTwo(page, `${width}x${height}`);
                 await checkAnnotationCombinations(page, `${width}x${height}`);
                 await compareEditors(page, `${width}x${height}`);

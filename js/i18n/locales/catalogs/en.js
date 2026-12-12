@@ -8,7 +8,6 @@ window.ScholastiCADBootstrapLocales.en = {
     "arch.body": "Arch body",
     "arch.opening": "Arched opening",
     "arch.leg": "Straight section height",
-    "arch.sceneContext": "Show scene",
     "arch.dome": "Domes",
     "arch.edit": "Edit arch",
     "arch.type": "Arch type",

@@ -36,14 +36,23 @@
     color: var(--arch-ink);
 }
 
-.arch-toolbar {
+.arch-header {
     flex: none;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     padding: 4px 24px;
-    border-bottom: 1px solid var(--arch-divider);
-    background: var(--arch-surface);
+}
+
+#arch-workspace .control-buttons.arch-footer {
+    position: static;
+    width: 100%;
+    flex: 0 0 55px;
+}
+
+.arch-preview-area {
+    position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #arch-workspace.animated2 { animation: none; }
 }
 
 .arch-heading {
@@ -62,11 +71,13 @@
 
 .arch-actions {
     display: flex;
+    align-items: center;
+    height: 100%;
     gap: 6px;
 }
 
 .arch-actions .btn {
-    margin: 4px 0;
+    margin: 0;
 }
 
 .arch-body {
@@ -463,10 +474,6 @@
     margin-bottom: 0;
 }
 
-.arch-preview-hidden {
-    display: none;
-}
-
 .arch-preview-message {
     padding: 12px;
 }
@@ -492,7 +499,7 @@
         grid-template-columns: minmax(185px, 215px) minmax(0, 1fr);
     }
 
-    .arch-body, .arch-toolbar {
+    .arch-body, .arch-header {
         padding-inline: 12px;
     }
 }

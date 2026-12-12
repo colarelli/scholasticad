@@ -120,3 +120,9 @@ La seconda fase ha passato i sette test unitari Archi e il collaudo Chrome a 136
 La suite Node Impostazioni ha concluso 84 test su 85. L’errore `SETSQUARE_CSG_SOURCE_DEFINITE_INVALID` nello smusso positivo della Squadretta coincide con quello già riprodotto nella baseline della prima fase. Screenshot, esportazioni, log e progetti si trovano in `scholasticad-engineering/.test-driven/evidence/geometry-arches-phase2`.
 
 Le tappe principali su `beta` sono `1d9075d` (menu), `e13e09b` (ambiente), `d323794` (annotazioni), `1eb9053` (vano), `92a6096` (catalogo), `c872a55` (conci), `ed173b6` (ellisse) e `3e61576` (documentazione e collaudo). `9c40137` adotta la maniglia condivisa e `85f864e` porta in anteprima i solidi effettivamente inseriti.
+
+### Allineamento agli editor di disegno
+
+Archi usa la barra comandi inferiore degli editor CAD e le animazioni condivise `fadeInDown` e `fadeOutUp`. La preferenza di sistema per il movimento ridotto salta la transizione. L’anteprima usa le dimensioni e il passo del piano di lavoro, la visibilità e l’altezza del piano verticale, e le immagini di sfondo con scala, posizione e opacità del progetto.
+
+Nella barra della vista 3D, **Home** ripristina la vista iniziale e **+ / −** regolano lo zoom. I controlli **Sfondo**, **Oggetto** e **Mostra la scena** funzionano a pressione, come negli editor di disegno. Per questi tre controlli sono disponibili anche Spazio e Invio. La scena contestuale usa copie di sola visualizzazione e il prospetto può essere ingrandito separatamente. Le modifiche dei parametri conservano l’inquadratura scelta.

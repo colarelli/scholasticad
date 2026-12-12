@@ -8,7 +8,6 @@ window.ScholastiCADBootstrapLocales.it = {
     "arch.body": "Corpo dell’arco",
     "arch.opening": "Vano archivoltato",
     "arch.leg": "Altezza del tratto rettilineo",
-    "arch.sceneContext": "Mostra la scena",
     "arch.dome": "Cupole",
     "arch.edit": "Modifica arco",
     "arch.type": "Tipologia",

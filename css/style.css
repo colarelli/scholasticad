@@ -1455,6 +1455,7 @@ input[type=number]::-webkit-outer-spin-button {
 }
 
 
+#arch-workspace .control-buttons,
 #rotation-geometry-panel .control-buttons,
 #extrusion-geometry-panel .control-buttons,
 #lathe-geometry-panel .control-buttons,
@@ -1474,6 +1475,7 @@ input[type=number]::-webkit-outer-spin-button {
     z-index:1100; /* Assicura che la barra sia sopra i pannelli (z-index pannelli: 1050) */
 }
 
+#arch-workspace .control-buttons .pull-right,
 #rotation-geometry-panel .control-buttons .pull-right,
 #extrusion-geometry-panel .control-buttons .pull-right,
 #align-panel .control-buttons .pull-right,
