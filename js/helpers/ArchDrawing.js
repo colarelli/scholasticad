@@ -23,9 +23,9 @@
         const {inner, outer, outerWidth, innerWidth, f, recipe} = model;
         const width = 440, height = 300;
         const half = outerWidth / 2;
-        const lower = Math.max(inner.cy, -Math.max(outerWidth, outer.apex) * 0.24);
+        const lower = Math.min(0, Math.max(inner.cy, -Math.max(outerWidth, outer.apex) * 0.24));
         const projectedHalf = Math.max(half, Math.min(inner.cx, half * 1.24));
-        const {x, y, scale, outline, path} = projection(model, width, height, 38, lower, projectedHalf);
+        const {x, y, scale, outline, path} = projection(model, width, height, 55, lower, projectedHalf);
         const a = recipe.span / 2;
         const pointed = recipe.family === 'pointed';
         const start = {x: -a, y: 0};
@@ -45,18 +45,28 @@
             line(leftCenter, start, 'radius'),
             line(leftCenter, crown, 'radius')
         ];
-        if (pointed) guideLines.push(line(rightCenter, rightFoot, 'radius'), line(rightCenter, crown, 'radius'));
+        guideLines.push(line(rightCenter, rightFoot, 'radius'));
+        if (pointed) guideLines.push(line(rightCenter, crown, 'radius'));
         const centers = pointed
             ? [screenPoint(leftCenter, 'O₁'), screenPoint(rightCenter, 'O₂')]
             : [screenPoint(leftCenter, 'O')];
         const circles = centers.map(center => ({...center, radius: inner.radius * scale}));
+        const radiusMark = Math.min(21, inner.radius * scale * 0.45);
+        const angles = centers.map((center, i) => {
+            const sign = i ? -1 : 1;
+            const start = sign * inner.start;
+            const end = sign * (pointed ? inner.end : -inner.start);
+            const at = angle => [center.x + radiusMark * Math.sin(angle), center.y - radiusMark * Math.cos(angle)].join(',');
+            return 'M' + at(start) + ' A' + radiusMark + ',' + radiusMark + ' 0 ' +
+                (model.angle > Math.PI ? 1 : 0) + ',' + (i ? 0 : 1) + ' ' + at(end);
+        });
         const centerOutside = centers.some(center => center.x < 14 || center.x > width - 14 ||
             center.y < 14 || center.y > height - 14);
         const spanY = -19 / scale;
         const riseX = half + 18 / scale;
         const dimensions = [
             {...horizontal(-a, a, spanY, 'span'), tx: x(0), ty: y(spanY) + 15, key: 'span', symbol: 'L', value: recipe.span},
-            {...vertical(riseX, 0, f, 'rise'), tx: x(riseX), ty: y(f / 2) - 5, key: 'rise', rotate: true, symbol: 'f', value: f},
+            {...vertical(riseX, 0, f, 'rise'), tx: x(riseX) - 6, ty: y(f / 2), key: 'rise', rotate: true, symbol: 'f', value: f},
             {...line(radiusPoint, outerPoint, 'thickness'), tx: x(outerPoint.x) - 10,
                 ty: y(outerPoint.y) - 8, key: 'thickness', symbol: 't', value: recipe.thickness}
         ];
@@ -69,23 +79,22 @@
             extension.push(vertical(-innerWidth / 2, inner.cy, level, 'innerWidth'),
                 vertical(innerWidth / 2, inner.cy, level, 'innerWidth'));
         }
-        const leftLabel = Math.max(48, x(-half * 0.57));
         const rightLabel = Math.min(385, x(half * 0.64));
         const outerLabelPoint = arch.pointOnArc(outer, (outer.end + outer.start) * 0.34);
         const labels = [
-            {id: 'intrados', tx: leftLabel, ty: Math.min(y(f) + 52, y(0) - 12),
+            {id: 'intrados', tx: Math.min(x(0) - 20, x(radiusPoint.x) + 36), ty: Math.min(y(radiusPoint.y) + 22, y(0) - 12),
                 target: radiusPoint},
             {id: 'extrados', tx: rightLabel, ty: Math.max(14, y(outer.apex) - 18),
                 target: {x: -outerLabelPoint.x, y: outerLabelPoint.y}},
             {id: 'spring', tx: Math.min(350, x(half * 0.43)), ty: y(0) + 16,
                 target: {x: Math.min(half, a * 0.85), y: 0}},
             {id: 'span', tx: x(0), ty: y(0) + 51, target: {x: 0, y: spanY}},
-            {id: 'rise', tx: Math.min(405, x(half) + 10), ty: y(f / 2) - 17, target: {x: riseX, y: f / 2}},
+            {id: 'rise', tx: Math.min(405, x(riseX) + 26), ty: y(f / 2) + 4, target: {x: riseX, y: f / 2}},
             {id: 'thickness', tx: Math.max(38, x(-half * 0.85)), ty: Math.max(20, y(outer.apex) - 16), target: outerPoint}
         ].map(label => ({...label, x: x(label.target.x), y: y(label.target.y)}));
 
         return {outline, scale, x0: x(0), y0: y(0), intrados: path(model.intrados), extrados: path(model.extrados),
-            guideLines, centers, circles, centerOutside, crown: screenPoint(crown),
+            guideLines, centers, circles, angles, centerOutside, crown: screenPoint(crown),
             feet: [screenPoint(start), screenPoint(rightFoot)], dimensions, extension, labels};
     }
 
@@ -111,7 +120,7 @@
             {id: 'center', feature: 'center', value: pointed ? ('O₁ ' + center(inner.cx, 0) + ' · O₂ ' + center(-inner.cx, 0))
                 : 'O ' + center(0, inner.cy), formula: pointed ? 'a = L / 2, c = (f² − a²) / (2a)' : 'O = (0; f − r)',
                 operand: pointed ? 'c = (' + F + '² − ' + A + '²) / (2 × ' + A + ') ≈ ' + mm(inner.cx) : null},
-            {id: pointed ? 'angleHalf' : 'angle', feature: 'radius', value: fmt(angle * 180 / Math.PI) + '°',
+            {id: pointed ? 'angleHalf' : 'angle', feature: 'angle', value: fmt(angle * 180 / Math.PI) + '°',
                 formula: pointed ? 'α = arctan(f / c)' : 'α = 4 arctan(2f / L)'},
             {id: 'ratio', feature: 'span', value: fmt(100 * f / L) + '%', formula: 'f / L = ' + F + ' / ' + X},
             {id: 'outerSize', feature: 'outerSize', value: mm(outerWidth) + ' × ' + mm(outer.apex)},

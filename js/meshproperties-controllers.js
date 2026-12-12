@@ -985,11 +985,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
             maximumFractionDigits:2,useGrouping:false,notation:scientific||lessonRoundsToZero(value)?'scientific':'standard'
         }).format(value);
     };
-    $scope.parseLessonNumber=function(text){
-        var normalized=typeof text==='string'?text.trim():'';
-        return /^[+]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?$/.test(normalized)
-            ? Number(normalized.replace(',','.')) : NaN;
-    };
+    $scope.parseLessonNumber=window.ScholastiCADLessonDimensionDraft.parse;
     $scope.submitLessonOnEnter=function(event,apply){
         if(event.key!=='Enter'||event.isComposing)return;
         event.preventDefault();
@@ -1995,21 +1991,12 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 	});
 	
 	$scope.$on("pointToMesh",function(event,args){
-		var go = false;
-		
-		if($scope.actualObject == null){
-			go = true;
-		}else{
-			if($scope.actualObject.name != args.mesh){
-				go = true;
-			}	
-		}
-		
-		if(go){
+		var target = $scope.$parent.getSceneObjectByName(args.mesh);
+		if(target && $scope.actualObject !== target){
 			finishDrawingSettings();
 			$scope.meshProperties = {};
 		
-			$scope.actualObject = $scope.$parent.scene.getObjectByName(args.mesh);
+			$scope.actualObject = target;
 			var family = $scope.$parent.getDrawingSettingsFamily($scope.actualObject.geometry);
 			drawingSettings = family ? {family: family, mesh: $scope.actualObject, initial: drawingState($scope.actualObject),
 				frame: new THREE.Matrix4(), transformationsCount: $scope.actualObject.transformations.length} : null;

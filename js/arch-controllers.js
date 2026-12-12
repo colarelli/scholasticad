@@ -9,6 +9,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     const canvasHost = panel.querySelector('.arch-preview-3d');
     let session, preview, observer, previewMesh, model;
     const seeds = {};
+    let riseDrafts;
     const color = 0x5ca7b7;
 
     function format(value, digits = 2) {
@@ -135,10 +136,17 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
 
     $scope.chooseFamily = function (family) {
         if (family === $scope.family) return;
+        if ($scope.family !== 'round') riseDrafts[$scope.family] = {text: $scope.inputs.rise, seed: seeds.rise};
         $scope.family = family;
         $scope.reference = null;
-        const span = number('span');
-        seed('rise', span.state === 'ready' ? arch.defaultRise(family, span.value) : null);
+        const previous = riseDrafts[family];
+        if (previous) {
+            $scope.inputs.rise = previous.text;
+            seeds.rise = previous.seed;
+        } else {
+            const span = number('span');
+            seed('rise', span.state === 'ready' ? arch.defaultRise(family, span.value) : null);
+        }
         $scope.refresh();
     };
 
@@ -173,12 +181,13 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     $scope.$on('openArch', function (event, mesh, opener) {
         const active = session = {
             mesh, opener, geometry: mesh?.geometry, history: main.history,
-            transforms: mesh ? mesh.transformations.map(matrix => matrix.clone()) : [],
+            frame: mesh?.geometry.archFrame.slice(),
             rendering: main.disableRender, animating: main.animationframe !== undefined,
             orbitEnabled: main.orbit?.enabled
         };
         const recipe = active.geometry?.parameters ?? {family: 'round', span: 100, rise: null, thickness: 14, depth: 24};
         $scope.inputs = {};
+        riseDrafts = {};
         $scope.family = recipe.family;
         $scope.editing = !!mesh;
         $scope.previewUnavailable = false;
@@ -216,15 +225,18 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         if (previous.orbitEnabled) main.orbit?.enable();
         if (previous.animating) main.startAnimation();
         else main.render();
-        $timeout(() => previous.opener?.focus());
+        $timeout(() => {
+            const opener = previous.opener?.isConnected ? previous.opener :
+                document.querySelector(previous.mesh ? '[data-edit-arch]' : '[data-open-arch]');
+            opener?.focus();
+        });
     };
 
     $scope.confirm = function () {
         if (!session || $scope.issue || !previewMesh) return;
-        const {mesh, geometry, transforms, history} = session;
+        const {mesh, geometry, frame, history} = session;
         if (mesh && (mesh.geometry !== geometry || main.history !== history || !main.canEditArch(mesh) ||
-            mesh.transformations.length !== transforms.length ||
-            transforms.some((matrix, i) => !matrix.equals(mesh.transformations[i])))) {
+            !angular.equals(frame, geometry.archFrame))) {
             $scope.issue = 'unavailable';
             return;
         }
@@ -234,7 +246,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         }
         const next = previewMesh.geometry.clone();
         if (mesh) {
-            transforms.forEach(matrix => next.applyMatrix(matrix));
+            next.applyArchFrame(frame);
             next.name = geometry.name;
             next.hole = geometry.hole;
             next.booled = geometry.booled;

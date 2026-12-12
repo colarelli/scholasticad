@@ -126,6 +126,7 @@ test('domains, grazing proportions and extreme admissible dimensions', () => {
     for (const recipe of [
         dims('round', null, 0.1, 0.1, 0.1), dims('segmental', 0.1, 1000, 0.1, 0.1),
         dims('segmental', 49.9999), dims('pointed', 50.0001), dims('horseshoe', 50.0001),
+        dims('horseshoe', 50 + 1e-12),
         dims('horseshoe', 500, 300, 200, 1), dims('pointed', 333, 100, 0.1, 0.1)
     ]) {
         const model = arch.resolve(recipe);
@@ -133,4 +134,23 @@ test('domains, grazing proportions and extreme admissible dimensions', () => {
         assertSimple(model.profile);
         assertMesh(model);
     }
+});
+
+test('a reflected local frame reconstructs the same outward-oriented vertices', () => {
+    const recipe = dims('pointed', 83);
+    const model = arch.resolve(recipe);
+    const source = arch.geometryFromProfile(model);
+    const orientation = new THREE.Matrix4().makeRotationY(0.65);
+    const reflection = new THREE.Matrix4().makeScale(-1.3, 0.9, 1.1);
+    const direct = source.clone().applyMatrix(orientation).applyMatrix(reflection);
+    const record = JSON.parse(JSON.stringify(direct));
+    const reloaded = arch.geometryFromProfile(model).applyArchFrame(record.archFrame);
+    assert.deepEqual(reloaded.parameters, recipe);
+    assert.deepEqual(reloaded.faces.map(({a,b,c}) => [a,b,c]), direct.faces.map(({a,b,c}) => [a,b,c]));
+    reloaded.vertices.forEach((v, i) => assert.ok(v.distanceTo(direct.vertices[i]) < 1e-10));
+    assert.equal(THREE.BooleanGeometryUtils.inspectBoundaryIncidence(reloaded).ok, true);
+    const volume = reloaded.faces.reduce((sum, {a, b, c}) =>
+        sum + reloaded.vertices[a].dot(reloaded.vertices[b].clone().cross(reloaded.vertices[c])) / 6, 0);
+    assert.ok(volume > 0);
+    assert.throws(() => arch.geometryFromProfile(model).applyArchFrame([Infinity]), RangeError);
 });

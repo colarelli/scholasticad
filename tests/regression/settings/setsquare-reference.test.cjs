@@ -6,12 +6,9 @@ const reference = require('../../../js/helpers/setsquare-beta/SetSquareReference
 const drafts = require('../../../js/helpers/LessonDimensionDraft.js');
 
 test('hypotenuse draft follows all three canonical presets and editor bounds',()=>{
-    const source=require('node:fs').readFileSync(require.resolve('../../../js/meshproperties-controllers.js'),'utf8');
-    const scope={};
-    require('node:vm').runInNewContext(source.match(/\$scope\.parseLessonNumber=function[\s\S]*?\n    };/)[0],{$scope:scope});
     for(const [type,alpha] of [['isosceles',45],['30-60-90',30],['60-30-90',60]]){
         const recipe=recipes.creationParameters({type,withWindow:false});
-        const evaluate=text=>drafts.evaluate(text,'140,12',scope.parseLessonNumber,
+        const evaluate=text=>drafts.evaluate(text,'140,12',drafts.parse,
             c=>reference.hypotenuseDraft(c,recipe,recipes));
         for(const [text,state] of [['140,12','current'],['1e-','incomplete'],['1.2,3','format'],['-2','domain'],['0','domain']]){
             assert.equal(evaluate(text).state,state);

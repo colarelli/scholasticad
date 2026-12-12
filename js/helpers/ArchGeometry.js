@@ -59,7 +59,7 @@
     function sample(arc, thickness) {
         // The chord error is at most t/8 and no angular step exceeds 2.5°.
         const step = Math.min(Math.PI / 72, Math.sqrt(thickness / arc.radius));
-        const angles = arc.start < -Math.PI / 2 ? [arc.start, -Math.PI / 2, arc.end] : [arc.start, arc.end];
+        const angles = arc.start < -Math.PI / 2 - 1e-8 ? [arc.start, -Math.PI / 2, arc.end] : [arc.start, arc.end];
         const half = [{x: -arc.foot, y: 0}];
         for (let i = 1; i < angles.length; i++) {
             const start = angles[i - 1];
@@ -110,6 +110,7 @@
 
         geometry.type = 'ArchGeometry';
         geometry.parameters = {...recipe};
+        geometry.archFrame = new THREE.Matrix4().toArray();
         for (const z of [-recipe.depth / 2, recipe.depth / 2]) {
             outline.forEach(({x, y}) => geometry.vertices.push(new THREE.Vector3(x, y, z)));
         }
@@ -135,13 +136,39 @@
 
     ArchGeometry.prototype = Object.create(THREE.Geometry.prototype);
     ArchGeometry.prototype.constructor = ArchGeometry;
+    ArchGeometry.prototype.applyMatrix = function (matrix) {
+        THREE.Geometry.prototype.applyMatrix.call(this, matrix);
+        this.archFrame = new THREE.Matrix4().fromArray(this.archFrame).premultiply(matrix).toArray();
+        if (matrix.determinant() < 0) {
+            for (const face of this.faces) [face.a, face.c] = [face.c, face.a];
+            this.elementsNeedUpdate = true;
+            this.computeFlatVertexNormals();
+        }
+        return this;
+    };
     ArchGeometry.prototype.clone = function () {
         const clone = Object.create(ArchGeometry.prototype);
         THREE.Geometry.call(clone);
         clone.copy(this);
         clone.type = this.type;
         clone.parameters = {...this.parameters};
+        clone.archFrame = this.archFrame.slice();
         return clone;
+    };
+    ArchGeometry.prototype.toJSON = function () {
+        const record = THREE.Geometry.prototype.toJSON.call(this);
+        record.archFrame = this.archFrame.slice();
+        return record;
+    };
+    ArchGeometry.prototype.applyArchFrame = function (frame) {
+        if (!Array.isArray(frame) || frame.length !== 16 || !frame.every(Number.isFinite) ||
+            frame[3] !== 0 || frame[7] !== 0 || frame[11] !== 0 || frame[15] !== 1) {
+            throw new RangeError('Invalid arch frame');
+        }
+        const matrix = new THREE.Matrix4().fromArray(frame);
+        const determinant = matrix.determinant();
+        if (!Number.isFinite(determinant) || determinant === 0) throw new RangeError('Invalid arch frame determinant');
+        return this.applyMatrix(matrix);
     };
     THREE.ArchGeometry = ArchGeometry;
 

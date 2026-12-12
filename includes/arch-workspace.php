@@ -30,7 +30,7 @@
                         <span class="arch-field-input">
                             <input class="cad-field" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
                                 ng-attr-data-arch-input="[[field]]" ng-model="inputs[field]" ng-change="refresh()"
-                                ng-attr-aria-invalid="[[fieldState[field] !== 'ready' && fieldState[field] !== 'incomplete']]"
+                                ng-attr-aria-invalid="[[(fieldState[field] !== 'ready' && fieldState[field] !== 'incomplete') || (field === 'rise' && issue === family)]]"
                                 aria-describedby="arch-parameter-status">
                             <span aria-hidden="true">mm</span>
                         </span>
@@ -71,12 +71,15 @@
                         <g ng-if="drawing">
                             <path class="arch-outline" ng-attr-d="[[drawing.outline]]"
                                 ng-class="{'arch-highlight': reference === 'outerSize'}"></path>
-                            <g ng-if="layers.construction || reference === 'radius' || reference === 'center'" class="arch-construction">
+                            <g ng-if="layers.construction || reference === 'radius' || reference === 'center' || reference === 'angle'" class="arch-construction">
                                 <circle ng-if="layers.construction" ng-repeat="circle in drawing.circles track by $index"
                                     ng-attr-cx="[[circle.x]]" ng-attr-cy="[[circle.y]]" ng-attr-r="[[circle.radius]]" class="arch-guide-circle"></circle>
                                 <line ng-repeat="line in drawing.guideLines track by $index"
                                     ng-attr-x1="[[line.x1]]" ng-attr-y1="[[line.y1]]" ng-attr-x2="[[line.x2]]" ng-attr-y2="[[line.y2]]"
                                     ng-class="{'arch-highlight': reference === line.feature, 'arch-radius': line.feature === 'radius'}"></line>
+                                <path class="arch-angle" ng-repeat="angle in drawing.angles track by $index"
+                                    ng-if="layers.construction || reference === 'angle'" ng-attr-d="[[angle]]"
+                                    ng-class="{'arch-highlight': reference === 'angle'}"></path>
                                 <g ng-repeat="center in drawing.centers track by $index">
                                     <circle class="arch-center" ng-class="{'arch-highlight': reference === 'center'}"
                                         ng-attr-cx="[[center.x]]" ng-attr-cy="[[center.y]]" r="3.5"></circle>
@@ -99,6 +102,11 @@
                                 </g>
                             </g>
                             <g class="arch-names" ng-if="layers.names">
+                                <line ng-if="!layers.construction" x1="30" x2="410"
+                                    ng-attr-y1="[[drawing.y0]]" ng-attr-y2="[[drawing.y0]]" class="arch-name-reference"></line>
+                                <line ng-if="!isDimensionVisible(dim.feature)" ng-repeat="dim in drawing.dimensions | filter:{key:'!innerWidth'} track by dim.key"
+                                    ng-attr-x1="[[dim.x1]]" ng-attr-y1="[[dim.y1]]" ng-attr-x2="[[dim.x2]]" ng-attr-y2="[[dim.y2]]"
+                                    class="arch-name-reference"></line>
                                 <path class="arch-inner-edge" ng-attr-d="[[drawing.intrados]]"></path>
                                 <path class="arch-outer-edge" ng-attr-d="[[drawing.extrados]]"></path>
                                 <g ng-repeat="label in drawing.labels track by label.id">

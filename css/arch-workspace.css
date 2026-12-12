@@ -259,6 +259,17 @@
     stroke-dasharray: 2 2;
 }
 
+.arch-angle {
+    fill: none;
+    stroke: #246c57;
+    stroke-width: 1.15;
+}
+
+.arch-names .arch-name-reference {
+    opacity: .7;
+    stroke-dasharray: 3 2;
+}
+
 .arch-center {
     fill: currentColor;
     stroke: #fff;
