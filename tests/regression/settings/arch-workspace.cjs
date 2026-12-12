@@ -3,13 +3,16 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
+const {gunzipSync} = require('node:zlib');
 const root = path.resolve(__dirname, '../../..');
 const {chromium} = require(require.resolve('@playwright/test', {
     paths: [root, path.resolve(root, '../scholasticad-engineering')]
 }));
 const php = process.env.SCHAD_PHP || 'C:/xampp/php/php.exe';
 const host = 'http://127.0.0.1';
-const html = execFileSync(php, ['index.php'], {cwd: root, maxBuffer: 5e6});
+const html = execFileSync(php, ['-r',
+    '$_SERVER["HTTP_HOST"]="127.0.0.1"; $_SERVER["REMOTE_ADDR"]="127.0.0.1"; require "index.php";'
+], {cwd: root, maxBuffer: 5e6});
 const mime = {'.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json',
     '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.jpg': 'image/jpeg', '.webp': 'image/webp'};
 const evidence = process.env.SCHAD_ARCH_EVIDENCE;
@@ -18,6 +21,10 @@ async function boot(browser, width, height) {
     const page = await browser.newPage({viewport: {width, height}, locale: 'it-IT', acceptDownloads: true});
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    page.on('dialog', async dialog => {
+        errors.push(dialog.message());
+        await dialog.dismiss();
+    });
     page.on('console', message => {
         if (message.type() === 'error' && !/^(Failed to load resource|Permissions policy violation: unload)/.test(message.text())) {
             errors.push(message.text());
@@ -43,6 +50,13 @@ async function boot(browser, width, height) {
     await page.waitForFunction(() => {
         window.main = window.angular && angular.element(document.getElementById('main')).scope();
         return main?.renderer && main.history.states.length && !document.querySelector('.total')?.classList.contains('hided');
+    });
+    await page.evaluate(() => {
+        const addMesh = Preview3D.prototype.addMesh;
+        Preview3D.prototype.addMesh = function (mesh) {
+            if (mesh.name === 'arch-preview') window.archPreview = mesh;
+            return addMesh.call(this, mesh);
+        };
     });
     return page;
 }
@@ -80,7 +94,7 @@ async function catalog(page, section, size) {
         }
         assert.ok(await gallery.locator('article a[href^="https://"]').count() >= expected * 2);
         if (family === 'pointed' && size === '1366x768') {
-            await gallery.locator('summary').scrollIntoViewIfNeeded();
+            await gallery.locator('summary').evaluate(node => node.scrollIntoView({block: 'start'}));
             await capture(page, 'catalogo-sesto-acuto');
         }
     }
@@ -126,6 +140,16 @@ async function basic(page, size) {
                 element.querySelector('.arch-body').scrollWidth <= element.querySelector('.arch-body').clientWidth;
         });
         assert.ok(layout, `${size} ${id} layout`);
+        assert.ok(await section.evaluate(element => {
+            const {drawing, model} = angular.element(element).scope();
+            const points = new Set(Array.from(element.querySelector('.arch-outline').getAttribute('d')
+                .matchAll(/[ML]([^, ]+),([^ ]+)/g), ([, x, y]) => x + ',' + y));
+            const mesh = window.archPreview.geometry;
+            return model.profile.length === points.size && mesh.vertices.length === points.size * 2 &&
+                mesh.vertices.every(v => points.has((drawing.x0 + v.x * drawing.scale) + ',' +
+                    (drawing.y0 - v.y * drawing.scale))) &&
+                Math.abs(mesh.parameters.rise ?? mesh.parameters.span / 2) === model.f;
+        }), `${id} SVG and mesh share every profile point`);
         await capture(page, `${size}-${id}`);
         await section.locator('[data-arch-layer=dimensions]').check();
         assert.equal(await section.locator('.arch-dimension').count(), id === 'horseshoe' ? 4 : 3);
@@ -134,6 +158,10 @@ async function basic(page, size) {
         assert.equal(await section.locator('.arch-guide-circle').count(), id === 'pointed' ? 2 : 1);
         await section.locator('[data-arch-layer=names]').check();
         assert.ok(await section.locator('.arch-names').isVisible());
+        assert.ok(await section.locator('.arch-names text').evaluateAll(nodes => nodes.every(node => {
+            const box = node.getBBox();
+            return box.x >= 0 && box.y >= 0 && box.x + box.width <= 440 && box.y + box.height <= 300;
+        })), 'architectural labels fit the elevation');
         await capture(page, `${size}-${id}-layers`);
         await section.locator('[data-arch-layer=dimensions]').uncheck();
         assert.equal(await section.locator('.arch-dimension').count(), 0);
@@ -152,13 +180,375 @@ async function basic(page, size) {
     assert.deepEqual(await scene(page), before);
     assert.equal(await section.isVisible(), false);
     await open(page);
+    const previewVertices = await page.evaluate(() => archPreview.geometry.vertices.map(v => v.toArray()));
     await confirm.click();
     assert.equal(await section.isVisible(), false);
     const inserted = await scene(page);
     assert.equal(inserted.count, before.count + 1);
     assert.equal(inserted.recipe.family, 'round');
     assert.equal(inserted.history, before.history + 1);
+    assert.deepEqual(await page.evaluate(() => main.sceneObjects[0].geometry.vertices.map(v => v.toArray())), previewVertices);
+    await select(page);
+    const selected = await scene(page);
+    await open(page);
+    await page.keyboard.press('Escape');
+    assert.deepEqual(await scene(page), selected);
     assert.deepEqual(page.errors, []);
+}
+
+async function select(page, name) {
+    await page.evaluate(name => main.$apply(() => {
+        main.deselectAll();
+        main.selectedObjects = [main.sceneObjects.find(mesh => name ? mesh.name === name : mesh.geometry.type === 'ArchGeometry')];
+        main.selectObjects();
+    }), name);
+}
+
+async function archState(page, name) {
+    return page.evaluate(name => {
+        main.scene.updateMatrixWorld(true);
+        const mesh = main.sceneObjects.find(obj => obj.geometry.type === 'ArchGeometry' && (name === 'mirrored'
+            ? new THREE.Matrix4().fromArray(obj.geometry.archFrame).determinant() < 0 : (!name || name === obj.name)));
+        if (!mesh) return null;
+        const {vertices, faces, parameters, archFrame} = mesh.geometry;
+        const round = array => array.map(n => Math.round(n * 1e7) / 1e7 || 0);
+        const world = vertices.map(v => v.clone().applyMatrix4(mesh.matrixWorld));
+        const volume = faces.reduce((sum, {a, b, c}) => sum + world[a].dot(world[b].clone().cross(world[c])) / 6, 0);
+        return {name: mesh.name, recipe: parameters, frame: round(archFrame),
+            matrix: round(mesh.matrixWorld.toArray()), world: world.map(v => round(v.toArray())),
+            hole: mesh.hole, color: mesh.originalHex.getHex(), faces: faces.length,
+            closed: THREE.BooleanGeometryUtils.inspectBoundaryIncidence(mesh.geometry).ok, volume};
+    }, name);
+}
+
+function assertSameArch(actual, expected) {
+    assert.ok(actual && expected);
+    assert.ok(Math.abs(actual.volume - expected.volume) < 1e-5);
+    assert.deepEqual({...actual, volume: undefined}, {...expected, volume: undefined});
+}
+
+async function recover(page, direction, index) {
+    await page.evaluate(dir => main.$apply(() => main.recoverHistory(dir)), direction);
+    await page.waitForFunction(expected => main.history.actualState === expected, index);
+}
+
+async function dump(page) {
+    return page.evaluate(() => {
+        main.deselectAll();
+        return JSON.stringify(main.buildSPJData(false));
+    });
+}
+
+async function reopen(page, spj) {
+    await page.evaluate(() => {
+        window.archPreviousHistory = main.history;
+        main.$apply(() => main.importProject());
+    });
+    await page.locator('#importInput').setInputFiles({
+        name: 'archi.spj', mimeType: 'application/json', buffer: Buffer.from(spj)
+    });
+    await page.locator('.modal-dialog [ng-click="upload()"]').click();
+    await page.waitForFunction(() => main.history !== archPreviousHistory && main.history.states.length === 1);
+}
+
+async function edit(page, name) {
+    await select(page, name);
+    const editor = page.locator('[data-edit-arch]');
+    if (await editor.isVisible()) {
+        // The viewport sends this event when picking another object while Settings is open.
+        await page.evaluate(mesh => main.$apply(() => main.$root.$broadcast('pointToMesh', {mesh})), name);
+    } else await page.locator('button[data-tool="settings"]:visible').first().click();
+    await editor.click();
+    await page.locator('#arch-workspace .arch-preview-3d canvas').waitFor();
+}
+
+async function exportFiles(page, facets, prefix) {
+    for (const [method, ext] of [['exportSTL', 'stl'], ['export3MF', '3mf'], ['exportOBJ', 'obj'], ['exportPNG', 'png']]) {
+        const download = page.waitForEvent('download', {timeout: 20000});
+        await page.evaluate(format => main[format](false), method);
+        const file = await download;
+        assert.ok(file.suggestedFilename().endsWith('.' + ext));
+        const filePath = await file.path();
+        const bytes = await fs.readFile(filePath);
+        assert.ok(bytes.length > 200);
+        if (ext === 'stl') assert.equal((bytes.toString().match(/facet normal/g) || []).length, facets);
+        if (ext === 'obj') assert.ok(/\nf\s/.test(bytes.toString()));
+        if (ext === 'png') {
+            assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+            assert.ok(bytes.readUInt32BE(16) > 400 && bytes.readUInt32BE(20) > 250);
+        }
+        if (ext === '3mf') {
+            const result = execFileSync(process.env.SCHAD_PYTHON || 'python', ['-c', [
+                'import sys, zipfile, xml.etree.ElementTree as ET',
+                'archive = zipfile.ZipFile(sys.argv[1])',
+                'root = ET.fromstring(archive.read("3D/3dmodel.model"))',
+                'assert root.attrib["unit"] == "millimeter"',
+                'print(len(root.findall(".//{*}triangle")))'
+            ].join('\n'), filePath], {encoding: 'utf8'});
+            assert.equal(Number(result), facets);
+        }
+        if (evidence) await file.saveAs(path.join(evidence, prefix + (ext === 'png' ? '-export' : '') + '.' + ext));
+    }
+}
+
+async function lifecycle(page) {
+    const initial = await archState(page);
+    assert.ok(initial.closed && initial.volume > 0);
+    await select(page);
+    assert.equal((await scene(page)).selected.length, 1);
+    await page.evaluate(() => main.$apply(() => {
+        const group = main.selectionGroup;
+        group.position.x += 17;
+        group.position.y += 6;
+        group.position.z -= 10;
+        group.rotation.y += 0.47;
+        group.scale.set(1.13, 1.06, 0.84);
+        group.updateMatrixWorld(true);
+        // Settings flushes the pending gizmo pose through the normal CAD path.
+    }));
+    await page.locator('button[data-tool="settings"]').first().click();
+    await page.locator('[data-edit-arch]').waitFor();
+    const moved = await archState(page, initial.name);
+    assert.notDeepEqual(moved.world, initial.world);
+    assert.notDeepEqual(moved.frame, initial.frame);
+    await page.locator('[data-edit-arch]').click();
+    const workspace = page.locator('#arch-workspace');
+    await workspace.locator('.arch-preview-3d canvas').waitFor();
+    await workspace.locator('[data-arch-input=depth]').fill('37,5');
+    const beforeCancel = await scene(page);
+    await workspace.locator('[data-arch-cancel]').click();
+    assertSameArch(await archState(page, initial.name), moved);
+    assert.deepEqual(await scene(page), beforeCancel);
+
+    await page.locator('[data-edit-arch]').click();
+    await workspace.locator('.arch-preview-3d canvas').waitFor();
+    await workspace.locator('[data-arch-input=depth]').fill('37,5');
+    const index = await page.evaluate(() => {
+        main.initHistory(undefined, undefined, {commitImmediately: true});
+        return main.history.actualState;
+    });
+    await workspace.locator('[data-arch-confirm]').click();
+    assert.equal(await workspace.isVisible(), false);
+    const edited = await archState(page, initial.name);
+    assert.deepEqual(edited.matrix, moved.matrix);
+    assert.deepEqual(edited.frame, moved.frame);
+    assert.equal(edited.recipe.depth, 37.5);
+    assert.equal((await scene(page)).history, index + 1);
+    await recover(page, '-', index);
+    assertSameArch(await archState(page, initial.name), moved);
+    await recover(page, '+', index + 1);
+    assertSameArch(await archState(page, initial.name), edited);
+
+    const spj = await dump(page);
+    const record = JSON.parse(spj).objects[0].geometries.find(g => g.type === 'ArchGeometry');
+    assert.equal(record.depth, 37.5);
+    assert.equal(record.archFrame.length, 16);
+    await reopen(page, spj);
+    const reopened = await archState(page);
+    assert.ok(reopened, 'a persisted arch loads as ArchGeometry');
+    assertSameArch(reopened, {...edited, name: reopened.name});
+    await edit(page, reopened.name);
+    assert.equal(await workspace.locator('[data-arch-input=depth]').inputValue(), '37,5');
+    await workspace.locator('[data-arch-cancel]').click();
+    await page.locator('#mesh-properties-box .pyramid-inspector-v2-back').click();
+    await exportFiles(page, edited.faces, 'arco-trasformato');
+
+    await select(page, reopened.name);
+    await page.evaluate(() => main.$apply(() => main.duplicateObjects()));
+    await page.waitForFunction(() => main.sceneObjects.filter(mesh => mesh.geometry.type === 'ArchGeometry').length === 2);
+    const copyName = await page.evaluate(name => main.sceneObjects.find(mesh => mesh.name !== name).name, reopened.name);
+    assertSameArch(await archState(page, copyName), {...edited, name: copyName});
+    await select(page, copyName);
+    await page.locator('button.sc-empty').click();
+    assert.equal((await archState(page, copyName)).hole, true);
+    await page.locator('button.sc-full').click();
+    assert.equal((await archState(page, copyName)).hole, false);
+    console.log('Archi: editing, transforms, SPJ, History, duplication, hollow/solid and exports passed');
+}
+
+async function reflection(page) {
+    await select(page);
+    await page.locator('[ng-mousedown="openIsometrieTool()"]').click();
+    const iso = page.locator('#isometrie-panel');
+    await iso.locator('.dropdown-toggle').click();
+    await iso.locator('[ng-click^="selectIsometrieType(\'reflection\'"]').click();
+    await iso.locator('#isometrie-merge-checkbox').uncheck();
+    await iso.locator('input[name=reflection-axis][value=y]').click();
+    const before = await page.evaluate(() => main.sceneObjects.length);
+    await iso.locator('[ng-click="ok()"]').click();
+    await page.waitForFunction(count => main.sceneObjects.length === count + 1 &&
+        main.sceneObjects.some(mesh => /_reflected/.test(mesh.name)) && !main.showIsometriePanelFlag, before);
+    const name = await page.evaluate(() => main.sceneObjects.find(mesh => /_reflected/.test(mesh.name)).name);
+    const reflected = await archState(page, name);
+    assert.ok(reflected.closed && reflected.volume > 0);
+    await reopen(page, await dump(page));
+    const reopened = await archState(page, 'mirrored');
+    assert.ok(reopened, 'reflected frame survived SPJ import');
+    assertSameArch(reopened, {...reflected, name: reopened.name});
+    await edit(page, reopened.name);
+    await page.locator('[data-arch-input=thickness]').fill('16');
+    await page.locator('[data-arch-confirm]').click();
+    const edited = await archState(page, reopened.name);
+    assert.deepEqual(edited.matrix, reflected.matrix);
+    assert.deepEqual(edited.frame, reflected.frame);
+    assert.ok(edited.closed && edited.volume > 0);
+    await page.locator('#mesh-properties-box .pyramid-inspector-v2-back').click();
+    console.log('Archi: reflected instance stays editable and outward-facing after SPJ round trip');
+}
+
+const examples = {
+    'sequenza-tutto-sesto': {
+        arches: [-76, 0, 76].map(x => ['round', 56, null, 8, 24, x, 0, 0, 0x5ca7b7])
+    },
+    'ponte-ribassato': {
+        arches: [-72, 0, 72].map(x => ['segmental', 54, 15, 8, 26, x, 10, 0, 0xb78551]),
+        blocks: [[222, 8, 28, 0, 35, 0, 0xc2a489],
+            ...[-108, -36, 36, 108].map(x => [12, 20, 26, x, 10, 0, 0xc2a489])]
+    },
+    'facciata-sesto-acuto': {
+        arches: [-64, 0, 64].map(x => ['pointed', 44, x === 0 ? 44 : 33, 7, 18, x, 16, 0, 0xa57987]),
+        blocks: [[192, 8, 22, 0, 4, 0, 0xb69aa5],
+            ...[-91, -37, -27, 27, 37, 91].map(x => [8, 8, 18, x, 12, 0, 0xb69aa5])]
+    },
+    'composizione-ferro-di-cavallo': {
+        arches: [['horseshoe', 60, 49, 8, 20, 0, 0, -19, 0x40778c],
+            ['horseshoe', 40, 32, 7, 16, -69, 0, 15, 0xc78463],
+            ['horseshoe', 40, 32, 7, 16, 69, 0, 15, 0xc78463]]
+    },
+    'parete-incisa': {
+        arches: [['round', 74, null, 11, 14, 0, 12, 10, 0x5ca7b7]],
+        blocks: [[140, 80, 18, 0, 40, 0, 0xc7a181]]
+    }
+};
+
+async function loadExample(page, spec) {
+    return page.evaluate(({arches, blocks = []}) => {
+        const colors = code => new THREE.MeshLambertMaterial({color: code, flatShading: true});
+        function put(geometry, color, x, y, z) {
+            const mesh = new THREE.Mesh(geometry, colors(color));
+            mesh.position.set(x, y, z);
+            return main.addObject(mesh);
+        }
+        main.deselectAll();
+        [...main.sceneObjects].forEach(mesh => main.deleteObject(mesh));
+        arches.forEach(([family, span, rise, t, p, x, y, z, color]) =>
+            put(new THREE.ArchGeometry(1, family, span, rise, t, p), color, x, y, z));
+        blocks.forEach(([w, h, d, x, y, z, color]) => put(new THREE.BoxGeometry(w, h, d), color, x, y, z));
+        main.initHistory(undefined, undefined, {commitImmediately: true});
+        main.render();
+    }, spec);
+}
+
+async function saveExample(page, name, spj) {
+    if (evidence) {
+        await fs.writeFile(path.join(evidence, name + '.spj'), spj);
+        await capture(page, name);
+    }
+}
+
+async function solidBooleans(page) {
+    const example = {
+        arches: [['round', 60, null, 15, 20, 0, 0, 0, 0x5ca7b7]],
+        blocks: [[16, 23, 26, -36, 10, 0, 0xc2a489]]
+    };
+    const volumes = [];
+    for (const mode of ['union', 'intersection']) {
+        await loadExample(page, example);
+        const arch = await archState(page);
+        await page.evaluate(() => main.$apply(() => {
+            main.selectedObjects = [...main.sceneObjects];
+            main.selectObjects();
+        }));
+        await page.locator('button.sc-' + mode).click();
+        await page.waitForFunction(() => !main.booling && main.sceneObjects.some(mesh =>
+            mesh.visible && mesh.geometry.type === 'BooledGeometry'));
+        const result = await page.evaluate(() => {
+            const mesh = main.sceneObjects.find(mesh => mesh.geometry.type === 'BooledGeometry');
+            const {vertices, faces} = mesh.geometry;
+            const volume = faces.reduce((sum, {a, b, c}) => sum + vertices[a].dot(vertices[b].clone().cross(vertices[c])) / 6, 0);
+            return {volume, closed: THREE.BooleanGeometryUtils.inspectBoundaryIncidence(mesh.geometry).ok};
+        });
+        assert.ok(result.volume > 0 && result.closed);
+        volumes.push(result.volume);
+        if (mode === 'union') volumes.push(-arch.volume);
+    }
+    assert.ok(Math.abs(volumes.reduce((sum, v) => sum + v, 0) - 16 * 23 * 26) < 0.1);
+    console.log('Archi: solid union and intersection conserve the combined volume');
+}
+
+async function schematic(page) {
+    await loadExample(page, {arches: [['round', 30, null, 6, 14, 0, 0, 0, 0x5ca7b7]]});
+    await page.evaluate(() => main.$apply(() => main.exportProject()));
+    const dialog = page.locator('.modal-dialog');
+    await dialog.locator('[data-format=schematic]').click();
+    await page.waitForFunction(() => {
+        const element = document.querySelector('.modal-dialog');
+        const scope = angular.element(element?.querySelector('[data-format=schematic]')).scope();
+        return scope?.minedObjects?.length > 0 && !scope.miningMeshes;
+    }, null, {timeout: 20000});
+    const pending = page.waitForEvent('download', {timeout: 15000});
+    await dialog.locator('[data-sch-i18n-text="export.downloadClose"]').click();
+    const file = await pending;
+    assert.ok(file.suggestedFilename().endsWith('.schematic'));
+    const bytes = await fs.readFile(await file.path());
+    const nbt = bytes[0] === 31 && bytes[1] === 139 ? gunzipSync(bytes) : bytes;
+    assert.equal(nbt[0], 10);
+    const key = Buffer.from('Blocks');
+    const offset = nbt.indexOf(key) + key.length;
+    assert.ok(offset > key.length);
+    const count = nbt.readUInt32BE(offset);
+    assert.ok(count > 0 && nbt.subarray(offset + 4, offset + 4 + count).some(value => value > 0));
+    if (evidence) await file.saveAs(path.join(evidence, 'arco-tutto-sesto.schematic'));
+    console.log('Archi: Schematic download contains occupied voxels');
+}
+
+async function booleansAndExamples(page) {
+    for (const [name, spec] of Object.entries(examples)) {
+        await loadExample(page, spec);
+        if (name === 'parete-incisa') break;
+        const spj = await dump(page);
+        await reopen(page, spj);
+        assert.equal(await page.evaluate(() => main.sceneObjects.filter(mesh => mesh.geometry.type === 'ArchGeometry').length),
+            spec.arches.length);
+        await saveExample(page, name, spj);
+    }
+
+    await select(page);
+    await page.locator('button.sc-empty').click();
+    await page.evaluate(() => main.$apply(() => {
+        main.deselectAll();
+        main.selectedObjects = [...main.sceneObjects];
+        main.selectObjects();
+    }));
+    await page.locator('button.sc-union').click();
+    await page.waitForFunction(() => main.sceneObjects.some(mesh => mesh.visible && mesh.geometry.type === 'BooledGeometry'));
+    await page.waitForFunction(() => !main.booling);
+    const result = await page.evaluate(() => {
+        const mesh = main.sceneObjects.find(mesh => mesh.geometry.type === 'BooledGeometry');
+        const {vertices, faces} = mesh.geometry;
+        const volume = faces.reduce((sum, {a, b, c}) => sum + vertices[a].dot(vertices[b].clone().cross(vertices[c])) / 6, 0);
+        return {faces: faces.length, volume, children: mesh.children.map(child => child.geometry.type),
+            closed: THREE.BooleanGeometryUtils.inspectBoundaryIncidence(mesh.geometry).ok};
+    });
+    assert.ok(result.closed && result.volume < 140 * 80 * 18 && result.volume > 140 * 80 * 12);
+    assert.ok(result.children.includes('ArchGeometry'));
+    const booleanProject = await dump(page);
+    await reopen(page, booleanProject);
+    assert.ok(await page.evaluate(() => main.sceneObjects.some(mesh => mesh.geometry.type === 'BooledGeometry' &&
+        mesh.children.some(child => child.geometry.parameters?.family === 'round'))));
+    await saveExample(page, 'parete-incisa', booleanProject);
+    await exportFiles(page, result.faces, 'parete-incisa');
+
+    await page.evaluate(() => main.$apply(() => {
+        main.selectedObjects = [main.sceneObjects.find(mesh => mesh.geometry.type === 'BooledGeometry')];
+        main.selectObjects();
+    }));
+    await page.locator('button.sc-ungroup').click();
+    await page.waitForFunction(() => main.sceneObjects.some(mesh => mesh.visible && mesh.geometry.type === 'ArchGeometry'));
+    const recovered = await archState(page);
+    assert.equal(recovered.recipe.span, 74);
+    assert.ok(recovered.hole && recovered.closed);
+    console.log('Archi: five example projects reopened, hollow subtraction, grouped operands and separation passed');
 }
 
 async function run() {
@@ -171,6 +561,14 @@ async function run() {
             try {
                 await basic(page, `${width}x${height}`);
                 console.log(`Archi ${width}×${height}: browser checks passed`);
+                if (width === 1366) {
+                    await lifecycle(page);
+                    await reflection(page);
+                    await booleansAndExamples(page);
+                    await solidBooleans(page);
+                    await schematic(page);
+                    assert.deepEqual(page.errors, []);
+                }
             } catch (error) {
                 console.error(page.errors);
                 await capture(page, `failure-${width}`);
