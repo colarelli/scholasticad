@@ -1,0 +1,136 @@
+'use strict';
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const THREE = require('../../../lib/threejs/three.js');
+const arch = require('../../../js/helpers/ArchGeometry.js');
+vm.runInNewContext(fs.readFileSync(require.resolve('../../../js/helpers/booleans/boolean-engine.js'), 'utf8'),
+    {THREE, window: {THREE}, console});
+
+const dims = (family, rise, span = 100, thickness = 12, depth = 22) =>
+    ({version: 1, family, span, rise, thickness, depth});
+const close = (actual, expected, tolerance = 1e-8) =>
+    assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} ≠ ${expected}`);
+
+function assertCurve(points, arc) {
+    points.forEach(({x, y}, i) => {
+        close(Math.hypot(Math.abs(x) + arc.cx, y - arc.cy), arc.radius, 4e-9);
+        const reflected = points[points.length - 1 - i];
+        close(x, -reflected.x);
+        close(y, reflected.y);
+    });
+    close(points[0].y, 0);
+    close(points.at(-1).y, 0);
+    close(points[(points.length - 1) / 2].y, arc.apex);
+    close(Math.max(...points.map(p => p.y)), arc.apex);
+}
+
+function assertSimple(points) {
+    const side = (a, b, p) => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+    for (let i = 0; i < points.length; i++) {
+        const a = points[i], b = points[(i + 1) % points.length];
+        assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 1e-10);
+        for (let j = i + 2; j < points.length; j++) {
+            if (i === 0 && j === points.length - 1) continue;
+            const c = points[j], d = points[(j + 1) % points.length];
+            const intersects = side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+            assert.equal(intersects, false, `edges ${i} and ${j} cross`);
+        }
+    }
+}
+
+function assertMesh(model) {
+    const mesh = arch.geometryFromProfile(model);
+    assert.equal(THREE.BooleanGeometryUtils.inspectBoundaryIncidence(mesh).ok, true);
+    assert.equal(THREE.BooleanGeometryUtils.validateBooleanResultGeometry(mesh).ok, true);
+    const n = model.profile.length;
+    assert.equal(mesh.faces.length, 4 * n - 4);
+    assert.equal(mesh.vertices.length, 2 * n);
+    const profileSet = new Set(model.profile.map(({x, y}) => `${x},${y}`));
+    mesh.vertices.forEach(({x, y, z}) => {
+        assert.ok(profileSet.has(`${x},${y}`));
+        close(Math.abs(z), model.recipe.depth / 2);
+    });
+    const directed = new Map();
+    let volume = 0;
+    for (const {a, b, c} of mesh.faces) {
+        for (const [from, to] of [[a, b], [b, c], [c, a]]) {
+            const key = `${from},${to}`;
+            assert.ok(!directed.has(key));
+            directed.set(key, `${to},${from}`);
+        }
+        volume += mesh.vertices[a].dot(mesh.vertices[b].clone().cross(mesh.vertices[c])) / 6;
+    }
+    directed.forEach(reverse => assert.ok(directed.has(reverse)));
+    const area = Math.abs(THREE.ShapeUtils.area(model.profile));
+    close(volume, area * model.recipe.depth, Math.max(1e-10, area * model.recipe.depth * 1e-9));
+    assert.ok(volume > 0);
+    close(mesh.boundingBox.min.y, 0);
+    close(mesh.boundingBox.max.y, model.outer.apex);
+    close(mesh.boundingBox.max.x * 2, model.outerWidth);
+    const copy = mesh.clone();
+    assert.deepEqual(copy.parameters, model.recipe);
+    assert.deepEqual(copy.vertices, mesh.vertices);
+    assert.notEqual(copy.parameters, mesh.parameters);
+    assert.equal(copy.toJSON().family, model.recipe.family);
+}
+
+test('four families preserve analytical dimensions, centers and circular arcs', () => {
+    for (const recipe of [
+        dims('round', null), dims('segmental', 30), dims('horseshoe', 75),
+        ...Object.values(arch.pointedPresets).map(ratio => dims('pointed', 100 * ratio))
+    ]) {
+        const model = arch.resolve(recipe);
+        const a = recipe.span / 2;
+        const f = recipe.rise ?? a;
+        const pointed = recipe.family === 'pointed';
+        const expectedRadius = pointed ? (f * f + a * a) / (2 * a) : a * a / (2 * f) + f / 2;
+        assert.deepEqual(model.recipe, recipe);
+        close(model.intrados.at(-1).x - model.intrados[0].x, recipe.span);
+        close(model.f, f);
+        close(model.inner.radius, expectedRadius);
+        close(model.inner.cx, pointed ? (f * f - a * a) / (2 * a) : 0);
+        close(model.inner.cy, pointed ? 0 : f - expectedRadius);
+        close(model.angle, pointed ? Math.atan2(f, model.inner.cx) : 4 * Math.atan2(f, a));
+        close(model.outer.radius - model.inner.radius, recipe.thickness);
+        close(model.outer.cx, model.inner.cx);
+        close(model.outer.cy, model.inner.cy);
+        assert.ok(model.outer.foot > a);
+        close(model.innerWidth, recipe.family === 'horseshoe' ? 2 * expectedRadius : recipe.span);
+        assertCurve(model.intrados, model.inner);
+        assertCurve(model.extrados, model.outer);
+        assertSimple(model.profile);
+        assertMesh(model);
+    }
+});
+
+test('equilateral and reduced pointed presets stay distinct from the circular segment', () => {
+    const equilateral = arch.resolve(dims('pointed', 100 * arch.pointedPresets.equilateral));
+    close(equilateral.inner.cx, 50);
+    close(equilateral.inner.radius, 100);
+    close(equilateral.angle, Math.PI / 3);
+    const reduced = arch.resolve(dims('pointed', 100 * arch.pointedPresets.low));
+    assert.ok(reduced.f > 50 && reduced.f < equilateral.f);
+    assert.ok(reduced.outer.apex - reduced.f > reduced.recipe.thickness);
+    assert.ok(arch.resolve(dims('segmental', reduced.f)).error);
+});
+
+test('domains, grazing proportions and extreme admissible dimensions', () => {
+    for (const recipe of [
+        dims('segmental', 0), dims('segmental', 50), dims('pointed', 50), dims('pointed', 30),
+        dims('horseshoe', 50), dims('horseshoe', 1000, 100, 1000), dims('round', null, 0),
+        dims('round', null, 100, 12, Infinity), dims('unknown', 12), {...dims('round', null), version: 2},
+        dims('segmental', null), dims('pointed', '80'), dims('horseshoe', 0.099)
+    ]) assert.ok(arch.resolve(recipe).error, JSON.stringify(recipe));
+    for (const recipe of [
+        dims('round', null, 0.1, 0.1, 0.1), dims('segmental', 0.1, 1000, 0.1, 0.1),
+        dims('segmental', 49.9999), dims('pointed', 50.0001), dims('horseshoe', 50.0001),
+        dims('horseshoe', 500, 300, 200, 1), dims('pointed', 333, 100, 0.1, 0.1)
+    ]) {
+        const model = arch.resolve(recipe);
+        assert.ok(!model.error, JSON.stringify(recipe));
+        assertSimple(model.profile);
+        assertMesh(model);
+    }
+});
