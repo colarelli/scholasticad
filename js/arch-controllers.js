@@ -7,7 +7,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     const numeric = ScholastiCADLessonDimensionDraft;
     const panel = $element[0];
     const canvasHost = panel.querySelector('.arch-preview-3d');
-    let session, preview, observer, previewMesh, model, sceneContext;
+    let session, preview, observer, previewMesh, model, sceneContext, jointLines;
     const seeds = {};
     let riseDrafts;
     const color = 0x5ca7b7;
@@ -61,7 +61,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
             preview.getScene().add(sceneContext);
         }
         sceneContext.visible = $scope.contextVisible;
-        preview.render();
+        drawPreview();
     };
     $scope.families = arch.families.map(id => {
         const model = arch.resolve({version: arch.version, family: id, span: 100,
@@ -70,6 +70,11 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     });
     $scope.isIdealComparison = id => ['colosseo', 'anji', 'saint-denis', 'cordova', 'waterloo-rennie'].includes(id);
     $scope.idealOutline = family => $scope.families.find(entry => entry.id === family)?.icon;
+    $scope.detailPhotoStyle = ({image, detail}) => ({
+        width: image.width / detail.width * 100 + '%',
+        left: -detail.x / detail.width * 100 + '%',
+        top: -detail.y / detail.height * 100 + '%'
+    });
     $scope.pointedPresets = Object.keys(arch.pointedPresets);
     $scope.formatArch = format;
     $scope.layerIds = ['dimensions', 'construction', 'names'];
@@ -108,8 +113,23 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         preview.resizeCanvas();
         const camera = preview.getCamera();
         const controls = preview.getControls();
-        const sphere = previewMesh.geometry.boundingSphere;
-        const center = sphere.center.clone().add(previewMesh.position);
+        previewMesh.matrix.identity();
+        if (session.mesh && $scope.contextVisible) {
+            session.mesh.updateMatrixWorld(true);
+            previewMesh.matrix.fromArray(session.frame).premultiply(session.mesh.matrixWorld);
+        } else {
+            const {center} = main.orbit;
+            previewMesh.matrix.makeTranslation($scope.contextVisible ? center.x : 0,
+                model.leg, $scope.contextVisible ? center.z : 0);
+        }
+        previewMesh.matrixWorldNeedsUpdate = true;
+        previewMesh.updateMatrixWorld(true);
+        const box = previewMesh.geometry.boundingBox.clone().applyMatrix4(previewMesh.matrixWorld);
+        if ($scope.contextVisible && sceneContext?.children.length) {
+            box.union(new THREE.Box3().setFromObject(sceneContext));
+        }
+        const sphere = box.getBoundingSphere(new THREE.Sphere());
+        const center = sphere.center;
         const halfFov = THREE.Math.degToRad(camera.fov / 2);
         const fitAngle = Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect));
         const distance = sphere.radius / Math.sin(fitAngle) * 1.12;
@@ -128,6 +148,12 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     function releaseMesh() {
         if (!previewMesh) return;
         if (preview) preview.removeMesh(previewMesh);
+        if (jointLines) {
+            previewMesh.remove(jointLines);
+            jointLines.geometry.dispose();
+            jointLines.material.dispose();
+            jointLines = null;
+        }
         previewMesh.geometry.dispose();
         previewMesh.material.dispose();
         previewMesh = null;
@@ -180,6 +206,24 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         previewMesh = new THREE.Mesh(geometry,
             new THREE.MeshLambertMaterial({color: session?.mesh?.originalHex ?? color, flatShading: true}));
         previewMesh.name = 'arch-preview';
+        previewMesh.matrixAutoUpdate = false;
+        const {count, sector, depth} = candidate.recipe;
+        if (count && sector === undefined) {
+            const positions = [];
+            for (let index = 1; index < count; index++) {
+                const at = index * (candidate.intrados.length - 1) / count;
+                const inner = candidate.intrados[at], outer = candidate.extrados[at];
+                for (const z of [-depth / 2, depth / 2]) {
+                    positions.push(inner.x, inner.y, z, outer.x, outer.y, z);
+                }
+                positions.push(outer.x, outer.y, -depth / 2, outer.x, outer.y, depth / 2);
+            }
+            const lines = new THREE.BufferGeometry();
+            lines.addAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            jointLines = new THREE.LineSegments(lines, new THREE.LineBasicMaterial({color: 0x204751,
+                depthTest: true, polygonOffset: true, polygonOffsetFactor: -1}));
+            previewMesh.add(jointLines);
+        }
         if (preview) preview.addMesh(previewMesh);
         drawPreview();
     };
@@ -340,7 +384,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
             $scope.cancel();
         }
         if (event.key !== 'Tab') return;
-        const controls = Array.from(panel.querySelectorAll('button:not(:disabled), input:not(:disabled), summary, a[href]'))
+        const controls = Array.from(panel.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), summary, a[href]'))
             .filter(control => control.getClientRects().length);
         const boundary = event.shiftKey ? controls.at(0) : controls.at(-1);
         if (event.target === boundary || (event.shiftKey && event.target.classList.contains('arch-heading'))) {

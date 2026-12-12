@@ -24,7 +24,9 @@
         const {inner, outer, outerWidth, innerWidth, f, recipe} = model;
         const width = 440, height = 300;
         const half = outerWidth / 2;
-        const lower = Math.min(0, Math.max(inner.cy, -Math.max(outerWidth, outer.apex) * 0.24));
+        const verticalFocus = inner.a !== undefined && f > inner.a
+            ? -Math.sqrt((f - inner.a) * (f + inner.a)) : 0;
+        const lower = Math.min(verticalFocus, Math.max(inner.cy, -Math.max(outerWidth, outer.apex) * 0.24));
         const projectedHalf = Math.max(half, Math.min(inner.cx, half * 1.24));
         const {x, y, scale, outline, path} = projection(model, width, height, 55, lower, projectedHalf);
         const a = recipe.span / 2;
@@ -117,7 +119,14 @@
                 const at = (index + 1) * (model.intrados.length - 1) / recipe.count;
                 return line(model.intrados[at], model.extrados[at], 'sectorAngle');
             }) : [];
-        return {outline, joints, comparison, scale, x0: x(0), y0: y(0), intrados: path(model.intrados), extrados: path(model.extrados),
+        let keyOutline = null;
+        if (joints.length && recipe.count % 2) {
+            const step = (model.intrados.length - 1) / recipe.count;
+            const start = Math.floor(recipe.count / 2) * step;
+            const end = start + step + 1;
+            keyOutline = path(model.intrados.slice(start, end).concat(model.extrados.slice(start, end).reverse())) + ' Z';
+        }
+        return {outline, joints, keyOutline, comparison, scale, x0: x(0), y0: y(0), intrados: path(model.intrados), extrados: path(model.extrados),
             guideLines, centers, circles, angles, centerOutside, crown: screenPoint(crown),
             feet: [screenPoint(start), screenPoint(rightFoot)], dimensions, extension,
             labels: recipe.mode === 'opening' ? labels.filter(label => !['extrados', 'thickness'].includes(label.id)) : labels};
@@ -171,10 +180,27 @@
             {id: 'outerSize', feature: 'outerSize', value: mm(outerWidth) + ' × ' + mm(outer.apex + model.leg)},
             {id: 'thickness', feature: 'thickness', value: mm(recipe.thickness), formula: 'R = r + t'}
         ];
-        if (recipe.count) result.push({id: 'sectorAngle', feature: 'sectorAngle',
-            value: fmt(180 / recipe.count) + '°', formula: 'α = 180° / ' + recipe.count},
-        {id: 'keySector', feature: 'sectorAngle', value: recipe.count % 2 ? '1' : '0',
-            formula: recipe.count % 2 ? 'n = 2k + 1' : 'n = 2k'});
+        if (recipe.count) {
+            const alpha = Math.PI / recipe.count;
+            const wedge = recipe.sector === undefined
+                ? arch.resolve({...recipe, sector: 0}).profile : model.profile;
+            const area = Math.abs(wedge.reduce((sum, p, index) => {
+                const q = wedge[(index + 1) % wedge.length];
+                return sum + p.x * q.y - p.y * q.x;
+            }, 0)) / 2;
+            result.push(
+                {id: 'sectorAngle', feature: 'sectorAngle', value: fmt(180 / recipe.count) + '°',
+                    formula: 'α = 180° / ' + recipe.count},
+                {id: recipe.count % 2 ? 'keySector' : 'crownJoint', feature: 'sectorAngle',
+                    value: 'n = ' + recipe.count, formula: recipe.count % 2 ? 'n = 2k + 1' : 'n = 2k'},
+                {id: 'sectorArc', feature: 'sectorAngle', value: mm(r * alpha) + ' / ' + mm(outer.radius * alpha),
+                    formula: 'sᵢ = rα · sₑ = Rα'},
+                {id: 'sectorArea', feature: 'sectorAngle', value: fmt(area) + ' mm²',
+                    formula: 'A ideale = α(R² − r²) / 2'},
+                {id: 'sectorVolume', feature: 'sectorAngle', value: fmt(area * recipe.depth) + ' mm³',
+                    formula: 'V = A × p'}
+            );
+        }
         if (family === 'horseshoe') result.push({id: 'innerWidth', feature: 'innerWidth', value: mm(innerWidth),
             formula: '2r = 2 × ' + fmt(r)});
         return recipe.mode === 'opening' ? result.filter(property => property.id !== 'thickness') : result;

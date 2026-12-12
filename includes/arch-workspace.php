@@ -28,12 +28,12 @@
                     <option value="body">[[i18n.t('arch.body')]]</option>
                     <option value="opening">[[i18n.t('arch.opening')]]</option>
                 </select>
-                <label ng-if="!editing && family === 'round' && generationMode === 'body'">
+                <label class="arch-count" ng-if="!editing && family === 'round' && generationMode === 'body'">
                     <span>[[i18n.t('arch.sectors')]]</span>
                     <input type="number" class="cad-field" data-arch-count min="3" max="25" step="1"
                         ng-model="partition.count" ng-change="refresh()" ng-model-options="{allowInvalid: true}">
                 </label>
-                <div class="arch-fields"  role="group" aria-labelledby="arch-parameters-title">
+                <div class="arch-fields" role="group" aria-labelledby="arch-parameters-title">
                     <label class="arch-field" ng-repeat="field in fields track by field" ng-if="showArchField(field)">
                         <span>[[i18n.t('arch.' + field)]]</span>
                         <input class="range-slider__range" type="range" ng-attr-min="[[field === 'leg' ? 0 : 0.1]]" max="1000" step="0.1"
@@ -73,12 +73,12 @@
                         <input class="cad-choice" type="checkbox" ng-model="layers[layer]" ng-attr-data-arch-layer="[[layer]]">
                         <span>[[i18n.t('arch.layer.' + layer)]]</span>
                     </label>
-                    <label ng-if="drawing.comparison">
+                    <label class="arch-layer" ng-if="drawing.comparison">
                         <input type="checkbox" class="cad-choice" ng-model="layers.comparison">
                         [[i18n.t('arch.compareSegmental')]]
                     </label>
                 </div>
-                <section class="arch-card"  aria-labelledby="arch-front-title">
+                <section class="arch-card" aria-labelledby="arch-front-title">
                     <h3 id="arch-front-title">[[i18n.t('arch.front')]]</h3>
                     <button class="btn btn-link arch-expand" type="button" ng-click="focusArchView('front')"
                         ng-attr-aria-pressed="[[expandedView === 'front']]">[[i18n.t('arch.focus')]]</button>
@@ -92,6 +92,8 @@
                                 ng-class="{'arch-highlight': reference === 'outerSize'}"></path>
                             <path class="arch-comparison" ng-if="layers.comparison && drawing.comparison"
                                 ng-attr-d="[[drawing.comparison]]"></path>
+                            <path class="arch-key-sector" ng-if="drawing.keyOutline && (layers.names || reference === 'sectorAngle')"
+                                ng-attr-d="[[drawing.keyOutline]]"></path>
                             <line class="arch-joint" ng-repeat="joint in drawing.joints track by $index"
                                 ng-attr-x1="[[joint.x1]]" ng-attr-y1="[[joint.y1]]"
                                 ng-attr-x2="[[joint.x2]]" ng-attr-y2="[[joint.y2]]"></line>
@@ -212,6 +214,12 @@
                                 <p>[[archWorkText(work).context]]</p>
                                 <p class="arch-observe">[[archWorkText(work).observe]]</p>
                                 <figure ng-if="isIdealComparison(work.id)" class="arch-ideal-comparison">
+                                    <div class="arch-catalog-detail-photo" ng-if="work.detail"
+                                        ng-style="{'aspect-ratio': work.detail.width + ' / ' + work.detail.height}">
+                                        <img ng-src="assets/arch-catalog/[[work.image.file]]"
+                                            ng-attr-alt="[[i18n.t('arch.catalog.detail')]]"
+                                            ng-style="detailPhotoStyle(work)">
+                                    </div>
                                     <svg viewBox="0 0 76 48" role="img"
                                         ng-attr-aria-label="[[i18n.t('arch.catalog.ideal')]]">
                                         <path ng-attr-d="[[idealOutline(work.family)]]"></path>

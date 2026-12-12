@@ -1,6 +1,7 @@
 [
   {
     "id": "colosseo",
+    "detail": {"x": 184, "y": 168, "width": 208, "height": 161},
     "family": "round",
     "it": {
       "name": "Colosseo",

@@ -547,3 +547,40 @@
     stroke-width: 1.5;
     stroke-dasharray: 4 3;
 }
+
+.arch-key-sector {
+    fill: #f0c05e;
+    fill-opacity: .55;
+    pointer-events: none;
+}
+
+.arch-catalog-detail-photo {
+    position: relative;
+    overflow: hidden;
+    width: min(100%, 20rem);
+}
+
+.arch-gallery .arch-catalog-detail-photo img {
+    position: absolute;
+    max-width: none;
+    max-height: none;
+    height: auto;
+}
+
+.arch-count {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    color: var(--arch-ink);
+    margin-block: .6rem;
+}
+
+.arch-count input {
+    width: 4.5rem;
+    flex: none;
+}
+
+#arch-workspace .arch-fields .range-slider__range {
+    margin: 0;
+    height: 1.4rem;
+}
