@@ -73,6 +73,8 @@ window.ScholastiCADBootstrapLocales.it = {
     "arch.catalog.error": "Catalogo temporaneamente indisponibile.",
     "arch.catalog.retry": "Riprova",
     "arch.catalog.publicDomain": "Pubblico dominio",
+    "arch.catalog.zoom": "Ingrandisci la fotografia",
+    "arch.catalog.ideal": "Schema ideale della famiglia per il confronto visivo",
     "arch.catalog.edited": "Miniatura ridimensionata in WebP",
     "meshProperties.pyramidLesson.compareApothems": "Il lato l è la base di entrambi i triangoli. Nel poligono l’altezza del triangolo è l’apotema della base r; sulla faccia è l’apotema della piramide a.",
     "meshProperties.pyramidLesson.showBaseTriangle": "Mostra il triangolo di base",

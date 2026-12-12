@@ -179,6 +179,11 @@
                                 <h4>[[archWorkText(work).name]]</h4>
                                 <p class="arch-work-date">[[archWorkText(work).place]] · [[archWorkText(work).date]]</p>
                                 <figure>
+                                    <details class="arch-photo">
+                                        <summary>[[i18n.t('arch.catalog.zoom')]]</summary>
+                                        <img ng-src="assets/arch-catalog/[[work.image.file]]" loading="lazy"
+                                            ng-attr-alt="[[archWorkText(work).name]]">
+                                    </details>
                                     <img ng-src="assets/arch-catalog/[[work.image.file]]" loading="lazy"
                                         ng-attr-width="[[work.image.width]]" ng-attr-height="[[work.image.height]]"
                                         ng-attr-alt="[[archWorkText(work).name]]">
@@ -192,6 +197,13 @@
                                 </figure>
                                 <p>[[archWorkText(work).context]]</p>
                                 <p class="arch-observe">[[archWorkText(work).observe]]</p>
+                                <figure ng-if="isIdealComparison(work.id)" class="arch-ideal-comparison">
+                                    <svg viewBox="0 0 76 48" role="img"
+                                        ng-attr-aria-label="[[i18n.t('arch.catalog.ideal')]]">
+                                        <path ng-attr-d="[[idealOutline(work.family)]]"></path>
+                                    </svg>
+                                    <figcaption>[[i18n.t('arch.catalog.ideal')]]</figcaption>
+                                </figure>
                                 <ul>
                                     <li ng-repeat="link in work.links track by link.url">
                                         <a ng-href="[[link.url]]" target="_blank" rel="noopener noreferrer">[[link.label]]</a>

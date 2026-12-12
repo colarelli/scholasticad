@@ -73,6 +73,8 @@ window.ScholastiCADBootstrapLocales.en = {
     "arch.catalog.error": "The catalogue is temporarily unavailable.",
     "arch.catalog.retry": "Retry",
     "arch.catalog.publicDomain": "Public domain",
+    "arch.catalog.zoom": "Enlarge the photograph",
+    "arch.catalog.ideal": "Ideal family outline for visual comparison",
     "arch.catalog.edited": "Resized WebP thumbnail",
     "meshProperties.pyramidLesson.compareApothems": "The side l is the base of both triangles. Their heights are the base apothem r and the pyramid apothem a, respectively.",
     "meshProperties.pyramidLesson.showBaseTriangle": "Show the base triangle",

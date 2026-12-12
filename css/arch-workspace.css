@@ -518,3 +518,20 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+.arch-gallery .arch-photo[open] + img {
+    display: none;
+}
+
+.arch-gallery .arch-photo img {
+    max-height: min(60vh, 36rem);
+    height: auto;
+    object-fit: contain;
+}
+
+.arch-ideal-comparison svg {
+    display: block;
+    width: 7rem;
+    fill: currentColor;
+    opacity: .8;
+}
