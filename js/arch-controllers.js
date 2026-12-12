@@ -171,6 +171,9 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
             if (parsed.state === 'ready') {
                 recipe[field] = parsed.value;
                 $scope.sliders[field] = parsed.value;
+                if (parsed.value > $scope.sliderMaxima[field]) {
+                    $scope.sliderMaxima[field] = Math.min(arch.limits.max, Math.ceil(parsed.value / 100) * 100);
+                }
             }
         }
         if (Object.values($scope.fieldState).some(state => state !== 'ready')) {
@@ -287,6 +290,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         $scope.family = recipe.family;
         $scope.generationMode = recipe.mode ?? 'body';
         $scope.sliders = {};
+        $scope.sliderMaxima = Object.fromEntries(fields.map(field => [field, 200]));
         $scope.expandedView = null;
         $scope.contextVisible = false;
         $scope.editing = !!mesh;

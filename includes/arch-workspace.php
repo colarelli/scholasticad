@@ -34,19 +34,23 @@
                         ng-model="partition.count" ng-change="refresh()" ng-model-options="{allowInvalid: true}">
                 </label>
                 <div class="arch-fields" role="group" aria-labelledby="arch-parameters-title">
-                    <label class="arch-field" ng-repeat="field in fields track by field" ng-if="showArchField(field)">
-                        <span>[[i18n.t('arch.' + field)]]</span>
-                        <input class="range-slider__range" type="range" ng-attr-min="[[field === 'leg' ? 0 : 0.1]]" max="1000" step="0.1"
-                            numeric-range-model ng-model="sliders[field]" ng-change="slideArch(field)"
-                            ng-attr-aria-label="[[i18n.t('arch.' + field)]]">
-                        <span class="arch-field-input">
-                            <input class="cad-field" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
-                                ng-attr-data-arch-input="[[field]]" ng-model="inputs[field]" ng-change="refresh()"
-                                ng-attr-aria-invalid="[[(fieldState[field] !== 'ready' && fieldState[field] !== 'incomplete') || (field === 'rise' && issue === family)]]"
-                                aria-describedby="arch-parameter-status">
-                            <span aria-hidden="true">mm</span>
-                        </span>
-                    </label>
+                    <div class="arch-field" ng-repeat="field in fields track by field" ng-if="showArchField(field)">
+                        <label ng-attr-for="arch-input-[[field]]">[[i18n.t('arch.' + field)]]</label>
+                        <div class="inspector-thumb-value cad-thumb" inspector-thumb-value inspector-live-draft>
+                            <input class="range-slider__range" type="range" ng-attr-min="[[field === 'leg' ? 0 : 0.1]]"
+                                ng-attr-max="[[sliderMaxima[field]]]" step="0.1" numeric-range-model
+                                ng-model="sliders[field]" ng-change="slideArch(field)"
+                                ng-attr-aria-label="[[i18n.t('arch.' + field)]]">
+                            <span class="inspector-thumb-value-box">
+                                <input class="inspector-thumb-value-number" type="text" inputmode="decimal"
+                                    autocomplete="off" spellcheck="false" ng-attr-id="arch-input-[[field]]"
+                                    ng-attr-data-arch-input="[[field]]" ng-model="inputs[field]" ng-change="refresh()"
+                                    ng-attr-aria-invalid="[[(fieldState[field] !== 'ready' && fieldState[field] !== 'incomplete') || (field === 'rise' && issue === family)]]"
+                                    aria-describedby="arch-parameter-status">
+                                <span class="pyramid-inspector-v1-unit" aria-hidden="true">mm</span>
+                            </span>
+                        </div>
+                    </div>
                 </div>
                 <div class="arch-presets" ng-if="family === 'pointed'">
                     <h4 id="arch-presets-title">[[i18n.t('arch.presets')]]</h4>

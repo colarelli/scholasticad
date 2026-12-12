@@ -22,14 +22,16 @@ sugarcadApp.directive('inspectorThumbValue', ['$window', function($window) {
         link: function(scope, element, attrs) {
             var root = element[0];
             var range = root.querySelector('input[type="range"]');
-            var number = root.querySelector('input[type="number"]');
+            // Archi retains its own live draft and validation while sharing thumb travel.
+            var liveDraft = attrs.inspectorLiveDraft !== undefined;
+            var number = root.querySelector(liveDraft ? '.inspector-thumb-value-number' : 'input[type="number"]');
             var box = root.querySelector('.inspector-thumb-value-box') || number;
             if (!range || !number) return;
             var frame;
             // The legacy editor uses the native range as its sole Angular model.
             // A second number model would validate stored values such as the zero
             // thickness of a solid Lathe against the hollow wall's minimum.
-            var useRangeModel = attrs.inspectorUseRangeModel !== undefined;
+            var useRangeModel = liveDraft || attrs.inspectorUseRangeModel !== undefined;
             var modelExpression = (useRangeModel ? range : number).getAttribute('ng-model').replace(/^::/, '');
             // This bundled Angular version treats range as a text input. Parse
             // its DOM view value before writing the shared numeric model, for
@@ -70,6 +72,7 @@ sugarcadApp.directive('inspectorThumbValue', ['$window', function($window) {
                 return $window.ScholastiCADI18n?.getLocale();
             }
             function showNumber(value) {
+                if (liveDraft) return;
                 var currentLocale = locale();
                 if (!formatter || currentLocale !== formatLocale) {
                     formatLocale = currentLocale;
@@ -227,10 +230,12 @@ sugarcadApp.directive('inspectorThumbValue', ['$window', function($window) {
             box.addEventListener('pointercancel', finishPointer);
             box.addEventListener('lostpointercapture', finishPointer);
             box.addEventListener('click', click, true);
-            number.addEventListener('input', captureEdit, true);
-            number.addEventListener('change', captureEdit, true);
-            number.addEventListener('blur', finishEdit, true);
-            number.addEventListener('keydown', keydown);
+            if (!liveDraft) {
+                number.addEventListener('input', captureEdit, true);
+                number.addEventListener('change', captureEdit, true);
+                number.addEventListener('blur', finishEdit, true);
+                number.addEventListener('keydown', keydown);
+            }
             var unwatch = scope.$watchGroup([modelExpression, locale], function() {
                 if (!draft) showNumber(gesture?.preview ?? scope.$eval(modelExpression));
                 schedule();

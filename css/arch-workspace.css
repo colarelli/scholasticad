@@ -14,7 +14,6 @@
 #arch-workspace .arch-properties > div { padding-inline: 0; }
 #arch-workspace .arch-card { position: relative; }
 #arch-workspace .arch-expand { position: absolute; inset: 0 0 auto auto; margin: 0; }
-.arch-fields .range-slider__range { display: block; width: 100%; margin: 5px 0; }
 .arch-focus-front .arch-card[aria-labelledby="arch-3d-title"],
 .arch-focus-preview .arch-card[aria-labelledby="arch-front-title"] { display: none; }
 :is(.arch-focus-front, .arch-focus-preview) .arch-card { grid-column: 1 / -1; }
@@ -160,19 +159,8 @@
     font-size: 12px;
 }
 
-.arch-field-input {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    margin-top: 2px;
-}
-
-.arch-field-input .cad-field[aria-invalid="true"] {
+.arch-field .inspector-thumb-value-box:has([aria-invalid="true"]) {
     border-color: #9c292d;
-}
-
-.arch-field-input > span {
-    font-weight: 400;
 }
 
 .arch-presets h4 {
@@ -578,9 +566,4 @@
 .arch-count input {
     width: 4.5rem;
     flex: none;
-}
-
-#arch-workspace .arch-fields .range-slider__range {
-    margin: 0;
-    height: 1.4rem;
 }
