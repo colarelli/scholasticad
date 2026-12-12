@@ -56,7 +56,7 @@ Il runner produce cinque SPJ riapribili, con le ricette degli archi. Nel progett
 ## Prova manuale
 
 1. Dal checkout locale avviare `php -S 127.0.0.1:8000 -t .` e aprire [ScholastiCAD in locale](http://127.0.0.1:8000/). Quando PHP è installato con XAMPP, usare `C:\xampp\php\php.exe`.
-2. Scegliere **Archi** nella barra delle forme. Nel ribassato circolare impostare luce 100 mm e freccia 30 mm. Aprire **Proprietà e formule**, selezionare **Raggio** e confrontare il valore 56,67 mm con il raggio evidenziato.
+2. Scegliere **Archi** in **Arte e Architettura** nella barra delle forme. Nel ribassato circolare impostare luce 100 mm e freccia 30 mm. Aprire **Proprietà e formule**, selezionare **Raggio** e confrontare il valore 56,67 mm con il raggio evidenziato.
 3. Passare al sesto acuto e applicare **Equilatero**. Cambiare la freccia per esplorare il passaggio fra i preset. Nel ferro di cavallo attivare **Quote** e confrontare la luce alle imposte con la larghezza massima del vano.
 4. Inserire un arco, ruotarlo e aprire **Proprietà → Modifica arco**. Cambiare la profondità. Usare Annulla/Ripeti e provare a salvare e riaprire lo SPJ. Le misure della ricetta in origine sono distinte dalle dimensioni trasformate in scena.
 5. Aprire **Nell’architettura** e accostare le fotografie di due opere della stessa famiglia. Le opere guidano la lettura del prospetto e offrono contesti costruttivi diversi.
@@ -66,7 +66,7 @@ Il runner produce cinque SPJ riapribili, con le ricette degli archi. Nel progett
 - I campi accettano misure da 0,1 a 1000 mm, con ingombro frontale massimo di 2000 mm. Il prospetto mostra la discretizzazione impiegata dalla mesh. La suddivisione ha passo massimo di 2,5° e scarto massimo della corda pari a un ottavo dello spessore radiale.
 - Le quote mostrate in Archi sono nominali. Gli appoggi sono piani orizzontali nella ricetta. Dopo una trasformazione la posa e la scala della scena si applicano anche al nuovo profilo.
 - Il centro di un arco molto ribassato può cadere fuori dal riquadro. Il valore resta disponibile in **Proprietà e formule**.
-- La rappresentazione di questa fase è un estruso monolitico. La suddivisione in conci e le operazioni di stabilità sono temi distinti. I testi di interfaccia e del catalogo sono disponibili in italiano e inglese, con ripiego italiano per le altre lingue.
+- La prima fase ha introdotto l’estruso monolitico. La suddivisione in conci e le operazioni di stabilità sono temi distinti. I testi di interfaccia e del catalogo sono disponibili in italiano e inglese, con ripiego italiano per le altre lingue.
 
 ## Domande per la review didattica
 
@@ -79,3 +79,38 @@ La cornice di ricerca è descritta da [Schola Fabra](https://www.scholafabra.com
 ## Seconda sperimentazione
 
 M6 introduce Arte e Architettura tra Matematica e Disegno a mano. Colonne e Cupole usano il pulsante disabilitato del Rilievo. La revisione iconografica mantiene il formato della barra delle forme e alleggerisce i contorni. La guida Scholasticad UI indica la maniglia numerica e le scelte native condivise da Impostazioni, Isometrie e dagli editor di disegno.
+
+
+| Milestone | Decisione e verifica |
+| --- | --- |
+| M7 | Riutilizzo del cursore di Isometrie ed editor di disegno, parsing localizzato del campo esatto e avvisi sui valori incompleti. Il riquadro a schermo intero usa la stessa vista. Il contesto riprende la scala del piano di lavoro e la posa della scena attraverso copie di sola visualizzazione. |
+| M8 | I livelli restano indipendenti. Quote e Nomenclatura condividono il testo delle quote quando attive insieme. Il Lessico attiva Nomenclatura e consente di evidenziare i riferimenti. Una circonferenza generatrice molto grande può uscire dal riquadro. |
+| M9 | Il vano è la regione piena delimitata dall’intradosso, da due prolungamenti verticali di altezza `h ≥ 0` e dalla base orizzontale. In scena il nuovo vano appoggia sulla base. Per una sottrazione passante lo spessore di estrusione deve attraversare la parete. |
+| M10 | Ingrandimento nella scheda della foto, dettaglio del Colosseo dalla stessa fotografia, schemi ideali per un’opera per famiglia. Il catalogo conserva testo bilingue, licenze e link. |
+| M11 | Da 3 a 25 conci per il tutto sesto. L’anteprima mostra i giunti, la forma della chiave e la parità del conteggio nelle proprietà. La conferma inserisce solidi indipendenti in una operazione History. |
+| M12 | Intradosso semiellittico e spessore lungo la normale. Per `f < L/2` il prospetto può tracciare il segmento circolare con gli stessi luce e freccia. Catalogo iniziale con il ponte di Rennie. |
+| M13 | Test unitari della geometria e runner Chrome per comandi, confronti, operazioni CAD, SPJ ed evidenze delle due risoluzioni. |
+
+### Ricette e convenzioni
+
+Il motore canonico in `js/helpers/ArchGeometry.js` risolve ricetta, limiti, geometria e contorno. Drawing usa il contorno che il motore passa anche al triangolatore. Per il vano aggiunge `mode: opening` e `leg` al formato SPJ. Le ricette dei corpi precedenti si leggono con il formato originario. Il centro locale rimane sulla linea d’imposta quando si modifica un oggetto e si riapplica la sua trasformazione. Modificare la gamba di un vano già posato può quindi alzare o abbassare il bordo inferiore rispetto al piano, lasciando ferme le imposte.
+
+Per un’ellisse con `a = L/2`, `b = f` e parametro `θ ∈ [0, π]`, l’intradosso vale `P(θ) = (a cos θ, b sin θ)`. L’estradosso è `P + t n̂` con `n̂` parallelo a `(cos θ/a, sin θ/b)`. Gli appoggi giacciono alla quota delle imposte. Aggiungere t a entrambi i semiassi darebbe una seconda ellisse e cambierebbe la distanza lungo la normale fra le estremità degli assi. L’offset conserva questa distanza ed è generalmente una curva parallela non ellittica. Il campionamento controlla il passo sia del parametro sia della direzione della normale. Con semiassi uguali si ritrova il caso circolare. Con asse verticale maggiore, i fuochi sono sull’asse verticale.
+
+Per il tutto sesto a conci, il motore divide entrambe le curve con la stessa griglia di angoli e chiude ogni settore con due giunti radiali planari. Ogni concio conserva luce, spessore, profondità, conteggio e proprio indice anche se viene spostato, raggruppato o modificato. La modifica di un concio agisce localmente. Aggiornare un intero insieme richiede rigenerarlo. L’angolo e le lunghezze degli archi sono ideali. Area e volume provengono dal settore discretizzato. Il concio in chiave compare per conteggi dispari, mentre per quelli pari cade un giunto sull’asse. La prima implementazione usa giunti a contatto. Nel ribassato circolare e nel ferro di cavallo un’estensione dovrà gestire i conci terminali tagliati sul piano d’imposta. Nel sesto acuto si dovranno studiare due successioni angolari e l’intersezione delle superfici di taglio al vertice, per mantenere chiuso anche il concio che attraversa la cuspide.
+
+### Prova in aula
+
+1. **Porta e finestre.** Aprire i due progetti dimostrativi e separare il risultato booleano per osservare parete e vani. Su un vano cambiare l’altezza rettilinea e controllare la linea d’imposta prima di sottrarre nuovamente.
+2. **Confronto.** Aprire `confronto-ellittico-ribassato.spj`. I due archi hanno luce 90 mm e freccia 27 mm. In Archi sovrapporre il riferimento circolare all’ellittico e variare il rapporto dei semiassi.
+3. **Centina.** Aprire `conci-centina.spj`, selezionare un concio alla volta nel normale flusso di esportazione e distinguere i due appoggi dalla centina temporanea. In una successiva prova materiale si possono misurare le tolleranze di stampa, montare i conci sulla centina, rimuoverla e osservare il ruolo dei contatti e degli appoggi. La prova geometrica del CAD riguarda accoppiamento, ingombri e discretizzazione.
+
+### Review disciplinare
+
+- **Matematica.** Quale accostamento di offset normale, coppia di ellissi e segmento circolare rende più chiara la differenza tra le curve?
+- **Storia dell’arte.** Il dettaglio fotografico accanto allo schema rende riconoscibile l’elemento osservato? La scheda distingue correttamente il ponte ottocentesco dal ponte attuale? [Rochester Bridge Trust](https://rbt.org.uk/john-rennie/projects/waterloo-bridge/) · [Sezione dell’arco al London Museum](https://www.londonmuseum.org.uk/collections/v/object-94703/section-of-one-of-the-arches-of-waterloo-bridge/)
+- **Tecnologia.** Quali quote di tolleranza e quale sequenza di montaggio rendono leggibile il ruolo della centina in una prova di stampa?
+
+### Ripetizione dei test
+
+Eseguire `node --test tests/regression/geometry/arch-geometry.test.cjs` per il motore. Eseguire `node tests/regression/settings/arch-workspace.cjs` con Chrome, Playwright, PHP e Python. Il runner cerca i cinque SPJ della prima fase nella cartella di evidenze di Engineering. Impostare `SCHAD_ARCH_EVIDENCE` per conservare nuovi screenshot, esportazioni e dimostratori.
