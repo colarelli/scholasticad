@@ -75,3 +75,7 @@ Il runner produce cinque SPJ riapribili, con le ricette degli archi. Nel progett
 - **Tecnologia e disegno.** Come si confrontano gli appoggi orizzontali e lo spessore radiale con le sezioni reali in muratura? Quali quote servono per passare dal prospetto CAD a una costruzione su carta o a una prova di stampa?
 
 La cornice di ricerca è descritta da [Schola Fabra](https://www.scholafabra.com/ricerca.html). Il Centre des monuments nationaux propone un riferimento per una futura costruzione progressiva. [L’Art du trait](https://www.saint-denis-basilique.fr/enseignants/cycle-4/architecture-mathematiques-et-geometrie-l-art-du-trait)
+
+## Seconda sperimentazione
+
+M6 introduce Arte e Architettura tra Matematica e Disegno a mano. Colonne e Cupole usano il pulsante disabilitato del Rilievo. La revisione iconografica mantiene il formato della barra delle forme e alleggerisce i contorni. La guida Scholasticad UI indica la maniglia numerica e le scelte native condivise da Impostazioni, Isometrie e dagli editor di disegno.

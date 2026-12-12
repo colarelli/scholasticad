@@ -2,6 +2,9 @@
     background: url(../img/arch.svg) center / contain no-repeat;
 }
 
+#sidebar .column-icon { background: url(../img/column.svg) center / contain no-repeat; }
+#sidebar .dome-icon { background: url(../img/dome.svg) center / contain no-repeat; }
+
 #arch-workspace {
     --arch-ink: #304f5b;
     --arch-edge: #69808b;

@@ -66,6 +66,14 @@ async function capture(page, name) {
 }
 
 async function open(page) {
+    const menu = await page.locator('#sidebar').evaluate(sidebar =>
+        [...sidebar.querySelectorAll('.title-sidebar')].map(heading => heading.getAttribute('data-sch-i18n-text')));
+    const index = menu.indexOf('arch.sidebar');
+    assert.ok(index > 0);
+    assert.deepEqual(menu.slice(index - 1, index + 2), ['sidebar.section.mathematics', 'arch.sidebar', 'sidebar.section.drawing']);
+    for (const id of ['column', 'dome']) {
+        assert.ok(await page.locator(`[data-architecture-future="${id}"]`).isDisabled());
+    }
     await page.locator('[data-open-arch]').click();
     await page.locator('#arch-workspace .arch-preview-3d canvas').waitFor({timeout: 7000});
     await page.locator('#arch-workspace .arch-outline').waitFor();

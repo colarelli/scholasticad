@@ -1,6 +1,9 @@
 window.ScholastiCADBootstrapLocales.en = {
   translation: {
     "arch.title": "Arches",
+    "arch.sidebar": "Art and Architecture",
+    "arch.column": "Columns",
+    "arch.dome": "Domes",
     "arch.edit": "Edit arch",
     "arch.type": "Arch type",
     "arch.family.round": "Semicircular",

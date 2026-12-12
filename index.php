@@ -2776,6 +2776,20 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 </div>
 </a>
 <div class="divider"></div>
+<h4 class="title-sidebar" data-sch-i18n-text="arch.sidebar">[[i18n.t('arch.sidebar')]]</h4>
+<a class="but plain" href="#" ng-click="addArch(null, $event)" data-open-arch>
+<div class="mesh-button-image arch-icon" aria-hidden="true"></div>
+<div class="mesh-button-label">[[i18n.t('arch.title')]]</div>
+</a>
+<button type="button" class="but relief-tool-button" disabled data-architecture-future="column">
+    <span class="mesh-button-image column-icon" aria-hidden="true"></span>
+    <span class="mesh-button-label">[[i18n.t('arch.column')]] <small>[[i18n.t('relief.unavailable')]]</small></span>
+</button>
+<button type="button" class="but relief-tool-button" disabled data-architecture-future="dome">
+    <span class="mesh-button-image dome-icon" aria-hidden="true"></span>
+    <span class="mesh-button-label">[[i18n.t('arch.dome')]] <small>[[i18n.t('relief.unavailable')]]</small></span>
+</button>
+<div class="divider"></div>
 <h4 class="title-sidebar" data-sch-i18n-text="sidebar.section.drawing">[[i18n.t('sidebar.section.drawing')]]</h4>
 <a class="but plain" href="javascript:void(0);" ng-addgeometry-on-click="spline">
 <div class="mesh-button-image spline"></div><div class="mesh-button-label">
@@ -2786,10 +2800,6 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <div class="mesh-button-image lathe"></div><div class="mesh-button-label">
 <span data-sch-i18n-text="sidebar.item.solidOfRevolution">[[i18n.t('sidebar.item.solidOfRevolution')]]</span>
 </div>
-</a>
-<a class="but plain" href="#" ng-click="addArch(null, $event)" data-open-arch>
-<div class="mesh-button-image arch-icon" aria-hidden="true"></div>
-<div class="mesh-button-label">[[i18n.t('arch.title')]]</div>
 </a>
 <a class="but plain" href="javascript:void(0);" ng-addgeometry-on-click="freehand">
 	<div class="mesh-button-image freehand"></div><div class="mesh-button-label">

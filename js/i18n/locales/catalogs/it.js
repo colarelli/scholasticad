@@ -1,6 +1,9 @@
 window.ScholastiCADBootstrapLocales.it = {
   translation: {
     "arch.title": "Archi",
+    "arch.sidebar": "Arte e Architettura",
+    "arch.column": "Colonne",
+    "arch.dome": "Cupole",
     "arch.edit": "Modifica arco",
     "arch.type": "Tipologia",
     "arch.family.round": "Tutto sesto",
