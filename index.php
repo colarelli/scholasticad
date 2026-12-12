@@ -100,6 +100,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php css_link('css/ripples.css'); ?>
 <?php css_link('css/style.css'); ?>
 <?php css_link('css/shared-controls.css'); ?>
+<?php css_link('css/arch-workspace.css'); ?>
 <?php css_link('css/vector-relief-beta.css'); ?>
 <?php css_link('css/project-collaboration.css'); ?>
 <?php css_link('css/diagnostics.css'); ?>
@@ -238,6 +239,8 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php script_tag('js/helpers/IsometrieMergeMetadataAlignment.js'); ?>
 <?php script_tag('js/helpers/PyramidGeometry.js'); ?>
 <?php script_tag('js/helpers/LessonDimensionDraft.js'); ?>
+<?php script_tag('js/helpers/ArchGeometry.js'); ?>
+<?php script_tag('js/helpers/ArchDrawing.js'); ?>
 <?php script_tag('js/helpers/PyramidLesson.js'); ?>
 <?php script_tag('js/helpers/LessonReferences.js'); ?>
 <?php script_tag('js/helpers/LessonFraming.js'); ?>
@@ -320,6 +323,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php script_tag('js/replica-controllers.js'); ?>
 <?php script_tag('js/freehand-controllers.js'); ?>
 <?php script_tag('js/lathe-controllers.js'); ?>
+<?php script_tag('js/arch-controllers.js'); ?>
 <?php script_tag('js/spline-controllers.js'); ?>
 <!--<?php script_tag('./js/rotation-controllers.js?51319415'); ?>-->
 <?php script_tag('js/blockly-controllers.js'); ?>
@@ -1955,6 +1959,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 </div>
 </div>
 </div>
+<?php require __DIR__ . '/includes/arch-workspace.php'; ?>
 <div class="overlay-panel" id="lathe-geometry-panel" ng-controller="latheGeometryController">
 <div ng-if=":mainBurp:showLathePanelFlag">
 <div class="complex-description">
@@ -2771,6 +2776,20 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 </div>
 </a>
 <div class="divider"></div>
+<h4 class="title-sidebar" data-sch-i18n-text="arch.sidebar">[[i18n.t('arch.sidebar')]]</h4>
+<a class="but plain" href="#" ng-click="addArch(null, $event)" data-open-arch>
+<div class="mesh-button-image arch-icon" aria-hidden="true"></div>
+<div class="mesh-button-label">[[i18n.t('arch.title')]]</div>
+</a>
+<button type="button" class="but relief-tool-button" disabled data-architecture-future="column">
+    <span class="mesh-button-image column-icon" aria-hidden="true"></span>
+    <span class="mesh-button-label">[[i18n.t('arch.column')]] <small>[[i18n.t('relief.unavailable')]]</small></span>
+</button>
+<button type="button" class="but relief-tool-button" disabled data-architecture-future="dome">
+    <span class="mesh-button-image dome-icon" aria-hidden="true"></span>
+    <span class="mesh-button-label">[[i18n.t('arch.dome')]] <small>[[i18n.t('relief.unavailable')]]</small></span>
+</button>
+<div class="divider"></div>
 <h4 class="title-sidebar" data-sch-i18n-text="sidebar.section.drawing">[[i18n.t('sidebar.section.drawing')]]</h4>
 <a class="but plain" href="javascript:void(0);" ng-addgeometry-on-click="spline">
 <div class="mesh-button-image spline"></div><div class="mesh-button-label">
@@ -3033,6 +3052,19 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 </select></div>
 </section>
 <?php include __DIR__ . '/includes/vector-relief-settings.php'; ?>
+<section class="pyramid-inspector-v1-section pyramid-inspector-v1-primary" aria-labelledby="arch-inspector-shape" ng-if="meshProperties.drawingFamily === 'arch'">
+    <h4 id="arch-inspector-shape">[[i18n.t('arch.family.' + actualObject.geometry.parameters.family)]]</h4>
+    <p>[[i18n.t('arch.nominal')]]</p>
+    <dl class="arch-inspector-dimensions">
+        <div><dt>[[i18n.t('arch.span')]]</dt><dd>[[actualObject.geometry.parameters.span | number:2]] mm</dd></div>
+        <div><dt>[[i18n.t('arch.rise')]]</dt><dd>[[ (actualObject.geometry.parameters.rise || actualObject.geometry.parameters.span / 2) | number:2 ]] mm</dd></div>
+        <div ng-if="actualObject.geometry.parameters.mode !== 'opening'"><dt>[[i18n.t('arch.thickness')]]</dt><dd>[[actualObject.geometry.parameters.thickness | number:2]] mm</dd></div>
+        <div ng-if="actualObject.geometry.parameters.mode === 'opening'"><dt>[[i18n.t('arch.leg')]]</dt><dd>[[actualObject.geometry.parameters.leg | number:2]] mm</dd></div>
+        <div><dt>[[i18n.t('arch.depth')]]</dt><dd>[[actualObject.geometry.parameters.depth | number:2]] mm</dd></div>
+    </dl>
+    <button class="btn drawing-source-button" type="button" data-edit-arch
+        ng-click="openArchSourceEditor($event)" ng-disabled="!canEditArch(actualObject)">[[i18n.t('arch.edit')]]</button>
+</section>
 <section class="pyramid-inspector-v1-section pyramid-inspector-v1-primary" aria-labelledby="drawing-inspector-shape" ng-if="meshProperties.drawingEditable || meshProperties.drawingFamily === 'spline' || meshProperties.drawingFamily === 'freehand' || meshProperties.drawingFamily === 'lathe'">
 <h4 id="drawing-inspector-shape">[[i18n.t('meshProperties.section.shape')]]</h4>
 <div class="slice-preview-svg drawing-thumbnail" ng-class="{'drawing-thumbnail-freehand': meshProperties.drawingFamily === 'freehand'}" ng-if="meshProperties.drawingPreview" ng-attr-aria-label="[[i18n.t('meshProperties.solidSection')]]"><div class="canvas"></div></div>

@@ -20,6 +20,7 @@ jobs:
       - name: Run geometry and release smoke tests
         run: |
           node --test \
+            tests/regression/geometry/arch-geometry.test.cjs \
             tests/regression/settings/box-lesson.test.cjs \
             tests/regression/settings/sphere-lesson.test.cjs \
             tests/regression/settings/setsquare-reference.test.cjs \

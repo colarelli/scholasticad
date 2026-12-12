@@ -463,7 +463,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 	
 	var drawingSettings = null;
 	var drawingLabels = {spline: "sidebar.item.pointPath", freehand: "sidebar.item.freehand",
-		lathe: "sidebar.item.solidOfRevolution"};
+		lathe: "sidebar.item.solidOfRevolution", arch: "arch.title"};
 	var drawingGeometryControls = ["manualWidth","manualHeight","junctorWidth","junctorHeight","smoothness",
 		"twisted","twistAngle","twistAxis","taped","taperForce","taperPower","taperNormal","taperDimensions",
 		"bended","bendAngle","bendForce","bendOffset"];
@@ -983,11 +983,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
             maximumFractionDigits:2,useGrouping:false,notation:scientific||lessonRoundsToZero(value)?'scientific':'standard'
         }).format(value);
     };
-    $scope.parseLessonNumber=function(text){
-        var normalized=typeof text==='string'?text.trim():'';
-        return /^[+]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?$/.test(normalized)
-            ? Number(normalized.replace(',','.')) : NaN;
-    };
+    $scope.parseLessonNumber=window.ScholastiCADLessonDimensionDraft.parse;
     $scope.submitLessonOnEnter=function(event,apply){
         if(event.key!=='Enter'||event.isComposing)return;
         event.preventDefault();
@@ -1916,6 +1912,19 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		$rootScope.$broadcast("editLatheSource", target);
 	};
 
+	$scope.openArchSourceEditor = function(opener){
+		var target = $scope.actualObject;
+		if(!$scope.$parent.canEditArch(target)) return;
+		finishDrawingSettings(true);
+		$scope.$parent.addArch(target, opener);
+	};
+
+	$scope.$on("archSourceChanged", function(event, mesh){
+		if($scope.actualObject !== mesh) return;
+		$scope.actualObject = null;
+		$scope.$emit("pointToMesh", {mesh: mesh.name});
+	});
+
 	$scope.$on("latheSourceChanged", function(event, mesh){
 		if($scope.actualObject !== mesh) return;
 		$scope.actualObject = null;
@@ -1980,21 +1989,12 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 	});
 	
 	$scope.$on("pointToMesh",function(event,args){
-		var go = false;
-		
-		if($scope.actualObject == null){
-			go = true;
-		}else{
-			if($scope.actualObject.name != args.mesh){
-				go = true;
-			}	
-		}
-		
-		if(go){
+		var target = $scope.$parent.getSceneObjectByName(args.mesh);
+		if(target && $scope.actualObject !== target){
 			finishDrawingSettings();
 			$scope.meshProperties = {};
 		
-			$scope.actualObject = $scope.$parent.scene.getObjectByName(args.mesh);
+			$scope.actualObject = target;
 			var family = $scope.$parent.getDrawingSettingsFamily($scope.actualObject.geometry);
 			drawingSettings = family ? {family: family, mesh: $scope.actualObject, initial: drawingState($scope.actualObject),
 				frame: new THREE.Matrix4(), transformationsCount: $scope.actualObject.transformations.length} : null;

@@ -1,0 +1,443 @@
+[
+  {
+    "id": "colosseo",
+    "detail": {"x": 184, "y": 168, "width": 208, "height": 161},
+    "family": "round",
+    "it": {
+      "name": "Colosseo",
+      "place": "Roma, Italia",
+      "date": "I secolo d.C.",
+      "context": "L’anfiteatro della dinastia flavia ripete le arcate su tre ordini della facciata.",
+      "observe": "Segui il semicerchio di un fornice nei registri inferiori e confrontalo con quello del registro superiore."
+    },
+    "en": {
+      "name": "Colosseum",
+      "place": "Rome, Italy",
+      "date": "1st century CE",
+      "context": "The Flavian amphitheatre repeats the arches across three storeys of its façade.",
+      "observe": "Trace one semicircular opening in the lower storeys and find the corresponding arch higher up."
+    },
+    "links": [
+      {
+        "label": "Parco archeologico del Colosseo",
+        "url": "https://colosseo.it/area/colosseo/"
+      },
+      {
+        "label": "Consiglio Nazionale degli Ingegneri",
+        "url": "https://www.cni.it/images/il_giornale_dell_ingegnere/2021/Gli_Speciali_de_Il_Giornale_dellIngegnere_1_2021_Il_Colosseo_sulle_ragioni_del_suo_stato_di_danneggiamento.pdf#page=6"
+      }
+    ],
+    "image": {
+      "author": "David Iliff",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Colosseum_in_Rome,_Italy_-_April_2007.jpg",
+      "file": "colosseo.webp",
+      "width": 640,
+      "height": 375
+    }
+  },
+  {
+    "id": "pont-du-gard",
+    "family": "round",
+    "it": {
+      "name": "Pont du Gard",
+      "place": "Vers-Pont-du-Gard, Francia",
+      "date": "Metà del I secolo d.C.",
+      "context": "Ponte-acquedotto romano a tre livelli. Il canale superiore portava acqua a Nîmes.",
+      "observe": "Confronta le grandi arcate che attraversano il Gardon con la fila di aperture minori del livello più alto."
+    },
+    "en": {
+      "name": "Pont du Gard",
+      "place": "Vers-Pont-du-Gard, France",
+      "date": "Mid-1st century CE",
+      "context": "A three-tier Roman aqueduct bridge. The upper channel carried water to Nîmes.",
+      "observe": "Compare the large arches crossing the Gardon with the smaller openings in the top tier."
+    },
+    "links": [
+      {
+        "label": "UNESCO",
+        "url": "https://whc.unesco.org/en/list/344"
+      },
+      {
+        "label": "Atlante dell’arte",
+        "url": "https://www.atlantedellarte.it/didattica/sintesi/pagina.php?slug=roma-costruire"
+      }
+    ],
+    "image": {
+      "author": "Krzysztof Golik",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Pont_du_Gard_(01).jpg",
+      "file": "pont-du-gard.webp",
+      "width": 640,
+      "height": 427
+    }
+  },
+  {
+    "id": "innocenti",
+    "family": "round",
+    "it": {
+      "name": "Spedale degli Innocenti",
+      "place": "Firenze, Italia",
+      "date": "Cantiere avviato nel 1419",
+      "context": "Il progetto di Filippo Brunelleschi per l’istituto di accoglienza affaccia sulla piazza con una loggia porticata.",
+      "observe": "Isola un’arcata tra due colonne e osserva la ripetizione del semicerchio lungo il portico."
+    },
+    "en": {
+      "name": "Spedale degli Innocenti",
+      "place": "Florence, Italy",
+      "date": "Construction began in 1419",
+      "context": "Filippo Brunelleschi designed the foundling hospital with an arcaded loggia facing the square.",
+      "observe": "Isolate one opening between two columns and trace the repeated semicircles along the portico."
+    },
+    "links": [
+      {
+        "label": "Museo degli Innocenti",
+        "url": "https://www.museodeglinnocenti.it/museo/percorsi-espositivi/architettura/"
+      }
+    ],
+    "image": {
+      "author": "Sailko",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Loggia_dell%27ospedale_degli_innocenti_01.JPG",
+      "file": "innocenti.webp",
+      "width": 640,
+      "height": 480
+    }
+  },
+  {
+    "id": "ponte-vecchio",
+    "family": "segmental",
+    "it": {
+      "name": "Ponte Vecchio",
+      "place": "Firenze, Italia",
+      "date": "XIV secolo, ricostruzione dopo il 1333",
+      "context": "Il ponte in muratura sull’Arno usa tre arcate circolari ribassate di luce diversa.",
+      "observe": "Confronta la freccia con metà luce nell’arcata centrale e osserva il rapporto con l’impalcato."
+    },
+    "en": {
+      "name": "Ponte Vecchio",
+      "place": "Florence, Italy",
+      "date": "14th century, rebuilt after 1333",
+      "context": "The masonry bridge over the Arno has three segmental circular arches with different spans.",
+      "observe": "Compare the rise with half the span in the central arch. Look at its relationship with the bridge deck."
+    },
+    "links": [
+      {
+        "label": "Art Bonus · Comune di Firenze",
+        "url": "https://artbonus.gov.it/174-ponte-vecchio-firenze.html"
+      }
+    ],
+    "image": {
+      "author": "Jebulon",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Ponte_Vecchio_Arno_Florence.jpg",
+      "file": "ponte-vecchio.webp",
+      "width": 640,
+      "height": 426
+    }
+  },
+  {
+    "id": "anji",
+    "family": "segmental",
+    "it": {
+      "name": "Ponte di Anji (Zhaozhou)",
+      "place": "Contea di Zhao, Hebei, Cina",
+      "date": "Inizio del VII secolo, dinastia Sui",
+      "context": "Ponte di pietra a grande campata unica. Le quattro aperture secondarie alleggeriscono le spalle sopra l’arco principale.",
+      "observe": "Segui la grande arcata sotto il piano di passaggio. Confrontane la curvatura con quella di Ponte Vecchio."
+    },
+    "en": {
+      "name": "Anji (Zhaozhou) Bridge",
+      "place": "Zhao County, Hebei, China",
+      "date": "Early 7th century, Sui dynasty",
+      "context": "A single-span stone bridge. Four smaller openings lighten the spandrels over the main arch.",
+      "observe": "Trace the large arch under the deck and compare its curve with the Ponte Vecchio."
+    },
+    "links": [
+      {
+        "label": "American Society of Civil Engineers",
+        "url": "https://www.asce.org/about-civil-engineering/history-and-heritage/historic-landmarks/zhaozhou-bridge"
+      },
+      {
+        "label": "The Silk Road Journal",
+        "url": "https://edspace.american.edu/silkroadjournal/wp-content/uploads/sites/984/2021/03/The-Silk-Road-vol.-18-2020-low-resolution-1.pdf#page=92"
+      }
+    ],
+    "image": {
+      "author": "crazlei",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Anji_(Zhaozhou)_Bridge_2011.jpg",
+      "file": "anji.webp",
+      "width": 640,
+      "height": 425
+    }
+  },
+  {
+    "id": "saint-denis",
+    "family": "pointed",
+    "it": {
+      "name": "Basilica di Saint-Denis",
+      "place": "Saint-Denis, Francia",
+      "date": "XII–XIII secolo",
+      "context": "Il coro voluto dall’abate Suger fu consacrato nel 1144. La navata visibile è legata alle campagne del XIII secolo.",
+      "observe": "Nella navata osserva dove i due rami delle grandi arcate si incontrano in punta."
+    },
+    "en": {
+      "name": "Basilica of Saint-Denis",
+      "place": "Saint-Denis, France",
+      "date": "12th–13th centuries",
+      "context": "Abbot Suger’s choir was consecrated in 1144. The nave in the photograph belongs to the 13th-century campaigns.",
+      "observe": "Look at the pointed meeting of the two curves in the nave arcades."
+    },
+    "links": [
+      {
+        "label": "Centre des monuments nationaux",
+        "url": "https://www.saint-denis-basilique.fr/decouvrir/le-berceau-de-l-art-gothique"
+      },
+      {
+        "label": "L’Art du trait",
+        "url": "https://www.saint-denis-basilique.fr/enseignants/cycle-4/architecture-mathematiques-et-geometrie-l-art-du-trait"
+      }
+    ],
+    "image": {
+      "author": "Milkbreath",
+      "license": "PD",
+      "licenseUrl": null,
+      "source": "https://commons.wikimedia.org/wiki/File:St_denis_nave.jpg",
+      "file": "saint-denis.webp",
+      "width": 360,
+      "height": 480
+    }
+  },
+  {
+    "id": "notre-dame",
+    "family": "pointed",
+    "it": {
+      "name": "Notre-Dame di Parigi",
+      "place": "Parigi, Francia",
+      "date": "Cantiere medievale dal 1163",
+      "context": "Le grandi arcate dividono la navata centrale dalle navate laterali. Sopra di esse si sviluppano altri registri e le volte a costoloni.",
+      "observe": "Segui le arcate maggiori ai lati della navata e osserva i due tratti che convergono in chiave."
+    },
+    "en": {
+      "name": "Notre-Dame de Paris",
+      "place": "Paris, France",
+      "date": "Medieval construction began in 1163",
+      "context": "The great arcades divide the central nave from the aisles. Further levels and ribbed vaults rise above them.",
+      "observe": "Follow the arches along the sides of the nave and look for the meeting of the two curves."
+    },
+    "links": [
+      {
+        "label": "Cathédrale Notre-Dame de Paris",
+        "url": "https://www.notredamedeparis.fr/comprendre/architecture/larchitecture-interieure/"
+      },
+      {
+        "label": "Ministère de la Culture",
+        "url": "https://notre-dame-de-paris.culture.gouv.fr/fr/le-monument"
+      }
+    ],
+    "image": {
+      "author": "iMahesh",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Interior_view_of_the_nave_and_altar_at_Notre-Dame_de_Paris.jpg",
+      "file": "notre-dame.webp",
+      "width": 640,
+      "height": 447
+    }
+  },
+  {
+    "id": "sultan-hasan",
+    "family": "pointed",
+    "it": {
+      "name": "Moschea e madrasa del sultano Hasan",
+      "place": "Il Cairo, Egitto",
+      "date": "1356–1363",
+      "context": "Una madrasa e moschea mamelucca. I grandi ambienti voltati chiamati iwan si aprono sul cortile.",
+      "observe": "Osserva il grande profilo a punta dell’iwan verso la qibla. Confrontalo con le arcate delle chiese francesi."
+    },
+    "en": {
+      "name": "Mosque and madrasa of Sultan Hasan",
+      "place": "Cairo, Egypt",
+      "date": "1356–1363",
+      "context": "A Mamluk madrasa and mosque. Large vaulted halls called iwans open onto the courtyard.",
+      "observe": "Find the great pointed outline of the qibla iwan and compare it with the arcades of the French churches."
+    },
+    "links": [
+      {
+        "label": "Ministero egiziano del Turismo e delle Antichità",
+        "url": "https://egymonuments.gov.eg/monuments/mosque-and-madrasa-of-sultan-hasan/"
+      },
+      {
+        "label": "Museum With No Frontiers",
+        "url": "https://islamicart.museumwnf.org/database_item.php?id=monument%3BISL%3Beg%3BMon01%3B16%3Ben"
+      }
+    ],
+    "image": {
+      "author": "Maximus zaher",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Sultan_Hassan_Mosque_in_cairo.jpg",
+      "file": "sultan-hasan.webp",
+      "width": 640,
+      "height": 424
+    }
+  },
+  {
+    "id": "cordova",
+    "family": "horseshoe",
+    "it": {
+      "name": "Moschea-Cattedrale di Cordova",
+      "place": "Cordova, Spagna",
+      "date": "Moschea omayyade, VIII–X secolo",
+      "context": "La sala di preghiera usa arcate sovrapposte su file di colonne, con conci chiari e rossi.",
+      "observe": "Guarda gli archi inferiori. Il vano si allarga sopra le imposte e poi si restringe verso le colonne."
+    },
+    "en": {
+      "name": "Mosque–Cathedral of Córdoba",
+      "place": "Córdoba, Spain",
+      "date": "Umayyad mosque, 8th–10th centuries",
+      "context": "The prayer hall uses double tiers of arches on rows of columns, with alternating light and red voussoirs.",
+      "observe": "Look at the lower arches. The opening widens above the springing then narrows toward the columns."
+    },
+    "links": [
+      {
+        "label": "UNESCO",
+        "url": "https://whc.unesco.org/en/list/313/"
+      },
+      {
+        "label": "The Metropolitan Museum of Art",
+        "url": "https://resources.metmuseum.org/resources/metpublications/pdf/Spain_1000_1200_Art_at_the_Frontiers_of_Faith.pdf#page=14"
+      }
+    ],
+    "image": {
+      "author": "Markanga",
+      "license": "CC BY-SA 3.0 es",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/es/deed.en",
+      "source": "https://commons.wikimedia.org/wiki/File:Arcos_interiores_Mezquita_de_C%C3%B3rdoba_11.jpg",
+      "file": "cordova.webp",
+      "width": 640,
+      "height": 480
+    }
+  },
+  {
+    "id": "san-juan",
+    "family": "horseshoe",
+    "it": {
+      "name": "Chiesa di San Juan de Baños",
+      "place": "Baños de Cerrato, Palencia, Spagna",
+      "date": "661, età visigota",
+      "context": "La basilica è legata a una fondazione del re Reccesvindo. Il portale mostra il ferro di cavallo nell’Iberia del VII secolo.",
+      "observe": "Segui l’intradosso del portale e confronta l’apertura alle imposte con la massima larghezza del vano."
+    },
+    "en": {
+      "name": "Church of San Juan de Baños",
+      "place": "Baños de Cerrato, Palencia, Spain",
+      "date": "661, Visigothic period",
+      "context": "The basilica is associated with a foundation by King Recceswinth. The entrance shows the horseshoe form in 7th-century Iberia.",
+      "observe": "Trace the inner curve of the doorway and compare the width at the springing with the widest part of the opening."
+    },
+    "links": [
+      {
+        "label": "Junta de Castilla y León",
+        "url": "https://www.turismocastillayleon.com/cm/turismocyl/connector?alias=turismocyl&formatType=printable-pdf&idContent=25410&locale=es_ES&ownerIso=es_ES#page=1"
+      },
+      {
+        "label": "University College London",
+        "url": "https://discovery.ucl.ac.uk/id/eprint/10102808/1/Carvajal%20L%C3%B3pez_Al-Andalus.pdf#page=13"
+      }
+    ],
+    "image": {
+      "author": "Nelida.a.c",
+      "license": "CC BY-SA 3.0 es",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/es/deed.en",
+      "source": "https://commons.wikimedia.org/wiki/File:Entrada_Principal_Arco_de_herradura_visigodo_Ermita_San_Juan_de_Ba%C3%B1os.JPG",
+      "file": "san-juan.webp",
+      "width": 360,
+      "height": 480
+    }
+  },
+  {
+    "id": "medina-azahara",
+    "family": "horseshoe",
+    "it": {
+      "name": "Salón Rico di Medina Azahara",
+      "place": "Presso Cordova, Spagna",
+      "date": "X secolo",
+      "context": "Sala di rappresentanza di Abd al-Rahman III nella città di palazzo del califfato di Cordova.",
+      "observe": "Confronta la sequenza di archi all’ingresso della sala con quella della moschea e con il portale di San Juan."
+    },
+    "en": {
+      "name": "Salón Rico of Medina Azahara",
+      "place": "Near Córdoba, Spain",
+      "date": "10th century",
+      "context": "Abd al-Rahman III’s reception hall in the palace city of the Caliphate of Córdoba.",
+      "observe": "Compare the row of arches at the hall entrance with the mosque’s arches and the doorway at San Juan."
+    },
+    "links": [
+      {
+        "label": "UNESCO",
+        "url": "https://whc.unesco.org/en/list/1560/"
+      },
+      {
+        "label": "Dossier UNESCO",
+        "url": "https://whc.unesco.org/document/165696#page=22"
+      }
+    ],
+    "image": {
+      "author": "R Prazeres",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Madinat_al-Zahra_Salon_Rico_exterior_arcade_IMG_1062.jpg",
+      "file": "medina-azahara.webp",
+      "width": 640,
+      "height": 480
+    }
+  },
+  {
+    "id": "waterloo-rennie",
+    "family": "elliptic",
+    "it": {
+      "name": "Waterloo Bridge di John Rennie",
+      "place": "Londra, Regno Unito",
+      "date": "1811–1817",
+      "context": "Il primo Waterloo Bridge attraversava il Tamigi con nove arcate ellittiche in granito. La cartolina del 1907 documenta il ponte di Rennie prima della sua sostituzione.",
+      "observe": "Segui il bordo interno di una delle campate. La sezione storica del London Museum mostra l’arco e la centina in prospetto."
+    },
+    "en": {
+      "name": "John Rennie’s Waterloo Bridge",
+      "place": "London, United Kingdom",
+      "date": "1811–1817",
+      "context": "The first Waterloo Bridge crossed the Thames on nine elliptical granite arches. The 1907 postcard records Rennie’s bridge before its replacement.",
+      "observe": "Follow the inner edge of a span. The London Museum’s historic section shows the arch and its centring in elevation."
+    },
+    "links": [
+      {
+        "label": "Rochester Bridge Trust",
+        "url": "https://rbt.org.uk/john-rennie/projects/waterloo-bridge/"
+      },
+      {
+        "label": "London Museum",
+        "url": "https://www.londonmuseum.org.uk/collections/v/object-94703/section-of-one-of-the-arches-of-waterloo-bridge/"
+      },
+      {
+        "label": "Historic England",
+        "url": "https://historicengland.org.uk/listing/the-list/list-entry/1428154"
+      }
+    ],
+    "image": {
+      "author": "Raphael Tuck & Sons · scansione di Leonard Bentley",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Waterloo_Bridge_(22427758288).jpg",
+      "file": "waterloo.webp",
+      "width": 1200,
+      "height": 753
+    }
+  }
+]

@@ -1,5 +1,7 @@
 # ScholastiCAD graphics inventory
 
+`img/arch.svg` is the original navigation icon for the Archi experiment, created for ScholastiCAD and covered by the project licence.
+
 The maintainer confirmed personal authorship of the original sidebar icons developed for ScholastiCAD and requested the return to the historical drawings. The recorded statement covers the reviewed sidebar set. The relief-specific files are identified separately by their source commit. The hashes below identify exact historical bytes. They do not assign a license.
 
 | Restored file | Source | SHA-256 |

@@ -5,11 +5,8 @@ const {measure,edge,evaluateDraft,diagram,net}=require('../../../js/helpers/BoxL
 const axes=[[1,0,0],[0,1,0],[0,0,1]];
 const recipe={width:3,depth:4,height:12,widthSegments:4,heightSegments:2,depthSegments:5};
 const settings={gridSize:{w:250,h:260},maxPlaneHeight:280};
-// Load the actual controller parser without starting Angular.
-const controller=require('node:fs').readFileSync(require.resolve('../../../js/meshproperties-controllers.js'),'utf8');
-const scope={};
-require('node:vm').runInNewContext(controller.match(/\$scope\.parseLessonNumber=function[\s\S]*?\n    };/)[0],{$scope:scope});
-const draft=(mode,text,initial='')=>evaluateDraft(mode,text,initial,scope.parseLessonNumber,settings);
+const {parse}=require('../../../js/helpers/LessonDimensionDraft.js');
+const draft=(mode,text,initial='')=>evaluateDraft(mode,text,initial,parse,settings);
 test('Cube draft shares conversion and reports the state of all six modes',()=>{
     const values={l:40,d:40*Math.SQRT2,D:40*Math.sqrt(3),B:1600,S:9600,V:64000};
     for(const [mode,input] of Object.entries(values)){

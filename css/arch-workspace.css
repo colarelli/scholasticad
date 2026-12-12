@@ -1,0 +1,634 @@
+.arch-icon {
+    background: url(../img/arch.svg) center / contain no-repeat;
+}
+
+#sidebar .column-icon { background: url(../img/column.svg) center / contain no-repeat; }
+#sidebar .dome-icon { background: url(../img/dome.svg) center / contain no-repeat; }
+
+#arch-workspace :is(.arch-controls, .arch-card, .arch-layer-bar, .arch-properties > div) {
+    border: 0;
+    border-radius: 0;
+    border-bottom: 1px solid var(--arch-divider);
+}
+
+#arch-workspace .arch-properties > div { padding-inline: 0; }
+#arch-workspace .arch-card { position: relative; }
+#arch-workspace {
+    --arch-ink: #304f5b;
+    --arch-edge: #69808b;
+    --arch-divider: #bccfd9;
+    --arch-surface: #eff7f9;
+    --arch-context: #e6f0f3;
+    --arch-active: #bfe7ee;
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #fff;
+    color: var(--arch-ink);
+}
+
+#arch-workspace .control-buttons.arch-footer {
+    position: static;
+    width: 100%;
+    flex: 0 0 55px;
+}
+
+.arch-preview-area {
+    position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #arch-workspace.animated2 { animation: none; }
+}
+
+.arch-actions {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    gap: 6px;
+}
+
+.arch-actions .btn {
+    margin: 0;
+}
+
+.arch-controls, .arch-card {
+    min-width: 0;
+    border: 1px solid var(--arch-divider);
+    border-radius: 6px;
+}
+
+.arch-controls {
+    padding: 12px;
+    background: var(--arch-surface);
+}
+
+.arch-controls h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.arch-family-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.arch-family-list {
+    margin-bottom: 14px;
+}
+
+.arch-family, .arch-chip {
+    color: var(--arch-ink);
+    border: 1px solid var(--arch-divider);
+    border-radius: 4px;
+    background: #fff;
+}
+
+.arch-family {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 3px 4px 5px;
+    font-size: 12px;
+    line-height: 1.15;
+    text-align: center;
+}
+
+.arch-family svg {
+    width: 64px;
+    height: 36px;
+    fill: #92cad6;
+    stroke: var(--arch-ink);
+    stroke-width: 1.5px;
+}
+
+.arch-family[aria-pressed="true"], .arch-chip[aria-pressed="true"] {
+    border-color: #326a7a;
+    background: var(--arch-active);
+}
+
+.arch-family:hover, .arch-chip:hover {
+    border-color: var(--arch-edge);
+}
+
+#arch-workspace :focus-visible {
+    outline: 2px solid #326a7a;
+    outline-offset: 2px;
+}
+
+.arch-field {
+    min-width: 0;
+    margin: 0;
+    color: var(--arch-ink);
+    font-weight: 600;
+    font-size: 12px;
+}
+
+.arch-field > label {
+    color: var(--arch-ink);
+    font-size: inherit;
+    font-weight: inherit;
+}
+
+.arch-field .inspector-thumb-value-box:has([aria-invalid="true"]) {
+    border-color: #9c292d;
+}
+
+.arch-presets h4 {
+    margin: 10px 0 4px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.arch-presets > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.arch-chip {
+    padding: 4px 7px;
+    font-size: 12px;
+}
+
+.arch-layer-bar {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 16px;
+    padding: 5px 10px;
+    background: var(--arch-surface);
+    border: 1px solid var(--arch-divider);
+    border-radius: 6px;
+}
+
+.arch-layer {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    color: var(--arch-ink);
+    font-weight: 600;
+}
+
+.arch-layer .cad-choice {
+    margin: 0;
+}
+
+.arch-card {
+    overflow: hidden;
+    background: #fff;
+}
+
+.arch-outline {
+    fill: #d7ecf0;
+    stroke: var(--arch-ink);
+    stroke-linejoin: round;
+    stroke-width: 1.6;
+}
+
+.arch-front text {
+    fill: currentColor;
+    stroke: #fff;
+    stroke-width: 2.5;
+    paint-order: stroke fill;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.arch-construction {
+    color: #315e8a;
+}
+
+.arch-construction line, .arch-guide-circle {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
+    stroke-dasharray: 4 3;
+}
+
+.arch-guide-circle {
+    opacity: .43;
+}
+
+.arch-construction .arch-radius {
+    stroke: #246c57;
+    stroke-dasharray: 2 2;
+}
+
+.arch-angle {
+    fill: none;
+    stroke: #246c57;
+    stroke-width: 1.15;
+}
+
+.arch-names .arch-name-reference {
+    opacity: .7;
+    stroke-dasharray: 3 2;
+}
+
+.arch-center {
+    fill: currentColor;
+    stroke: #fff;
+    stroke-width: 1;
+}
+
+.arch-dimensions {
+    color: #315e8a;
+}
+
+.arch-extension {
+    stroke: currentColor;
+    stroke-opacity: .55;
+    stroke-width: .8;
+}
+
+.arch-tick {
+    fill: none;
+    stroke: #315e8a;
+    stroke-width: 1.15;
+}
+
+.arch-dimension {
+    stroke: currentColor;
+    stroke-width: 1.15;
+    marker-start: url(#arch-dimension-tip);
+    marker-end: url(#arch-dimension-tip);
+}
+
+.arch-dimension.arch-rise {
+    stroke: #92506a;
+}
+
+.arch-dimensions text, .arch-names text {
+    text-anchor: middle;
+}
+
+.arch-names line, .arch-inner-edge, .arch-outer-edge {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.1;
+}
+
+.arch-inner-edge {
+    color: #246c57;
+    stroke-width: 2.3;
+}
+
+.arch-outer-edge {
+    color: #315e8a;
+    stroke-width: 2.3;
+}
+
+.arch-front .arch-highlight {
+    stroke: #a04712;
+    stroke-width: 2.7;
+    stroke-dasharray: none;
+}
+
+.arch-glossary dl, .arch-math-content {
+    margin: 0;
+    padding: 10px 12px;
+}
+
+.arch-glossary dl > div + div {
+    margin-top: 6px;
+}
+
+.arch-glossary dl {
+    font-size: 12px;
+}
+
+.arch-math-content p:last-child {
+    margin-bottom: 0;
+}
+
+.arch-properties {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.arch-properties > div {
+    min-width: 0;
+    padding: 7px;
+    border: 1px solid var(--arch-divider);
+    border-radius: 4px;
+}
+
+.arch-properties button {
+    text-align: start;
+    max-width: 100%;
+}
+
+.arch-properties dd > * {
+    display: block;
+    margin-top: 3px;
+    overflow-wrap: anywhere;
+}
+
+.arch-preview-message {
+    padding: 12px;
+}
+
+.arch-status {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: #9c292d;
+}
+
+.arch-status:empty {
+    display: none;
+}
+
+.arch-inspector-dimensions > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.arch-comparison {
+    fill: none;
+    stroke: #af5600;
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+}
+
+.arch-key-sector {
+    fill: #f0c05e;
+    fill-opacity: .55;
+    pointer-events: none;
+}
+
+/* The work surface and the editor column scroll independently. */
+#arch-workspace .arch-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(290px, 1fr);
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+.arch-main, .arch-side {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.arch-main {
+    border-inline-end: 1px solid var(--arch-divider);
+}
+
+.arch-main .arch-card {
+    flex: 1;
+    min-height: 0;
+}
+
+.arch-main .arch-front {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--arch-surface);
+    cursor: grab;
+    touch-action: none;
+}
+
+.arch-main .arch-front:active { cursor: grabbing; }
+
+.arch-side .arch-card {
+    flex: 0 0 45%;
+    min-height: 0;
+}
+
+.arch-side .arch-preview-area, .arch-side .arch-preview-3d { height: 100%; }
+
+.arch-side .arch-controls {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    background: #fff;
+    padding: 12px 16px;
+}
+
+.arch-side .arch-fields { display: block; }
+
+.arch-side .arch-field {
+    display: grid;
+    grid-template-columns: minmax(100px, 32%) minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    margin-block: 4px;
+}
+
+.arch-family-picker summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 6px;
+    border: 1px solid var(--arch-divider);
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.arch-family-picker summary::after { content: '▾'; margin-inline-start: auto; }
+.arch-family-picker summary svg { width: 40px; height: 30px; fill: #b6dce5; stroke: var(--arch-ink); }
+.arch-fit-construction { position: absolute; inset: auto 8px 8px auto; }
+
+@media (max-width: 700px) {
+    #arch-workspace .arch-body {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 4fr) minmax(0, 5fr);
+    }
+    .arch-main { border-inline-end: 0; }
+}
+
+.arch-inspector-views {
+    display: flex;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--arch-divider);
+    margin-bottom: 10px;
+}
+
+.arch-inspector-views .btn {
+    margin: 0;
+    padding: 6px 9px;
+    color: var(--arch-ink);
+    text-transform: none;
+}
+
+.arch-inspector-views .btn[aria-pressed="true"] {
+    box-shadow: inset 0 -2px #326a7a;
+    font-weight: 700;
+}
+
+.arch-mode-label, .arch-mode-note {
+    display: block;
+    margin-top: 6px;
+    color: var(--arch-ink);
+}
+
+.arch-body-inactive { visibility: hidden; }
+
+.arch-open-catalog { margin: 10px 24px; }
+
+.arch-architecture {
+    position: absolute;
+    inset: 0 0 55px;
+    display: flex;
+    flex-direction: column;
+    background: white;
+}
+
+.arch-architecture-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--arch-divider);
+}
+
+.arch-architecture-header h2, .arch-architecture-info h3 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.arch-architecture > p { padding: 12px 18px; }
+
+.arch-architecture-study {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(275px, 3fr);
+    min-height: 0;
+}
+
+.arch-architecture-figure {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    min-height: 0;
+    background: var(--arch-surface);
+}
+
+.arch-image-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.arch-photo-target {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    padding: 8px;
+    background: transparent;
+    cursor: zoom-in;
+}
+
+.arch-photo-target > img {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+}
+
+.arch-image-zoom .arch-photo-target {
+    width: 160%;
+    height: 160%;
+    cursor: zoom-out;
+}
+
+.arch-catalog-detail-photo {
+    width: min(94%, 56vh);
+    position: relative;
+    overflow: hidden;
+}
+
+.arch-image-zoom .arch-catalog-detail-photo { width: min(94%, 82vh); }
+
+.arch-catalog-detail-photo img {
+    position: absolute;
+    max-width: none;
+    height: auto;
+}
+
+.arch-photo-modes { display: flex; padding-inline: 8px; }
+.arch-photo-modes .btn { margin: 0; color: var(--arch-ink); text-transform: none; }
+.arch-photo-modes .btn[aria-pressed="true"] { font-weight: 700; text-decoration: underline; }
+
+.arch-image-credit {
+    padding: 5px 12px 8px;
+    font-size: 12px;
+}
+
+.arch-architecture-info {
+    min-height: 0;
+    overflow: auto;
+    border-inline-start: 1px solid var(--arch-divider);
+    padding: 14px 18px;
+}
+
+.arch-architecture-info h4 { margin: 12px 0 4px; font-size: 15px; font-weight: 700; }
+.arch-work-date, .arch-catalog-context { font-size: 13px; }
+.arch-architecture-info .arch-work-date { margin-top: 6px; }
+
+.arch-ideal-comparison {
+    margin: 10px 0;
+    padding-block: 8px;
+    border-block: 1px solid var(--arch-divider);
+}
+
+.arch-ideal-comparison svg {
+    display: block;
+    width: min(100%, 220px);
+    height: 105px;
+    fill: #b6dce5;
+    stroke: var(--arch-ink);
+    stroke-width: .8;
+}
+
+.arch-ideal-comparison figcaption { font-size: 12px; }
+
+.arch-work-selector {
+    display: flex;
+    gap: 8px;
+    overflow: auto;
+    padding: 8px 12px;
+    border-top: 1px solid var(--arch-divider);
+}
+
+.arch-work-option {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    max-width: 240px;
+    padding: 4px 8px;
+    background: white;
+    color: var(--arch-ink);
+    border: 1px solid var(--arch-divider);
+    border-radius: 3px;
+    text-align: start;
+}
+
+.arch-work-option img { width: 48px; height: 36px; object-fit: cover; }
+.arch-work-option[aria-pressed="true"] { background: var(--arch-active); border-color: var(--arch-edge); }
+
+@media (max-width: 700px) {
+    .arch-architecture-study {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .arch-architecture-info { border-inline-start: 0; border-top: 1px solid var(--arch-divider); }
+}

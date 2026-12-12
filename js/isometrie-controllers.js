@@ -1937,7 +1937,7 @@ sugarcadApp.controller('isometrieController',function($scope, $rootScope,localSt
 		// IMPORTANTE: dopo la riflessione con scala negativa, inverti le normali delle facce
 		// per correggere il rendering (altrimenti le facce appaiono dall'interno)
 		// E imposta le normali dei vertici uguali alle normali delle facce per flat shading
-		if(reflected.geometry.faces) {
+		if(reflected.geometry.faces && reflected.geometry.type !== "ArchGeometry") {
 			for(var i = 0; i < reflected.geometry.faces.length; i++) {
 				var face = reflected.geometry.faces[i];
 				// Inverti la normale della faccia
@@ -3477,7 +3477,7 @@ sugarcadApp.controller('isometrieController',function($scope, $rootScope,localSt
 						reflectedInScene.geometry.computeVertexNormals();
 						// IMPORTANTE: DOPO computeFaceNormals, inverti le normali delle facce (per correggere il rendering)
 						// perché la riflessione con scala negativa inverte le normali
-						if(reflectedInScene.geometry.faces) {
+						if(reflectedInScene.geometry.faces && reflectedInScene.geometry.type !== "ArchGeometry") {
 							for(var i = 0; i < reflectedInScene.geometry.faces.length; i++) {
 								var face = reflectedInScene.geometry.faces[i];
 								// Inverti la normale della faccia
@@ -3507,7 +3507,7 @@ sugarcadApp.controller('isometrieController',function($scope, $rootScope,localSt
 						reflectedInScene.geometry.computeFaceNormals();
 						reflectedInScene.geometry.computeVertexNormals();
 						// IMPORTANTE: DOPO computeFaceNormals, inverti le normali delle facce
-						if(reflectedInScene.geometry.faces) {
+						if(reflectedInScene.geometry.faces && reflectedInScene.geometry.type !== "ArchGeometry") {
 							for(var i = 0; i < reflectedInScene.geometry.faces.length; i++) {
 								var face = reflectedInScene.geometry.faces[i];
 								if(face.normal) face.normal.negate();
@@ -3534,7 +3534,7 @@ sugarcadApp.controller('isometrieController',function($scope, $rootScope,localSt
 						reflectedInScene.geometry.computeFaceNormals();
 						reflectedInScene.geometry.computeVertexNormals();
 						// IMPORTANTE: DOPO computeFaceNormals, inverti le normali delle facce
-						if(reflectedInScene.geometry.faces) {
+						if(reflectedInScene.geometry.faces && reflectedInScene.geometry.type !== "ArchGeometry") {
 							for(var i = 0; i < reflectedInScene.geometry.faces.length; i++) {
 								var face = reflectedInScene.geometry.faces[i];
 								if(face.normal) face.normal.negate();

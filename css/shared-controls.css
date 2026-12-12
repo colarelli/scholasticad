@@ -296,7 +296,7 @@ input.cad-choice ~ :is(.checkbox-material, .circle, .check) { display: none; }
 }
 
 @media (max-height: 740px) {
-    :is(#freehand-geometry-panel, #lathe-geometry-panel, #spline-geometry-panel)
+    :is(#freehand-geometry-panel, #lathe-geometry-panel, #spline-geometry-panel, #arch-workspace)
     .preview-area > .panels-buttons {
         flex-direction: row;
         flex-wrap: wrap;
@@ -304,7 +304,7 @@ input.cad-choice ~ :is(.checkbox-material, .circle, .check) { display: none; }
         top: 8px;
         left: 8px;
     }
-    :is(#freehand-geometry-panel, #lathe-geometry-panel, #spline-geometry-panel)
+    :is(#freehand-geometry-panel, #lathe-geometry-panel, #spline-geometry-panel, #arch-workspace)
     .preview-area > .panels-buttons button {
         width: 36px;
         height: 36px;

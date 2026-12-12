@@ -1,18 +1,13 @@
 'use strict';
 const assert=require('node:assert/strict');
 const test=require('node:test');
-const fs=require('node:fs');
-const vm=require('node:vm');
 const drafts=require('../../../js/helpers/LessonDimensionDraft.js');
 const sphere=require('../../../js/helpers/SphereLesson.js');
 const bases=require('../../../js/helpers/PyramidLesson.js');
 const THREE=global.THREE=require('../../../lib/threejs/three.js');
 require('../../../js/helpers/PyramidGeometry.js');
 
-const controller=fs.readFileSync(require.resolve('../../../js/meshproperties-controllers.js'),'utf8');
-const scope={};
-vm.runInNewContext(controller.match(/\$scope\.parseLessonNumber=function[\s\S]*?\n    };/)[0],{$scope:scope});
-const evaluate=(text,resolve)=>drafts.evaluate(text,'original',scope.parseLessonNumber,resolve);
+const evaluate=(text,resolve)=>drafts.evaluate(text,'original',drafts.parse,resolve);
 const close=(result,value)=>assert.ok(Math.abs(result-value)<=Math.max(value,1)*1e-12);
 const range=[0.1,125];
 const grid={w:220,h:250};
