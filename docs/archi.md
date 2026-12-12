@@ -126,3 +126,7 @@ Le tappe principali su `beta` sono `1d9075d` (menu), `e13e09b` (ambiente), `d323
 Archi usa la barra comandi inferiore degli editor CAD e le animazioni condivise `fadeInDown` e `fadeOutUp`. La preferenza di sistema per il movimento ridotto salta la transizione. L’anteprima usa le dimensioni e il passo del piano di lavoro, la visibilità e l’altezza del piano verticale, e le immagini di sfondo con scala, posizione e opacità del progetto.
 
 Nella barra della vista 3D, **Home** ripristina la vista iniziale e **+ / −** regolano lo zoom. I controlli **Sfondo**, **Oggetto** e **Mostra la scena** funzionano a pressione, come negli editor di disegno. Per questi tre controlli sono disponibili anche Spazio e Invio. La scena contestuale usa copie di sola visualizzazione e il prospetto può essere ingrandito separatamente. Le modifiche dei parametri conservano l’inquadratura scelta.
+
+## Revisione dell’esperienza di lavoro · M14–M16
+
+M14 porta il prospetto a sinistra e dispone anteprima e controlli nella colonna destra. Il confronto in Chrome con Tracciato a punti e Solido di rivoluzione ha portato a una griglia di circa due terzi e un terzo, con più spazio ai parametri di Archi. I controlli scorrono nella propria colonna. Il prospetto usa Home, zoom, rotella, trascinamento e frecce. Per i centri fuori campo, **Inquadra i centri** mostra il riferimento insieme all’arco. Le quote forniscono la scala metrica della costruzione.

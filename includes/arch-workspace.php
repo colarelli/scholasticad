@@ -1,24 +1,140 @@
 <section id="arch-workspace" ng-controller="archGeometryController" ng-show="showArchPanelFlag" ng-class="{'fadeInDown': !closing, 'fadeOutUp': closing}"
     class="animated2"
     aria-labelledby="arch-title" ng-keydown="workspaceKey($event)">
-    <header class="arch-header">
-        <h2 class="arch-heading" id="arch-title" tabindex="-1">
-            <span class="arch-icon" aria-hidden="true"></span>
-            [[i18n.t(editing ? 'arch.edit' : 'arch.title')]]
-        </h2>
-    </header>
+    <h2 class="arch-heading sr-only" id="arch-title" tabindex="-1">[[i18n.t(editing ? 'arch.edit' : 'arch.title')]]</h2>
     <div class="arch-body">
-        <div class="arch-layout">
-            <aside class="arch-controls" aria-labelledby="arch-family-title">
+        <main class="arch-main">
+                <div class="arch-layer-bar" role="group" ng-attr-aria-label="[[i18n.t('arch.front')]]">
+                    <label class="arch-layer" ng-repeat="layer in layerIds track by layer">
+                        <input class="cad-choice" type="checkbox" ng-model="layers[layer]" ng-attr-data-arch-layer="[[layer]]">
+                        <span>[[i18n.t('arch.layer.' + layer)]]</span>
+                    </label>
+                    <label class="arch-layer" ng-if="drawing.comparison">
+                        <input type="checkbox" class="cad-choice" ng-model="layers.comparison">
+                        [[i18n.t('arch.compareSegmental')]]
+                    </label>
+                </div>
+                <section class="arch-card" aria-labelledby="arch-front-title">
+                    <h3 class="sr-only" id="arch-front-title">[[i18n.t('arch.front')]]</h3>
+                    <div class="panels-buttons arch-front-tools">
+                        <div class="btn-group-vertical" role="group" ng-attr-aria-label="[[i18n.t('arch.front')]]">
+                            <button class="btn btn-default tools-button home" type="button" ng-click="resetFront()" ng-attr-title="[[i18n.t('viewport.home')]]"
+                                ng-attr-aria-label="[[i18n.t('viewport.home')]]"><div class="home-icon-container"></div></button>
+                        </div>
+                        <div class="btn-group-vertical" role="group" ng-attr-aria-label="[[i18n.t('arch.front')]]">
+                            <button class="btn btn-default tools-button zoom-button zoom-in" type="button" ng-click="zoomFront(0.8)" ng-attr-title="[[i18n.t('viewport.zoomIn')]]"
+                                ng-attr-aria-label="[[i18n.t('viewport.zoomIn')]]"><div class="zoom-icon-container"></div></button>
+                            <button class="btn btn-default tools-button zoom-button zoom-out" type="button" ng-click="zoomFront(1.25)" ng-attr-title="[[i18n.t('viewport.zoomOut')]]"
+                                ng-attr-aria-label="[[i18n.t('viewport.zoomOut')]]"><div class="zoom-icon-container"></div></button>
+                        </div>
+                    </div>
+                    <svg class="arch-front" tabindex="0" viewBox="0 0 440 300"
+                        role="img" aria-labelledby="arch-front-title" ng-keydown="frontKey($event)">
+                        <defs>
+                            <marker id="arch-dimension-tip" viewBox="0 0 6 8" refX="3" refY="4" markerWidth="6" markerHeight="8"
+                                orient="auto" markerUnits="userSpaceOnUse"><path d="M1 7 5 1" class="arch-tick"></path></marker>
+                        </defs>
+                        <g ng-if="drawing">
+                            <path class="arch-outline" ng-attr-d="[[drawing.outline]]"
+                                ng-class="{'arch-highlight': reference === 'outerSize'}"></path>
+                            <path class="arch-comparison" ng-if="layers.comparison && drawing.comparison"
+                                ng-attr-d="[[drawing.comparison]]"></path>
+                            <path class="arch-key-sector" ng-if="drawing.keyOutline && (layers.names || reference === 'sectorAngle')"
+                                ng-attr-d="[[drawing.keyOutline]]"></path>
+                            <line class="arch-joint" ng-repeat="joint in drawing.joints track by $index"
+                                ng-attr-x1="[[joint.x1]]" ng-attr-y1="[[joint.y1]]"
+                                ng-attr-x2="[[joint.x2]]" ng-attr-y2="[[joint.y2]]"></line>
+                            <g ng-if="layers.construction || reference === 'radius' || reference === 'axes' || reference === 'center' || reference === 'angle'" class="arch-construction">
+                                <circle ng-if="layers.construction" ng-repeat="circle in drawing.circles track by $index"
+                                    ng-attr-cx="[[circle.x]]" ng-attr-cy="[[circle.y]]" ng-attr-r="[[circle.radius]]" class="arch-guide-circle"></circle>
+                                <line ng-repeat="line in drawing.guideLines track by $index"
+                                    ng-attr-x1="[[line.x1]]" ng-attr-y1="[[line.y1]]" ng-attr-x2="[[line.x2]]" ng-attr-y2="[[line.y2]]"
+                                    ng-class="{'arch-highlight': reference === line.feature, 'arch-radius': line.feature === 'radius'}"></line>
+                                <path class="arch-angle" ng-repeat="angle in drawing.angles track by $index"
+                                    ng-if="layers.construction || reference === 'angle'" ng-attr-d="[[angle]]"
+                                    ng-class="{'arch-highlight': reference === 'angle'}"></path>
+                                <g ng-repeat="center in drawing.centers track by $index">
+                                    <circle class="arch-center" ng-class="{'arch-highlight': reference === 'center'}"
+                                        ng-attr-cx="[[center.x]]" ng-attr-cy="[[center.y]]" r="3.5"></circle>
+                                    <text ng-attr-x="[[center.x + 8]]" ng-attr-y="[[center.y + 13]]">[[center.label]]</text>
+                                </g>
+                                <circle class="arch-center" ng-attr-cx="[[drawing.crown.x]]" ng-attr-cy="[[drawing.crown.y]]" r="3"></circle>
+                                <circle class="arch-center" ng-repeat="foot in drawing.feet track by $index"
+                                    ng-attr-cx="[[foot.x]]" ng-attr-cy="[[foot.y]]" r="3"></circle>
+                            </g>
+                            <g class="arch-dimensions">
+                                <line class="arch-extension" ng-repeat="line in drawing.extension track by $index"
+                                    ng-if="isDimensionVisible(line.feature)" ng-attr-x1="[[line.x1]]" ng-attr-y1="[[line.y1]]"
+                                    ng-attr-x2="[[line.x2]]" ng-attr-y2="[[line.y2]]"></line>
+                                <g ng-repeat="dim in drawing.dimensions track by dim.key" ng-if="isDimensionVisible(dim.feature)">
+                                    <line class="arch-dimension" ng-class="{'arch-highlight': reference === dim.feature, 'arch-rise': dim.key === 'rise'}"
+                                        ng-attr-x1="[[dim.x1]]" ng-attr-y1="[[dim.y1]]" ng-attr-x2="[[dim.x2]]" ng-attr-y2="[[dim.y2]]"></line>
+                                    <text ng-attr-x="[[dim.tx]]" ng-attr-y="[[dim.ty]]"
+                                        ng-attr-transform="[[dim.rotate ? 'rotate(-90 ' + dim.tx + ' ' + dim.ty + ')' : '']]">[[layers.names && isNamedDimension(dim.feature) ? i18n.t('arch.' + dim.feature) + ' · ' : '']][[dim.symbol]] = [[formatArch(dim.value)]] mm</text>
+                                </g>
+                            </g>
+                            <g class="arch-names" ng-if="layers.names">
+                                <line ng-if="!layers.construction" x1="30" x2="410"
+                                    ng-attr-y1="[[drawing.y0]]" ng-attr-y2="[[drawing.y0]]" class="arch-name-reference"
+                                    ng-class="{'arch-highlight': reference === 'spring'}"></line>
+                                <line ng-if="!isDimensionVisible(dim.feature)" ng-repeat="dim in drawing.dimensions | filter:{key:'!innerWidth'} track by dim.key"
+                                    ng-attr-x1="[[dim.x1]]" ng-attr-y1="[[dim.y1]]" ng-attr-x2="[[dim.x2]]" ng-attr-y2="[[dim.y2]]"
+                                    class="arch-name-reference"></line>
+                                <path class="arch-inner-edge" ng-attr-d="[[drawing.intrados]]" ng-class="{'arch-highlight': reference === 'intrados'}"></path>
+                                <path class="arch-outer-edge" ng-attr-d="[[drawing.extrados]]" ng-class="{'arch-highlight': reference === 'extrados'}"></path>
+                                <g ng-repeat="label in drawing.labels track by label.id" ng-if="!isNamedDimension(label.id) || !isDimensionVisible(label.id)">
+                                    <line ng-attr-x1="[[label.tx]]" ng-attr-y1="[[label.ty - 3]]" ng-attr-x2="[[label.x]]" ng-attr-y2="[[label.y]]"></line>
+                                    <text ng-attr-x="[[label.tx]]" ng-attr-y="[[label.ty]]">
+                                        <title>[[i18n.t('arch.definition.' + label.id)]]</title>[[i18n.t('arch.' + label.id)]]
+                                    </text>
+                                </g>
+                            </g>
+                        </g>
+                    </svg>
+                    <button class="btn btn-default arch-fit-construction" type="button"
+                        ng-if="layers.construction && drawing.centerOutside" ng-click="fitFrontConstruction()">
+                        [[i18n.t('arch.fitConstruction')]]
+                    </button>
+                </section>
+        </main>
+        <aside class="arch-side" aria-labelledby="arch-parameters-title">
+                <section class="arch-card" aria-labelledby="arch-3d-title">
+                    <h3 class="sr-only" id="arch-3d-title">[[i18n.t('arch.preview')]]</h3>
+                    <div class="preview-area arch-preview-area" ng-show="!previewUnavailable">
+                        <div class="panels-buttons">
+                            <div ng-attr-aria-label="[[i18n.t('geometryEditors.preview.verticalGroupAria')]]" class="btn-group-vertical" role="group">
+                                <button class="btn btn-default tools-button home" data-animation="false" data-placement="right" data-toggle="tooltip" data-tool="home" ng-click="homeArchView()" data-sch-i18n-tooltip="viewport.home" ng-attr-title="[[i18n.t('viewport.home')]]" ng-attr-aria-label="[[i18n.t('viewport.home')]]" type="button"><div class="home-icon-container"></div></button>
+                            </div>
+                            <div ng-attr-aria-label="[[i18n.t('geometryEditors.preview.verticalGroupAria')]]" class="btn-group-vertical" role="group">
+                                <button class="btn btn-default tools-button background-toggle" data-animation="false" data-placement="right" data-toggle="tooltip" ng-mousedown="holdArchView('background', true)" ng-mouseup="holdArchView('background', false)" ng-mouseleave="holdArchView('background', false)" ng-blur="holdArchView('background', false)" ng-keydown="archViewKey($event, 'background', true)" ng-keyup="archViewKey($event, 'background', false)" data-sch-i18n-tooltip="geometryEditors.preview.hideBackgroundHold" ng-attr-title="[[i18n.t('geometryEditors.preview.hideBackgroundHold')]]" ng-attr-aria-label="[[i18n.t('geometryEditors.preview.hideBackgroundHold')]]" type="button"><div class="background-icon-container"></div></button>
+                                <button class="btn btn-default tools-button object-toggle" data-animation="false" data-placement="right" data-toggle="tooltip" ng-mousedown="holdArchView('object', true)" ng-mouseup="holdArchView('object', false)" ng-mouseleave="holdArchView('object', false)" ng-blur="holdArchView('object', false)" ng-keydown="archViewKey($event, 'object', true)" ng-keyup="archViewKey($event, 'object', false)" data-sch-i18n-tooltip="geometryEditors.preview.hideObjectHold" ng-attr-title="[[i18n.t('geometryEditors.preview.hideObjectHold')]]" ng-attr-aria-label="[[i18n.t('geometryEditors.preview.hideObjectHold')]]" type="button"><div class="object-icon-container"></div></button>
+                                <button class="btn btn-default tools-button show-scene-toggle" data-animation="false" data-placement="right" data-toggle="tooltip" ng-mousedown="holdArchView('scene', true)" ng-mouseup="holdArchView('scene', false)" ng-mouseleave="holdArchView('scene', false)" ng-blur="holdArchView('scene', false)" ng-keydown="archViewKey($event, 'scene', true)" ng-keyup="archViewKey($event, 'scene', false)" data-sch-i18n-tooltip="geometryEditors.preview.showFullSceneHold" ng-attr-title="[[i18n.t('geometryEditors.preview.showFullSceneHold')]]" ng-attr-aria-label="[[i18n.t('geometryEditors.preview.showFullSceneHold')]]" type="button"><div class="show-scene-icon-container"></div></button>
+                            </div>
+                            <div ng-attr-aria-label="[[i18n.t('geometryEditors.preview.verticalGroupAria')]]" class="btn-group-vertical" role="group">
+                                <button class="btn btn-default tools-button zoom-button zoom-in" data-animation="false" data-placement="right" data-toggle="tooltip" ng-click="zoomArchView('+')" data-sch-i18n-tooltip="viewport.zoomIn" ng-attr-title="[[i18n.t('viewport.zoomIn')]]" ng-attr-aria-label="[[i18n.t('viewport.zoomIn')]]" type="button"><div class="zoom-icon-container"></div></button>
+                                <button class="btn btn-default tools-button zoom-button zoom-out" data-animation="false" data-placement="right" data-toggle="tooltip" ng-click="zoomArchView('-')" data-sch-i18n-tooltip="viewport.zoomOut" ng-attr-title="[[i18n.t('viewport.zoomOut')]]" ng-attr-aria-label="[[i18n.t('viewport.zoomOut')]]" type="button"><div class="zoom-icon-container"></div></button>
+                            </div>
+                        </div>
+                        <div class="arch-preview-3d"></div>
+                    </div>
+                    <p class="arch-preview-message" ng-if="previewUnavailable">[[i18n.t('arch.error.preview')]]</p>
+                </section>
+            <div class="arch-controls">
                 <h3 id="arch-family-title">[[i18n.t('arch.type')]]</h3>
-                <div class="arch-family-list" role="group" aria-labelledby="arch-family-title">
+                <details class="arch-family-picker">
+                    <summary class="cad-select" ng-attr-aria-label="[[i18n.t('arch.type')]]">
+                        <svg viewBox="0 0 76 48" aria-hidden="true"><path ng-attr-d="[[idealOutline(family)]]"></path></svg>
+                        [[i18n.t('arch.family.' + family)]]
+                    </summary>
+                    <div class="arch-family-list" role="group" aria-labelledby="arch-family-title">
                     <button class="arch-family" type="button" ng-repeat="option in families track by option.id"
                         ng-attr-data-arch-family="[[option.id]]" ng-attr-aria-pressed="[[family === option.id]]"
                         ng-click="chooseFamily(option.id)" ng-disabled="editingSector">
                         <svg viewBox="0 0 76 48" aria-hidden="true"><path ng-attr-d="[[option.icon]]"></path></svg>
                         <span>[[i18n.t('arch.family.' + option.id)]]</span>
                     </button>
-                </div>
+                    </div>
+                </details>
                 <h3 id="arch-parameters-title">[[i18n.t('arch.parameters')]]</h3>
                 <select class="cad-select" ng-model="generationMode" ng-disabled="editingSector" ng-change="refresh()" ng-attr-aria-label="[[i18n.t('arch.mode')]]">
                     <option value="body">[[i18n.t('arch.body')]]</option>
@@ -66,109 +182,6 @@
                         </div>
                     </dl>
                 </details>
-            </aside>
-            <div class="arch-views" ng-class="{'arch-focus-front': expandedView === 'front', 'arch-focus-preview': expandedView === 'preview'}">
-                <div class="arch-layer-bar" role="group" ng-attr-aria-label="[[i18n.t('arch.front')]]">
-                    <label class="arch-layer" ng-repeat="layer in layerIds track by layer">
-                        <input class="cad-choice" type="checkbox" ng-model="layers[layer]" ng-attr-data-arch-layer="[[layer]]">
-                        <span>[[i18n.t('arch.layer.' + layer)]]</span>
-                    </label>
-                    <label class="arch-layer" ng-if="drawing.comparison">
-                        <input type="checkbox" class="cad-choice" ng-model="layers.comparison">
-                        [[i18n.t('arch.compareSegmental')]]
-                    </label>
-                </div>
-                <section class="arch-card" aria-labelledby="arch-front-title">
-                    <h3 id="arch-front-title">[[i18n.t('arch.front')]]</h3>
-                    <button class="btn btn-link arch-expand" type="button" ng-click="focusArchView('front')"
-                        ng-attr-aria-pressed="[[expandedView === 'front']]">[[i18n.t('arch.focus')]]</button>
-                    <svg class="arch-front" viewBox="0 0 440 300" role="img" aria-labelledby="arch-front-title">
-                        <defs>
-                            <marker id="arch-dimension-tip" viewBox="0 0 6 8" refX="3" refY="4" markerWidth="6" markerHeight="8"
-                                orient="auto" markerUnits="userSpaceOnUse"><path d="M1 7 5 1" class="arch-tick"></path></marker>
-                        </defs>
-                        <g ng-if="drawing">
-                            <path class="arch-outline" ng-attr-d="[[drawing.outline]]"
-                                ng-class="{'arch-highlight': reference === 'outerSize'}"></path>
-                            <path class="arch-comparison" ng-if="layers.comparison && drawing.comparison"
-                                ng-attr-d="[[drawing.comparison]]"></path>
-                            <path class="arch-key-sector" ng-if="drawing.keyOutline && (layers.names || reference === 'sectorAngle')"
-                                ng-attr-d="[[drawing.keyOutline]]"></path>
-                            <line class="arch-joint" ng-repeat="joint in drawing.joints track by $index"
-                                ng-attr-x1="[[joint.x1]]" ng-attr-y1="[[joint.y1]]"
-                                ng-attr-x2="[[joint.x2]]" ng-attr-y2="[[joint.y2]]"></line>
-                            <g ng-if="layers.construction || reference === 'radius' || reference === 'axes' || reference === 'center' || reference === 'angle'" class="arch-construction">
-                                <circle ng-if="layers.construction" ng-repeat="circle in drawing.circles track by $index"
-                                    ng-attr-cx="[[circle.x]]" ng-attr-cy="[[circle.y]]" ng-attr-r="[[circle.radius]]" class="arch-guide-circle"></circle>
-                                <line ng-repeat="line in drawing.guideLines track by $index"
-                                    ng-attr-x1="[[line.x1]]" ng-attr-y1="[[line.y1]]" ng-attr-x2="[[line.x2]]" ng-attr-y2="[[line.y2]]"
-                                    ng-class="{'arch-highlight': reference === line.feature, 'arch-radius': line.feature === 'radius'}"></line>
-                                <path class="arch-angle" ng-repeat="angle in drawing.angles track by $index"
-                                    ng-if="layers.construction || reference === 'angle'" ng-attr-d="[[angle]]"
-                                    ng-class="{'arch-highlight': reference === 'angle'}"></path>
-                                <g ng-repeat="center in drawing.centers track by $index">
-                                    <circle class="arch-center" ng-class="{'arch-highlight': reference === 'center'}"
-                                        ng-attr-cx="[[center.x]]" ng-attr-cy="[[center.y]]" r="3.5"></circle>
-                                    <text ng-attr-x="[[center.x + 8]]" ng-attr-y="[[center.y + 13]]">[[center.label]]</text>
-                                </g>
-                                <circle class="arch-center" ng-attr-cx="[[drawing.crown.x]]" ng-attr-cy="[[drawing.crown.y]]" r="3"></circle>
-                                <circle class="arch-center" ng-repeat="foot in drawing.feet track by $index"
-                                    ng-attr-cx="[[foot.x]]" ng-attr-cy="[[foot.y]]" r="3"></circle>
-                                <text x="12" y="286" ng-if="drawing.centerOutside">[[i18n.t('arch.outsideCenter')]]</text>
-                            </g>
-                            <g class="arch-dimensions">
-                                <line class="arch-extension" ng-repeat="line in drawing.extension track by $index"
-                                    ng-if="isDimensionVisible(line.feature)" ng-attr-x1="[[line.x1]]" ng-attr-y1="[[line.y1]]"
-                                    ng-attr-x2="[[line.x2]]" ng-attr-y2="[[line.y2]]"></line>
-                                <g ng-repeat="dim in drawing.dimensions track by dim.key" ng-if="isDimensionVisible(dim.feature)">
-                                    <line class="arch-dimension" ng-class="{'arch-highlight': reference === dim.feature, 'arch-rise': dim.key === 'rise'}"
-                                        ng-attr-x1="[[dim.x1]]" ng-attr-y1="[[dim.y1]]" ng-attr-x2="[[dim.x2]]" ng-attr-y2="[[dim.y2]]"></line>
-                                    <text ng-attr-x="[[dim.tx]]" ng-attr-y="[[dim.ty]]"
-                                        ng-attr-transform="[[dim.rotate ? 'rotate(-90 ' + dim.tx + ' ' + dim.ty + ')' : '']]">[[layers.names && isNamedDimension(dim.feature) ? i18n.t('arch.' + dim.feature) + ' · ' : '']][[dim.symbol]] = [[formatArch(dim.value)]] mm</text>
-                                </g>
-                            </g>
-                            <g class="arch-names" ng-if="layers.names">
-                                <line ng-if="!layers.construction" x1="30" x2="410"
-                                    ng-attr-y1="[[drawing.y0]]" ng-attr-y2="[[drawing.y0]]" class="arch-name-reference"
-                                    ng-class="{'arch-highlight': reference === 'spring'}"></line>
-                                <line ng-if="!isDimensionVisible(dim.feature)" ng-repeat="dim in drawing.dimensions | filter:{key:'!innerWidth'} track by dim.key"
-                                    ng-attr-x1="[[dim.x1]]" ng-attr-y1="[[dim.y1]]" ng-attr-x2="[[dim.x2]]" ng-attr-y2="[[dim.y2]]"
-                                    class="arch-name-reference"></line>
-                                <path class="arch-inner-edge" ng-attr-d="[[drawing.intrados]]" ng-class="{'arch-highlight': reference === 'intrados'}"></path>
-                                <path class="arch-outer-edge" ng-attr-d="[[drawing.extrados]]" ng-class="{'arch-highlight': reference === 'extrados'}"></path>
-                                <g ng-repeat="label in drawing.labels track by label.id" ng-if="!isNamedDimension(label.id) || !isDimensionVisible(label.id)">
-                                    <line ng-attr-x1="[[label.tx]]" ng-attr-y1="[[label.ty - 3]]" ng-attr-x2="[[label.x]]" ng-attr-y2="[[label.y]]"></line>
-                                    <text ng-attr-x="[[label.tx]]" ng-attr-y="[[label.ty]]">
-                                        <title>[[i18n.t('arch.definition.' + label.id)]]</title>[[i18n.t('arch.' + label.id)]]
-                                    </text>
-                                </g>
-                            </g>
-                        </g>
-                    </svg>
-                </section>
-                <section class="arch-card" aria-labelledby="arch-3d-title">
-                    <h3 id="arch-3d-title">[[i18n.t('arch.preview')]]</h3>
-                    <button class="btn btn-link arch-expand" type="button" ng-click="focusArchView('preview')"
-                        ng-attr-aria-pressed="[[expandedView === 'preview']]">[[i18n.t('arch.focus')]]</button>
-                    <div class="preview-area arch-preview-area" ng-show="!previewUnavailable">
-                        <div class="panels-buttons">
-                            <div ng-attr-aria-label="[[i18n.t('geometryEditors.preview.verticalGroupAria')]]" class="btn-group-vertical" role="group">
-                                <button class="btn btn-default tools-button home" data-animation="false" data-placement="right" data-toggle="tooltip" data-tool="home" ng-click="homeArchView()" data-sch-i18n-tooltip="viewport.home" ng-attr-title="[[i18n.t('viewport.home')]]" ng-attr-aria-label="[[i18n.t('viewport.home')]]" type="button"><div class="home-icon-container"></div></button>
-                            </div>
-                            <div ng-attr-aria-label="[[i18n.t('geometryEditors.preview.verticalGroupAria')]]" class="btn-group-vertical" role="group">
-                                <button class="btn btn-default tools-button background-toggle" data-animation="false" data-placement="right" data-toggle="tooltip" ng-mousedown="holdArchView('background', true)" ng-mouseup="holdArchView('background', false)" ng-mouseleave="holdArchView('background', false)" ng-blur="holdArchView('background', false)" ng-keydown="archViewKey($event, 'background', true)" ng-keyup="archViewKey($event, 'background', false)" data-sch-i18n-tooltip="geometryEditors.preview.hideBackgroundHold" ng-attr-title="[[i18n.t('geometryEditors.preview.hideBackgroundHold')]]" ng-attr-aria-label="[[i18n.t('geometryEditors.preview.hideBackgroundHold')]]" type="button"><div class="background-icon-container"></div></button>
-                                <button class="btn btn-default tools-button object-toggle" data-animation="false" data-placement="right" data-toggle="tooltip" ng-mousedown="holdArchView('object', true)" ng-mouseup="holdArchView('object', false)" ng-mouseleave="holdArchView('object', false)" ng-blur="holdArchView('object', false)" ng-keydown="archViewKey($event, 'object', true)" ng-keyup="archViewKey($event, 'object', false)" data-sch-i18n-tooltip="geometryEditors.preview.hideObjectHold" ng-attr-title="[[i18n.t('geometryEditors.preview.hideObjectHold')]]" ng-attr-aria-label="[[i18n.t('geometryEditors.preview.hideObjectHold')]]" type="button"><div class="object-icon-container"></div></button>
-                                <button class="btn btn-default tools-button show-scene-toggle" data-animation="false" data-placement="right" data-toggle="tooltip" ng-mousedown="holdArchView('scene', true)" ng-mouseup="holdArchView('scene', false)" ng-mouseleave="holdArchView('scene', false)" ng-blur="holdArchView('scene', false)" ng-keydown="archViewKey($event, 'scene', true)" ng-keyup="archViewKey($event, 'scene', false)" data-sch-i18n-tooltip="geometryEditors.preview.showFullSceneHold" ng-attr-title="[[i18n.t('geometryEditors.preview.showFullSceneHold')]]" ng-attr-aria-label="[[i18n.t('geometryEditors.preview.showFullSceneHold')]]" type="button"><div class="show-scene-icon-container"></div></button>
-                            </div>
-                            <div ng-attr-aria-label="[[i18n.t('geometryEditors.preview.verticalGroupAria')]]" class="btn-group-vertical" role="group">
-                                <button class="btn btn-default tools-button zoom-button zoom-in" data-animation="false" data-placement="right" data-toggle="tooltip" ng-click="zoomArchView('+')" data-sch-i18n-tooltip="viewport.zoomIn" ng-attr-title="[[i18n.t('viewport.zoomIn')]]" ng-attr-aria-label="[[i18n.t('viewport.zoomIn')]]" type="button"><div class="zoom-icon-container"></div></button>
-                                <button class="btn btn-default tools-button zoom-button zoom-out" data-animation="false" data-placement="right" data-toggle="tooltip" ng-click="zoomArchView('-')" data-sch-i18n-tooltip="viewport.zoomOut" ng-attr-title="[[i18n.t('viewport.zoomOut')]]" ng-attr-aria-label="[[i18n.t('viewport.zoomOut')]]" type="button"><div class="zoom-icon-container"></div></button>
-                            </div>
-                        </div>
-                        <div class="arch-preview-3d"></div>
-                    </div>
-                    <p class="arch-preview-message" ng-if="previewUnavailable">[[i18n.t('arch.error.preview')]]</p>
-                </section>
                 <p id="arch-parameter-status" class="arch-status" role="status">
                     <span ng-if="issue">[[i18n.t('arch.error.' + issue)]]</span>
                     <span ng-if="issue && model">[[i18n.t('arch.lastPreview')]]</span>
@@ -248,7 +261,7 @@
                     </div>
                 </details>
             </div>
-        </div>
+        </aside>
     </div>
     <footer class="control-buttons arch-footer">
         <div class="pull-right arch-actions">

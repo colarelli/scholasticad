@@ -99,11 +99,16 @@ async function scene(page) {
     }));
 }
 
+async function chooseFamily(section, family) {
+    await section.locator('.arch-family-picker summary').click();
+    await section.locator(`[data-arch-family=${family}]`).click();
+}
+
 async function catalog(page, section, size) {
     const gallery = section.locator('.arch-catalog');
     await gallery.locator(':scope > summary').click();
     for (const [family, expected] of [['horseshoe', 3], ['round', 3], ['segmental', 2], ['pointed', 3], ['elliptic', 1]]) {
-        await section.locator(`[data-arch-family=${family}]`).click();
+        await chooseFamily(section, family);
         await gallery.locator('article').first().waitFor();
         assert.equal(await gallery.locator('article').count(), expected);
         for (const img of await gallery.locator('figure > img').all()) {
@@ -140,7 +145,7 @@ async function basic(page, size) {
     assert.notEqual(await polygon.getAttribute('d'), original);
     await span.fill('100');
     for (const id of ['round', 'segmental', 'pointed', 'horseshoe']) {
-        await section.locator(`[data-arch-family=${id}]`).click();
+        await chooseFamily(section, id);
         assert.ok(await confirm.isEnabled());
         if (id === 'segmental') {
             const rise = section.locator('[data-arch-input=rise]');
@@ -627,15 +632,24 @@ async function phaseTwo(page, size) {
     await section.locator('.arch-glossary button').first().click();
     assert.ok(await section.locator('.arch-highlight').count() > 0);
     await section.locator('.arch-glossary summary').click();
-    await section.locator('.arch-expand').first().click();
-    assert.ok(await section.evaluate(el => !!el.querySelector('.arch-focus-front')));
-    await capture(page, size + '-prospetto-ingrandito');
-    await section.locator('.arch-expand').first().click();
-    await section.locator('.arch-expand').last().click();
-    assert.ok(await section.evaluate(el => !!el.querySelector('.arch-focus-preview')));
-    await capture(page, size + '-anteprima-ingrandita');
-    await section.locator('.arch-card[aria-labelledby="arch-3d-title"] .arch-expand').click();
-    await section.locator('[data-arch-family=elliptic]').click();
+    const front = section.locator('.arch-front');
+    const originalView = await front.getAttribute('viewBox');
+    assert.equal(originalView, '0 0 440 300');
+    const originalGeometry = await section.locator('.arch-outline').getAttribute('d');
+    await section.locator('.arch-front-tools .zoom-in').click();
+    assert.notEqual(await front.getAttribute('viewBox'), originalView);
+    const zoomed = await front.getAttribute('viewBox');
+    const box = await front.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 20, {steps: 3});
+    await page.mouse.up();
+    assert.notEqual(await front.getAttribute('viewBox'), zoomed);
+    assert.equal(await section.locator('.arch-outline').getAttribute('d'), originalGeometry);
+    await capture(page, size + '-prospetto-zoom');
+    await section.locator('.arch-front-tools .home').click();
+    assert.equal(await front.getAttribute('viewBox'), originalView);
+    await chooseFamily(section, 'elliptic');
     await section.locator('[ng-model="layers.comparison"]').check();
     await section.locator('[data-arch-layer=construction]').check();
     assert.ok(await section.locator('.arch-comparison').isVisible());
@@ -739,7 +753,7 @@ async function checkAnnotationCombinations(page, size) {
     for (const [family, rise, thickness] of [
         ['segmental', '0,5', '0,2'], ['pointed', '160', '40'], ['horseshoe', '98', '45']
     ]) {
-        await section.locator(`[data-arch-family=${family}]`).click();
+        await chooseFamily(section, family);
         await section.locator('[data-arch-input=rise]').fill(rise);
         await section.locator('[data-arch-input=thickness]').fill(thickness);
         assert.ok(await section.locator('[data-arch-confirm]').isEnabled());
@@ -813,7 +827,7 @@ async function newProjects(page) {
 
     await loadExample(page, {arches: [], blocks: [[160, 120, 22, 0, 60, 0, 0xc7a181]]});
     await open(page);
-    await section.locator('[data-arch-family=elliptic]').click();
+    await chooseFamily(section, 'elliptic');
     await section.locator('[ng-model=generationMode]').selectOption('opening');
     await section.locator('[data-arch-input=leg]').fill('45');
     await section.locator('[data-arch-confirm]').click();
@@ -905,9 +919,21 @@ async function run() {
     const browser = await chromium.launch({channel: 'chrome', headless: !process.env.SCHAD_HEADED,
         args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
     try {
-        for (const [width, height] of [[1366, 768], [1024, 600]]) {
+        for (const [width, height] of [[1366, 768], [1024, 600], [1920, 1080]]) {
             const page = await boot(browser, width, height);
             try {
+                const size = `${width}x${height}`;
+                if (process.env.SCHAD_ARCH_LAYOUT_ONLY) {
+                    await open(page);
+                    await capture(page, size + '-iniziale');
+                    await page.locator('#arch-workspace [data-arch-confirm]').click();
+                    await waitWorkspaceClosed(page);
+                    await compareEditors(page, size);
+                    await phaseTwo(page, size);
+                    assert.deepEqual(page.errors, []);
+                    console.log('M14 UI', size, 'PASS');
+                    continue;
+                }
                 await basic(page, `${width}x${height}`);
                 await sharedPreviewControls(page, `${width}x${height}`);
                 await phaseTwo(page, `${width}x${height}`);

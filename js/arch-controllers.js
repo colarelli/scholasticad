@@ -43,9 +43,70 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         seed(field, $scope.sliders[field]);
         $scope.refresh();
     };
-    $scope.focusArchView = function (view) {
-        $scope.expandedView = $scope.expandedView === view ? null : view;
+    const front = panel.querySelector('.arch-front');
+    const baseWidth = 440, baseHeight = 300;
+    let frontView, frontDrag;
+    function showFrontView() {
+        front.setAttribute('viewBox', [frontView.x, frontView.y, frontView.w, frontView.h].join(' '));
+    }
+    $scope.resetFront = () => {
+        frontView = {x: 0, y: 0, w: baseWidth, h: baseHeight};
+        showFrontView();
     };
+    $scope.resetFront();
+    $scope.zoomFront = function (factor, anchor) {
+        const {x, y, w, h} = frontView;
+        const multiplier = Math.max(70 / w, Math.min(1e9 / w, factor));
+        const point = anchor ?? {x: x + w / 2, y: y + h / 2};
+        frontView = {x: point.x + (x - point.x) * multiplier, y: point.y + (y - point.y) * multiplier,
+            w: w * multiplier, h: h * multiplier};
+        showFrontView();
+    };
+    $scope.fitFrontConstruction = function () {
+        const points = $scope.drawing.centers;
+        const left = Math.min(0, ...points.map(p => p.x - 24));
+        const right = Math.max(baseWidth, ...points.map(p => p.x + 24));
+        const top = Math.min(0, ...points.map(p => p.y - 24));
+        const bottom = Math.max(baseHeight, ...points.map(p => p.y + 24));
+        frontView = {x: left, y: top, w: right - left, h: bottom - top};
+        showFrontView();
+    };
+    $scope.frontKey = function (event) {
+        const offsets = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
+        const direction = offsets[event.key];
+        if (!direction) return;
+        event.preventDefault();
+        frontView.x += direction[0] * frontView.w / 12;
+        frontView.y += direction[1] * frontView.h / 12;
+        showFrontView();
+    };
+    function frontPoint(event) {
+        return new DOMPoint(event.clientX, event.clientY).matrixTransform(front.getScreenCTM().inverse());
+    }
+    function startFrontDrag(event) {
+        if (event.button !== 0 || !event.isPrimary) return;
+        frontDrag = {id: event.pointerId, point: frontPoint(event)};
+        front.setPointerCapture(event.pointerId);
+    }
+    function moveFrontDrag(event) {
+        if (event.pointerId !== frontDrag?.id) return;
+        const point = frontPoint(event);
+        frontView.x += frontDrag.point.x - point.x;
+        frontView.y += frontDrag.point.y - point.y;
+        showFrontView();
+    }
+    function stopFrontDrag() { frontDrag = null; }
+    function wheelFront(event) {
+        event.preventDefault();
+        $scope.zoomFront(event.deltaY < 0 ? 0.8 : 1.25, frontPoint(event));
+    }
+    const frontEvents = {pointerdown: startFrontDrag, pointermove: moveFrontDrag,
+        lostpointercapture: stopFrontDrag, wheel: wheelFront};
+    for (const [type, handler] of Object.entries(frontEvents)) front.addEventListener(type, handler, {passive: false});
+    $scope.$on('$destroy', () => {
+        for (const [type, handler] of Object.entries(frontEvents)) front.removeEventListener(type, handler);
+    });
+
     function setBackgroundVisibility() {
         for (const plane of [backgrounds?.horizontalImagePlane, backgrounds?.verticalImagePlane]) {
             if (plane) plane.visible = !$scope.backgroundHeld;
@@ -255,6 +316,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     };
 
     $scope.chooseFamily = function (family) {
+        panel.querySelector('.arch-family-picker').open = false;
         if (family === $scope.family || $scope.editingSector) return;
         if ($scope.family !== 'round') riseDrafts[$scope.family] = {text: $scope.inputs.rise, seed: seeds.rise};
         $scope.family = family;
@@ -334,7 +396,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         $scope.generationMode = recipe.mode ?? 'body';
         $scope.sliders = {};
         $scope.sliderMaxima = Object.fromEntries(fields.map(field => [field, 200]));
-        $scope.expandedView = null;
+        $scope.resetFront();
         $scope.closing = false;
         $scope.backgroundHeld = false;
         $scope.objectHeld = false;

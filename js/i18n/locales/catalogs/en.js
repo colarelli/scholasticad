@@ -3,7 +3,7 @@ window.ScholastiCADBootstrapLocales.en = {
     "arch.title": "Arches",
     "arch.sidebar": "Art and Architecture",
     "arch.column": "Columns",
-    "arch.focus": "Enlarge",
+    "arch.fitConstruction": "Frame circle centres",
     "arch.mode": "Generation",
     "arch.body": "Arch body",
     "arch.opening": "Arched opening",
