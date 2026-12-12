@@ -152,7 +152,6 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
             rise: arch.defaultRise(id, 100), thickness: 16, depth: 20});
         return {id, icon: drawing.projection(model, 76, 48, 4).outline};
     });
-    $scope.isIdealComparison = id => ['colosseo', 'anji', 'saint-denis', 'cordova', 'waterloo-rennie'].includes(id);
     $scope.idealOutline = family => $scope.families.find(entry => entry.id === family)?.icon;
     $scope.detailPhotoStyle = ({image, detail}) => ({
         width: image.width / detail.width * 100 + '%',
@@ -189,17 +188,52 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     $scope.isDimensionVisible = function (feature) {
         return $scope.layers.dimensions || $scope.reference === feature;
     };
+    function startArchitectureWork() {
+        if ($scope.catalogWork?.family === $scope.family) return;
+        $scope.selectArchitectureWork($scope.catalog?.find(work => work.family === $scope.family));
+    }
+    $scope.selectArchitectureWork = function (work) {
+        $scope.catalogWork = work;
+        $scope.photo = {detail: false, zoom: false};
+        const imageArea = panel.querySelector('.arch-image-scroll');
+        if (imageArea) imageArea.scrollTo(0, 0);
+        const info = panel.querySelector('.arch-architecture-info');
+        if (info) info.scrollTop = 0;
+    };
+    $scope.showArchitectureDetail = function (detail) {
+        $scope.photo.detail = detail;
+        $scope.photo.zoom = false;
+        panel.querySelector('.arch-image-scroll').scrollTo(0, 0);
+    };
+    $scope.toggleArchitectureZoom = function () {
+        $scope.photo.zoom = !$scope.photo.zoom;
+        if (!$scope.photo.zoom) panel.querySelector('.arch-image-scroll').scrollTo(0, 0);
+    };
     $scope.loadArchCatalog = function () {
-        if ($scope.catalog || $scope.catalogLoading) return;
+        if ($scope.catalog) {
+            startArchitectureWork();
+            return;
+        }
+        if ($scope.catalogLoading) return;
         $scope.catalogLoading = true;
         $scope.catalogError = false;
-        $http.get(panel.querySelector('.arch-catalog').dataset.catalogUrl).then(({data}) => {
+        $http.get(panel.dataset.catalogUrl).then(({data}) => {
             $scope.catalog = data;
+            if ($scope.catalogOpen) startArchitectureWork();
         }).catch(() => {
             $scope.catalogError = true;
         }).finally(() => {
             $scope.catalogLoading = false;
         });
+    };
+    $scope.openArchitecture = function () {
+        $scope.catalogOpen = true;
+        $scope.loadArchCatalog();
+        $timeout(() => panel.querySelector('#arch-architecture-title')?.focus());
+    };
+    $scope.closeArchitecture = function () {
+        $scope.catalogOpen = false;
+        $timeout(() => panel.querySelector('[data-arch-open-catalog]')?.focus());
     };
     $scope.archWorkText = function (work) {
         return ScholastiCADI18n.getLocale() === 'en' ? work.en : work.it;
@@ -257,8 +291,9 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
             }
         }
         if (Object.values($scope.fieldState).some(state => state !== 'ready')) {
-            $scope.issue = Object.values($scope.fieldState).some(numericState => numericState !== 'ready' &&
-                numericState !== 'incomplete') ? 'dimensions' : 'incomplete';
+            const countInvalid = $scope.fieldState.count && !['ready', 'incomplete'].includes($scope.fieldState.count);
+            const hasInvalidField = Object.values($scope.fieldState).some(state => state !== 'ready' && state !== 'incomplete');
+            $scope.issue = countInvalid ? 'count' : hasInvalidField ? 'dimensions' : 'incomplete';
             return;
         }
         const existing = session?.geometry?.parameters;
@@ -408,6 +443,8 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         $scope.family = recipe.family;
         $scope.generationMode = $scope.editingSector ? 'sectors' : recipe.mode ?? 'body';
         $scope.sideView = 'parameters';
+        $scope.catalogOpen = false;
+        $scope.catalogWork = null;
         $scope.sliders = {};
         $scope.sliderMaxima = Object.fromEntries(fields.map(field => [field, field === 'count' ? 25 : 200]));
         $scope.resetFront();
@@ -528,11 +565,12 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         if (event.key === 'Escape') {
             event.preventDefault();
             event.stopPropagation();
-            $scope.cancel();
+            if ($scope.catalogOpen) $scope.closeArchitecture();
+            else $scope.cancel();
         }
         if (event.key !== 'Tab') return;
         const controls = Array.from(panel.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), summary, a[href]'))
-            .filter(control => control.getClientRects().length);
+            .filter(control => control.getClientRects().length && getComputedStyle(control).visibility === 'visible');
         const boundary = event.shiftKey ? controls.at(0) : controls.at(-1);
         if (event.target === boundary || (event.shiftKey && event.target.classList.contains('arch-heading'))) {
             event.preventDefault();

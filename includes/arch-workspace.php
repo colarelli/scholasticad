@@ -1,8 +1,8 @@
 <section id="arch-workspace" ng-controller="archGeometryController" ng-show="showArchPanelFlag" ng-class="{'fadeInDown': !closing, 'fadeOutUp': closing}"
-    class="animated2"
+    class="animated2" data-catalog-url="<?= htmlspecialchars(versioned_url('assets/arch-catalog/catalog.json'), ENT_QUOTES, 'UTF-8') ?>"
     aria-labelledby="arch-title" ng-keydown="workspaceKey($event)">
     <h2 class="arch-heading sr-only" id="arch-title" tabindex="-1">[[i18n.t(editing ? 'arch.edit' : 'arch.title')]]</h2>
-    <div class="arch-body">
+    <div class="arch-body" ng-class="{'arch-body-inactive': catalogOpen}" ng-attr-aria-hidden="[[catalogOpen]]">
         <main class="arch-main">
                 <div class="arch-layer-bar" role="group" ng-attr-aria-label="[[i18n.t('arch.front')]]">
                     <label class="arch-layer" ng-repeat="layer in layerIds track by layer">
@@ -214,66 +214,83 @@
                         </div>
                     </dl>
                 </section>
-                <details class="arch-detail arch-catalog" data-catalog-url="<?= htmlspecialchars(versioned_url('assets/arch-catalog/catalog.json'), ENT_QUOTES, 'UTF-8') ?>">
-                    <summary ng-click="loadArchCatalog()">[[i18n.t('arch.catalog.title')]]</summary>
-                    <div class="arch-catalog-content">
-                        <p>[[i18n.t('arch.catalog.context')]]</p>
-                        <p ng-if="catalogLoading" role="status">[[i18n.t('arch.catalog.loading')]]</p>
-                        <p ng-if="catalogError" role="status">
-                            [[i18n.t('arch.catalog.error')]]
-                            <button class="arch-chip" type="button" ng-click="loadArchCatalog()">[[i18n.t('arch.catalog.retry')]]</button>
-                        </p>
-                        <div class="arch-gallery" ng-if="catalog">
-                            <article ng-repeat="work in catalog | filter:{family: family}:true track by work.id"
-                                ng-attr-data-arch-work="[[work.id]]">
-                                <h4>[[archWorkText(work).name]]</h4>
-                                <p class="arch-work-date">[[archWorkText(work).place]] · [[archWorkText(work).date]]</p>
-                                <figure>
-                                    <details class="arch-photo">
-                                        <summary>[[i18n.t('arch.catalog.zoom')]]</summary>
-                                        <img ng-src="assets/arch-catalog/[[work.image.file]]" loading="lazy"
-                                            ng-attr-alt="[[archWorkText(work).name]]">
-                                    </details>
-                                    <img ng-src="assets/arch-catalog/[[work.image.file]]" loading="lazy"
-                                        ng-attr-width="[[work.image.width]]" ng-attr-height="[[work.image.height]]"
-                                        ng-attr-alt="[[archWorkText(work).name]]">
-                                    <figcaption>
-                                        <a ng-href="[[work.image.source]]" target="_blank" rel="noopener noreferrer">[[work.image.author]] · Wikimedia Commons</a>
-                                        <span> · </span>
-                                        <a ng-if="work.image.licenseUrl" ng-href="[[work.image.licenseUrl]]" target="_blank" rel="noopener noreferrer">[[work.image.license]]</a>
-                                        <span ng-if="!work.image.licenseUrl">[[i18n.t('arch.catalog.publicDomain')]]</span>
-                                        <span> · [[i18n.t('arch.catalog.edited')]]</span>
-                                    </figcaption>
-                                </figure>
-                                <p>[[archWorkText(work).context]]</p>
-                                <p class="arch-observe">[[archWorkText(work).observe]]</p>
-                                <figure ng-if="isIdealComparison(work.id)" class="arch-ideal-comparison">
-                                    <div class="arch-catalog-detail-photo" ng-if="work.detail"
-                                        ng-style="{'aspect-ratio': work.detail.width + ' / ' + work.detail.height}">
-                                        <img ng-src="assets/arch-catalog/[[work.image.file]]"
-                                            ng-attr-alt="[[i18n.t('arch.catalog.detail')]]"
-                                            ng-style="detailPhotoStyle(work)">
-                                    </div>
-                                    <svg viewBox="0 0 76 48" role="img"
-                                        ng-attr-aria-label="[[i18n.t('arch.catalog.ideal')]]">
-                                        <path ng-attr-d="[[idealOutline(work.family)]]"></path>
-                                    </svg>
-                                    <figcaption>[[i18n.t('arch.catalog.ideal')]]</figcaption>
-                                </figure>
-                                <ul>
-                                    <li ng-repeat="link in work.links track by link.url">
-                                        <a ng-href="[[link.url]]" target="_blank" rel="noopener noreferrer">[[link.label]]</a>
-                                    </li>
-                                </ul>
-                            </article>
-                        </div>
-                    </div>
-                </details>
             </div>
         </aside>
     </div>
+    <section class="arch-architecture" ng-if="catalogOpen" aria-labelledby="arch-architecture-title">
+        <header class="arch-architecture-header">
+            <h2 id="arch-architecture-title" tabindex="-1">[[i18n.t('arch.catalog.title')]]</h2>
+            <span>[[i18n.t('arch.family.' + family)]]</span>
+        </header>
+        <p ng-if="catalogLoading" role="status">[[i18n.t('arch.catalog.loading')]]</p>
+        <p ng-if="catalogError" role="status">
+            [[i18n.t('arch.catalog.error')]]
+            <button type="button" class="btn btn-link" ng-click="loadArchCatalog()">[[i18n.t('arch.catalog.retry')]]</button>
+        </p>
+        <div class="arch-architecture-study" ng-if="catalogWork" ng-attr-data-arch-work="[[catalogWork.id]]">
+            <figure class="arch-architecture-figure">
+                <div class="arch-image-scroll" ng-class="{'arch-image-zoom': photo.zoom}">
+                    <button class="arch-photo-target" type="button" ng-click="toggleArchitectureZoom()"
+                        ng-attr-aria-pressed="[[photo.zoom]]" ng-attr-aria-label="[[i18n.t('arch.catalog.photoZoom')]]">
+                        <img ng-if="!photo.detail" ng-src="assets/arch-catalog/[[catalogWork.image.file]]"
+                            ng-attr-alt="[[archWorkText(catalogWork).name]]">
+                        <div class="arch-catalog-detail-photo" ng-if="photo.detail"
+                            ng-style="{'aspect-ratio': catalogWork.detail.width + ' / ' + catalogWork.detail.height}">
+                            <img ng-src="assets/arch-catalog/[[catalogWork.image.file]]"
+                                ng-attr-alt="[[i18n.t('arch.catalog.detail')]]" ng-style="detailPhotoStyle(catalogWork)">
+                        </div>
+                    </button>
+                </div>
+                <div class="arch-photo-modes" ng-if="catalogWork.detail">
+                    <button class="btn btn-link" type="button" ng-click="showArchitectureDetail(false)"
+                        ng-attr-aria-pressed="[[!photo.detail]]">[[i18n.t('arch.catalog.overview')]]</button>
+                    <button class="btn btn-link" type="button" ng-click="showArchitectureDetail(true)"
+                        ng-attr-aria-pressed="[[photo.detail]]">[[i18n.t('arch.catalog.detailShort')]]</button>
+                </div>
+                <figcaption class="arch-image-credit">
+                    <a ng-href="[[catalogWork.image.source]]" target="_blank" rel="noopener noreferrer">[[catalogWork.image.author]] · Wikimedia Commons</a>
+                    · <a ng-if="catalogWork.image.licenseUrl" ng-href="[[catalogWork.image.licenseUrl]]" target="_blank" rel="noopener noreferrer">[[catalogWork.image.license]]</a>
+                    <span ng-if="!catalogWork.image.licenseUrl">[[i18n.t('arch.catalog.publicDomain')]]</span>
+                    · [[i18n.t('arch.catalog.edited')]]
+                </figcaption>
+            </figure>
+            <article class="arch-architecture-info">
+                <h3>[[archWorkText(catalogWork).name]]</h3>
+                <p class="arch-work-date">[[archWorkText(catalogWork).place]] · [[archWorkText(catalogWork).date]]</p>
+                <p>[[archWorkText(catalogWork).context]]</p>
+                <h4>[[i18n.t('arch.catalog.look')]]</h4>
+                <p class="arch-observe">[[archWorkText(catalogWork).observe]]</p>
+                <figure class="arch-ideal-comparison">
+                    <svg viewBox="0 0 76 48" role="img" ng-attr-aria-label="[[i18n.t('arch.catalog.ideal')]]">
+                        <path ng-attr-d="[[idealOutline(family)]]"></path>
+                    </svg>
+                    <figcaption>[[i18n.t('arch.catalog.ideal')]]</figcaption>
+                </figure>
+                <ul>
+                    <li ng-repeat="link in catalogWork.links track by link.url">
+                        <a ng-href="[[link.url]]" target="_blank" rel="noopener noreferrer">[[link.label]]</a>
+                    </li>
+                </ul>
+                <p class="arch-catalog-context">[[i18n.t('arch.catalog.context')]]</p>
+            </article>
+        </div>
+        <nav class="arch-work-selector" ng-if="catalogWork" ng-attr-aria-label="[[i18n.t('arch.catalog.works')]]">
+            <button type="button" class="arch-work-option" ng-repeat="work in catalog | filter:{family: family}:true track by work.id"
+                ng-attr-data-arch-work-option="[[work.id]]" ng-attr-aria-pressed="[[work === catalogWork]]"
+                ng-click="selectArchitectureWork(work)">
+                <img ng-src="assets/arch-catalog/[[work.image.file]]" alt="">
+                <span>[[archWorkText(work).name]]</span>
+            </button>
+        </nav>
+    </section>
     <footer class="control-buttons arch-footer">
-        <div class="pull-right arch-actions">
+        <button type="button" class="btn btn-link arch-open-catalog" data-arch-open-catalog ng-show="!catalogOpen"
+            ng-click="openArchitecture()" ng-disabled="closing">[[i18n.t('arch.catalog.title')]]</button>
+        <div class="pull-right arch-actions" ng-show="catalogOpen">
+            <button type="button" class="btn btn-default btn-raised" data-arch-close-catalog
+                ng-click="closeArchitecture()">[[i18n.t('meshProperties.backToModeling')]]</button>
+        </div>
+        <div class="pull-right arch-actions" ng-show="!catalogOpen">
             <button type="button" class="btn btn-link" data-arch-cancel ng-click="cancel()" ng-disabled="closing">[[i18n.t('overlay.cancel')]]</button>
             <button type="button" class="btn btn-default btn-raised" data-arch-confirm ng-click="confirm()"
                 ng-disabled="closing || !model || issue">[[i18n.t(editing ? 'background.apply' : 'geometryEditors.editor.insert')]]</button>

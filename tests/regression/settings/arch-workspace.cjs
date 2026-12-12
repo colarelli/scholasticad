@@ -79,8 +79,9 @@ async function open(page) {
     for (const id of ['column', 'dome']) {
         assert.ok(await page.locator(`[data-architecture-future="${id}"]`).isDisabled());
     }
+    await page.waitForFunction(() => !main.showArchPanelFlag && !main.disableRender && !main.insertMode);
     await page.locator('[data-open-arch]').click();
-    await page.locator('#arch-workspace .arch-preview-3d canvas').waitFor({timeout: 7000});
+    await page.locator('#arch-workspace .arch-preview-3d canvas').waitFor();
     await page.locator('#arch-workspace .arch-outline').waitFor();
     await page.locator('#arch-workspace').evaluate(element =>
         Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => {}))));
@@ -105,26 +106,56 @@ async function chooseFamily(section, family) {
 }
 
 async function catalog(page, section, size) {
-    const gallery = section.locator('.arch-catalog');
-    await gallery.locator(':scope > summary').click();
     for (const [family, expected] of [['horseshoe', 3], ['round', 3], ['segmental', 2], ['pointed', 3], ['elliptic', 1]]) {
         await chooseFamily(section, family);
-        await gallery.locator('article').first().waitFor();
-        assert.equal(await gallery.locator('article').count(), expected);
-        for (const img of await gallery.locator('figure > img').all()) {
-            await img.scrollIntoViewIfNeeded();
-            await img.evaluate(element => element.decode());
-            assert.ok(await img.evaluate(element => element.naturalWidth > 200 && element.currentSrc.startsWith(location.origin)));
+        await section.locator('[ng-model=generationMode]').selectOption('opening');
+        await section.locator('[data-arch-input=leg]').fill('31,5');
+        if (family === 'round') await section.locator('[data-arch-input=leg]').fill('');
+        await section.locator('[data-arch-layer=dimensions]').check();
+        await section.locator('.arch-front-tools .zoom-in').click();
+        const draft = () => section.evaluate(element => {
+            const scope = angular.element(element).scope();
+            return {recipe: scope.model.recipe, inputs: scope.inputs, layers: scope.layers,
+                viewBox: element.querySelector('.arch-front').getAttribute('viewBox'),
+                camera: archViewport.getCamera().position.toArray(), history: main.history.actualState,
+                outline: element.querySelector('.arch-outline').getAttribute('d')};
+        });
+        const before = await draft();
+        await section.locator('[data-arch-open-catalog]').click();
+        const gallery = section.locator('.arch-architecture');
+        await gallery.locator('[data-arch-work]').waitFor();
+        assert.equal(await gallery.locator('[data-arch-work]').count(), 1);
+        assert.equal(await gallery.locator('[data-arch-work-option]').count(), expected);
+        for (const option of await gallery.locator('[data-arch-work-option]').all()) {
+            await option.click();
+            const image = gallery.locator('.arch-photo-target > img');
+            await image.evaluate(node => node.decode());
+            assert.ok(await image.evaluate(node => node.naturalWidth > 200 && node.currentSrc.startsWith(location.origin)));
+            assert.ok(await gallery.locator('a[href^="https://"]').count() >= 2);
+            assert.ok(await gallery.locator('.arch-ideal-comparison svg').isVisible());
         }
-        assert.ok(await gallery.locator('article a[href^="https://"]').count() >= expected * 2);
-        if (family === 'pointed' && size === '1366x768') {
-            await gallery.locator(':scope > summary').evaluate(node => node.scrollIntoView({block: 'start'}));
-            await capture(page, 'catalogo-sesto-acuto');
-            await gallery.locator('.arch-photo summary').first().click();
-            assert.ok(await gallery.locator('.arch-photo[open] img').isVisible());
-            await capture(page, 'catalogo-zoom');
-            await gallery.locator('.arch-photo summary').first().click();
+        if (family === 'round') {
+            await gallery.locator('[data-arch-work-option=colosseo]').click();
+            await capture(page, size + '-architettura');
+            await gallery.locator('.arch-photo-modes button').last().click();
+            assert.ok(await gallery.locator('.arch-catalog-detail-photo img').isVisible());
+            await capture(page, size + '-architettura-dettaglio');
+            await gallery.locator('.arch-photo-target').click();
+            assert.ok(await gallery.locator('.arch-image-zoom').isVisible());
+            assert.ok(await gallery.locator('.arch-image-scroll').evaluate(el => el.scrollWidth > el.clientWidth));
+            await capture(page, size + '-architettura-zoom');
+            await page.keyboard.press('Escape');
+        } else {
+            await section.locator('[data-arch-close-catalog]').click();
         }
+        await gallery.waitFor({state: 'detached'});
+        assert.deepEqual(await draft(), before);
+        if (family === 'round') {
+            assert.equal(await section.locator('[data-arch-input=leg]').inputValue(), '');
+            assert.ok(await section.locator('[data-arch-confirm]').isDisabled());
+        }
+        await section.locator('.arch-front-tools .home').click();
+        if (family === 'round') await capture(page, size + '-ritorno-alla-bozza');
     }
 }
 
@@ -606,6 +637,7 @@ async function compareEditors(page, size) {
             animation.effect.getComputedTiming().endTime < Infinity).map(animation => animation.finished.catch(() => {}))));
         await capture(page, size + '-' + label);
         await editor.locator('[ng-click="cancel()"]').click();
+        await page.waitForFunction(() => !main.disableRender && !main.showSplinePanelFlag && !main.showLathePanelFlag);
     }
 }
 
@@ -715,9 +747,14 @@ async function productionPanels(page, size) {
 async function sharedPreviewControls(page, size) {
     const vertical = size === '1366x768';
     await page.evaluate(vertical => main.$apply(() => {
+        const reference = main.sceneObjects[0];
         window.previousArchSettings = {
-            settings: main.modelerSettings, images: main.backgroundImages, imageSettings: main.imageSettings
+            settings: main.modelerSettings, images: main.backgroundImages, imageSettings: main.imageSettings,
+            reference, position: reference.position.clone()
         };
+        reference.position.x -= 36;
+        reference.position.z -= 45;
+        reference.updateMatrixWorld(true);
         const paper = document.createElement('canvas');
         const ink = paper.getContext('2d');
         ink.strokeStyle = '#527e94';
@@ -774,13 +811,21 @@ async function sharedPreviewControls(page, size) {
     await page.mouse.up();
     assert.equal(await page.evaluate(() => archPreview.visible), true);
     await capture(page, size + '-archi-editor-preview');
+    await controls.locator('.show-scene-toggle').hover();
+    await page.mouse.down();
+    await page.waitForFunction(() => archViewport.getScene().children.some(child => child.userData.sceneReferencePreviewObject));
+    await capture(page, size + '-sfondo-e-scena');
+    await page.mouse.up();
     await section.locator('[data-arch-cancel]').click();
     assert.ok(await section.evaluate(el => el.classList.contains('fadeOutUp')));
     await waitWorkspaceClosed(page);
     assert.ok(await page.evaluate(() => !main.showArchPanelFlag && main.imageSettings.horizontal.originalGridSize === undefined));
     await page.evaluate(() => main.$apply(() => {
-        const {settings, images, imageSettings} = previousArchSettings;
+        const {settings, images, imageSettings, reference, position} = previousArchSettings;
+        reference.position.copy(position);
+        reference.updateMatrixWorld(true);
         Object.assign(main, {modelerSettings: settings, backgroundImages: images, imageSettings});
+        main.render();
     }));
     if (!vertical) {
         await page.emulateMedia({reducedMotion: 'reduce'});
@@ -816,7 +861,17 @@ async function checkAnnotationCombinations(page, size) {
             assert.ok(await section.locator('.arch-front').evaluate(svg =>
                 svg.querySelectorAll('path[d*="NaN"], line[x1="NaN"]').length === 0));
         }
+        if (family === 'segmental') {
+            await section.locator('.arch-fit-construction').click();
+            assert.ok(await section.evaluate(el => {
+                const {drawing} = angular.element(el).scope();
+                const box = el.querySelector('.arch-front').viewBox.baseVal;
+                return drawing.centers.every(point => point.x >= box.x && point.x <= box.x + box.width &&
+                    point.y >= box.y && point.y <= box.y + box.height);
+            }));
+        }
         await capture(page, size + '-' + family + '-proporzioni-estreme');
+        await section.locator('.arch-front-tools .home').click();
     }
     await section.locator('[data-arch-cancel]').click();
     await waitWorkspaceClosed(page);
