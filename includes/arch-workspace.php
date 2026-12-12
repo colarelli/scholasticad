@@ -139,6 +139,43 @@
                         <p>[[i18n.t('arch.radialConvention')]]</p>
                     </div>
                 </details>
+                <details class="arch-detail arch-catalog" data-catalog-url="<?= htmlspecialchars(versioned_url('assets/arch-catalog/catalog.json'), ENT_QUOTES, 'UTF-8') ?>">
+                    <summary ng-click="loadArchCatalog()">[[i18n.t('arch.catalog.title')]]</summary>
+                    <div class="arch-catalog-content">
+                        <p>[[i18n.t('arch.catalog.context')]]</p>
+                        <p ng-if="catalogLoading" role="status">[[i18n.t('arch.catalog.loading')]]</p>
+                        <p ng-if="catalogError" role="status">
+                            [[i18n.t('arch.catalog.error')]]
+                            <button class="arch-chip" type="button" ng-click="loadArchCatalog()">[[i18n.t('arch.catalog.retry')]]</button>
+                        </p>
+                        <div class="arch-gallery" ng-if="catalog">
+                            <article ng-repeat="work in catalog | filter:{family: family}:true track by work.id"
+                                ng-attr-data-arch-work="[[work.id]]">
+                                <h4>[[archWorkText(work).name]]</h4>
+                                <p class="arch-work-date">[[archWorkText(work).place]] · [[archWorkText(work).date]]</p>
+                                <figure>
+                                    <img ng-src="assets/arch-catalog/[[work.image.file]]" loading="lazy"
+                                        ng-attr-width="[[work.image.width]]" ng-attr-height="[[work.image.height]]"
+                                        ng-attr-alt="[[archWorkText(work).name]]">
+                                    <figcaption>
+                                        <a ng-href="[[work.image.source]]" target="_blank" rel="noopener noreferrer">[[work.image.author]] · Wikimedia Commons</a>
+                                        <span> · </span>
+                                        <a ng-if="work.image.licenseUrl" ng-href="[[work.image.licenseUrl]]" target="_blank" rel="noopener noreferrer">[[work.image.license]]</a>
+                                        <span ng-if="!work.image.licenseUrl">[[i18n.t('arch.catalog.publicDomain')]]</span>
+                                        <span> · [[i18n.t('arch.catalog.edited')]]</span>
+                                    </figcaption>
+                                </figure>
+                                <p>[[archWorkText(work).context]]</p>
+                                <p class="arch-observe">[[archWorkText(work).observe]]</p>
+                                <ul>
+                                    <li ng-repeat="link in work.links track by link.url">
+                                        <a ng-href="[[link.url]]" target="_blank" rel="noopener noreferrer">[[link.label]]</a>
+                                    </li>
+                                </ul>
+                            </article>
+                        </div>
+                    </div>
+                </details>
             </div>
         </div>
     </div>

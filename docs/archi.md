@@ -20,7 +20,9 @@ Il generatore lavora con ingresso luce/freccia e con famiglia esplicita. Per est
 | Completata | M1 · Motore | Verificate formule e dominio, sezioni chiuse, assenza di autointersezioni, orientamento delle facce e volume. |
 | Implementata | M2 · Ambiente | Selettore, campi localizzati, due viste, conferma e annullamento. Collaudo congiunto in M5. |
 | Implementata | M3 · Rappresentazioni | Quote, costruzione e nomenclatura indipendenti, formule e riferimenti selezionabili. Collaudo congiunto in M5. |
-| In corso | M4 · Catalogo | Collegamenti, attribuzioni, miniature e percorso di esplorazione. |
-| Prevista | M5 · Collaudo | Browser a 1366×768 e 1024×600, History, SPJ, posa, booleane, export ed esempi. |
+| Implementata | M4 · Catalogo | Undici opere in quattro famiglie, testi IT/EN, fonti e miniature WebP locali. |
+| In corso | M5 · Collaudo | Browser a 1366×768 e 1024×600, History, SPJ, posa, booleane, export ed esempi. |
 
 I runner esistenti per le lezioni misurano il modello dalla scena principale, mentre `drawing-settings-v2.cjs` copre le ricette di disegno. Il runner Archi adotta lo stesso avvio PHP e Chromium e mette in relazione la sezione SVG del nuovo ambiente con i vertici della mesh che viene inserita.
+
+Il catalogo [`assets/arch-catalog/catalog.json`](../assets/arch-catalog/catalog.json) contiene i testi per lingua, la scheda della fonte e l’attribuzione fotografica. Per estenderlo si aggiunge una scheda con ID unico, famiglia, descrizione, indicazione di osservazione e fonti. Le miniature ridimensionate e convertite in WebP mantengono le licenze individuali indicate nella scheda.

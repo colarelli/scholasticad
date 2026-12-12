@@ -66,6 +66,26 @@ async function scene(page) {
     }));
 }
 
+async function catalog(page, section, size) {
+    const gallery = section.locator('.arch-catalog');
+    await gallery.locator('summary').click();
+    for (const [family, expected] of [['horseshoe', 3], ['round', 3], ['segmental', 2], ['pointed', 3]]) {
+        await section.locator(`[data-arch-family=${family}]`).click();
+        await gallery.locator('article').first().waitFor();
+        assert.equal(await gallery.locator('article').count(), expected);
+        for (const img of await gallery.locator('img').all()) {
+            await img.scrollIntoViewIfNeeded();
+            await img.evaluate(element => element.decode());
+            assert.ok(await img.evaluate(element => element.naturalWidth > 200 && element.currentSrc.startsWith(location.origin)));
+        }
+        assert.ok(await gallery.locator('article a[href^="https://"]').count() >= expected * 2);
+        if (family === 'pointed' && size === '1366x768') {
+            await gallery.locator('summary').scrollIntoViewIfNeeded();
+            await capture(page, 'catalogo-sesto-acuto');
+        }
+    }
+}
+
 async function basic(page, size) {
     const before = await scene(page);
     await open(page);
@@ -126,6 +146,8 @@ async function basic(page, size) {
     await section.locator('[data-arch-property=radius]').click();
     assert.ok(await section.locator('.arch-construction .arch-highlight').count() > 0);
     await capture(page, `${size}-formulas`);
+    await section.locator('.arch-math summary').click();
+    await catalog(page, section, size);
     await section.locator('[data-arch-cancel]').click();
     assert.deepEqual(await scene(page), before);
     assert.equal(await section.isVisible(), false);

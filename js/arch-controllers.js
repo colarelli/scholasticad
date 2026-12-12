@@ -1,4 +1,4 @@
-sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $element, $timeout) {
+sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $element, $timeout, $http) {
     'use strict';
 
     const main = $scope.$parent;
@@ -47,6 +47,21 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     };
     $scope.isDimensionVisible = function (feature) {
         return $scope.layers.dimensions || $scope.reference === feature;
+    };
+    $scope.loadArchCatalog = function () {
+        if ($scope.catalog || $scope.catalogLoading) return;
+        $scope.catalogLoading = true;
+        $scope.catalogError = false;
+        $http.get(panel.querySelector('.arch-catalog').dataset.catalogUrl).then(({data}) => {
+            $scope.catalog = data;
+        }).catch(() => {
+            $scope.catalogError = true;
+        }).finally(() => {
+            $scope.catalogLoading = false;
+        });
+    };
+    $scope.archWorkText = function (work) {
+        return ScholastiCADI18n.getLocale() === 'en' ? work.en : work.it;
     };
 
     function drawPreview() {

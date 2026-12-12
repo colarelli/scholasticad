@@ -1,5 +1,7 @@
 # Third-party notices and provenance
 
+The Archi architectural catalogue records the author, Wikimedia Commons source and licence of each resized WebP thumbnail. Each image keeps its individual licence. See [catalogue attribution](assets/arch-catalog/catalog.json).
+
 Audit baseline: public candidate `ef37bef`. The [root license](LICENSE) applies to ScholastiCAD code covered by the project grant. The upstream [SugarCAD source](https://3d.indire.it/sugarcad/js/sugarcad.js) and the notices in `index.php` and `js/sugarcad.js` give recipients the option of GNU AGPL version 3 or a later version. Preserve the 2017 Alessandro Ferrini (INDIRE) notice and other upstream notices. The in-app `license.html` presents the AGPL text.
 
 **Publication review remains open.** Items described as replacements below are in the development candidate. The existing public Git root still contains the legacy assets until an audited replacement snapshot is prepared. Where version, rights, embedded dependencies or corresponding source are unresolved, the entries below record the evidence and its limits. A license label on an upstream homepage or a filename does not establish a grant for locally modified bytes.
