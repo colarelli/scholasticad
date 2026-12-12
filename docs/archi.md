@@ -114,3 +114,9 @@ Per il tutto sesto a conci, il motore divide entrambe le curve con la stessa gri
 ### Ripetizione dei test
 
 Eseguire `node --test tests/regression/geometry/arch-geometry.test.cjs` per il motore. Eseguire `node tests/regression/settings/arch-workspace.cjs` con Chrome, Playwright, PHP e Python. Il runner cerca i cinque SPJ della prima fase nella cartella di evidenze di Engineering. Impostare `SCHAD_ARCH_EVIDENCE` per conservare nuovi screenshot, esportazioni e dimostratori.
+
+La seconda fase ha passato i sette test unitari Archi e il collaudo Chrome a 1366×768 e 1024×600, con riapertura dei cinque SPJ originali. Nel collaudo CAD sono stati esercitati modifica e posa, Undo/Redo, intersezione e unione di solidi, sottrazione di vani, salvataggio e riapertura, ed esportazioni STL, 3MF, OBJ, PNG e Schematic.
+
+La suite Node Impostazioni ha concluso 84 test su 85. L’errore `SETSQUARE_CSG_SOURCE_DEFINITE_INVALID` nello smusso positivo della Squadretta coincide con quello già riprodotto nella baseline della prima fase. Screenshot, esportazioni, log e progetti si trovano in `scholasticad-engineering/.test-driven/evidence/geometry-arches-phase2`.
+
+Le tappe principali su `beta` sono `1d9075d` (menu), `e13e09b` (ambiente), `d323794` (annotazioni), `1eb9053` (vano), `92a6096` (catalogo), `c872a55` (conci), `ed173b6` (ellisse) e `3e61576` (documentazione e collaudo). `9c40137` adotta la maniglia condivisa e `85f864e` porta in anteprima i solidi effettivamente inseriti.

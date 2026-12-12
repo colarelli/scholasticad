@@ -50,6 +50,8 @@ async function boot(browser, width, height) {
     await page.waitForFunction(() => {
         window.main = window.angular && angular.element(document.getElementById('main')).scope();
         return main?.renderer && main.history.states.length && !document.querySelector('.total')?.classList.contains('hided');
+    }, null, {timeout: 45000}).catch(error => {
+        throw new Error('CAD bootstrap failed: ' + JSON.stringify(errors), {cause: error});
     });
     await page.evaluate(() => {
         const addMesh = Preview3D.prototype.addMesh;
@@ -594,6 +596,10 @@ async function phaseTwo(page, size) {
     await capture(page, size + '-contesto-3d');
     assert.deepEqual(await scene(page), before);
     await section.locator('[ng-model=contextVisible]').uncheck();
+    const depth = section.locator('[data-arch-input=depth]');
+    await section.locator('.arch-field input[type=range]').nth(2).press('ArrowRight');
+    await page.waitForFunction(() => Number(document.querySelector('[data-arch-input=depth]').value.replace(',', '.')) > 24);
+    await depth.fill('24');
     await section.locator('.arch-glossary summary').click();
     await page.waitForFunction(() => document.querySelector('[data-arch-layer=names]').checked);
     assert.ok(!await section.locator('[data-arch-layer=construction]').isChecked());
@@ -603,7 +609,12 @@ async function phaseTwo(page, size) {
     await section.locator('.arch-glossary summary').click();
     await section.locator('.arch-expand').first().click();
     assert.ok(await section.evaluate(el => !!el.querySelector('.arch-focus-front')));
+    await capture(page, size + '-prospetto-ingrandito');
     await section.locator('.arch-expand').first().click();
+    await section.locator('.arch-expand').last().click();
+    assert.ok(await section.evaluate(el => !!el.querySelector('.arch-focus-preview')));
+    await capture(page, size + '-anteprima-ingrandita');
+    await section.locator('.arch-card[aria-labelledby="arch-3d-title"] .arch-expand').click();
     await section.locator('[data-arch-family=elliptic]').click();
     await section.locator('[ng-model="layers.comparison"]').check();
     await section.locator('[data-arch-layer=construction]').check();
@@ -619,6 +630,35 @@ async function phaseTwo(page, size) {
     assert.deepEqual(await scene(page), before);
 }
 
+async function checkAnnotationCombinations(page, size) {
+    await open(page);
+    const section = page.locator('#arch-workspace');
+    const options = ['dimensions', 'construction', 'names'];
+    const outline = section.locator('.arch-outline');
+    for (const [family, rise, thickness] of [
+        ['segmental', '0,5', '0,2'], ['pointed', '160', '40'], ['horseshoe', '98', '45']
+    ]) {
+        await section.locator(`[data-arch-family=${family}]`).click();
+        await section.locator('[data-arch-input=rise]').fill(rise);
+        await section.locator('[data-arch-input=thickness]').fill(thickness);
+        assert.ok(await section.locator('[data-arch-confirm]').isEnabled());
+        const profile = await outline.getAttribute('d');
+        for (let mask = 0; mask < 8; mask++) {
+            for (const [index, layer] of options.entries()) {
+                await section.locator(`[data-arch-layer=${layer}]`).setChecked(Boolean(mask & (1 << index)));
+            }
+            assert.equal(await outline.getAttribute('d'), profile);
+            assert.equal(await section.locator('.arch-construction').count(), Boolean(mask & 2) ? 1 : 0);
+            assert.equal(await section.locator('.arch-names').count(), Boolean(mask & 4) ? 1 : 0);
+            assert.equal(await section.locator('.arch-dimension').count(), !(mask & 1) ? 0 : family === 'horseshoe' ? 4 : 3);
+            assert.ok(await section.locator('.arch-front').evaluate(svg =>
+                svg.querySelectorAll('path[d*="NaN"], line[x1="NaN"]').length === 0));
+        }
+        await capture(page, size + '-' + family + '-proporzioni-estreme');
+    }
+    await section.locator('[data-arch-cancel]').click();
+}
+
 async function newProjects(page) {
     for (const file of Object.keys(examples)) {
         const fixture = path.resolve(root, '../scholasticad-engineering/.test-driven/evidence/geometry-arches', file + '.spj');
@@ -629,8 +669,13 @@ async function newProjects(page) {
     await open(page);
     const section = page.locator('#arch-workspace');
     const history = (await scene(page)).history;
-    await section.locator('[data-arch-count]').fill('5');
+    const countField = section.locator('[data-arch-count]');
+    await countField.fill('5');
+    assert.ok(await countField.evaluate(input => input.getBoundingClientRect().right <=
+        input.closest('.arch-controls').getBoundingClientRect().right));
     assert.equal(await section.locator('.arch-joint').count(), 4);
+    await section.locator('[data-arch-layer=names]').check();
+    assert.ok(await section.locator('.arch-key-sector').isVisible());
     await capture(page, 'tutto-sesto-conci');
     await section.locator('[data-arch-confirm]').click();
     assert.equal((await scene(page)).history, history + 1);
@@ -675,6 +720,7 @@ async function newProjects(page) {
     await section.locator('[data-arch-input=leg]').fill('48');
     await section.locator('[data-arch-confirm]').click();
     assert.deepEqual(await page.evaluate(name => main.sceneObjects.find(mesh => mesh.name === name).position.toArray(), name), pose);
+    await page.locator('#pyramid-settings-exit-area button').click();
     const opening = await dump(page);
     await reopen(page, opening);
     assert.equal(await page.evaluate(() => main.sceneObjects.find(mesh => mesh.geometry.type === 'ArchGeometry').geometry.parameters.leg), 48);
@@ -736,6 +782,7 @@ async function run() {
             try {
                 await basic(page, `${width}x${height}`);
                 await phaseTwo(page, `${width}x${height}`);
+                await checkAnnotationCombinations(page, `${width}x${height}`);
                 await compareEditors(page, `${width}x${height}`);
                 console.log(`Archi ${width}×${height}: browser checks passed`);
                 if (width === 1366 && !process.env.SCHAD_ARCH_PHASE2_ONLY) {

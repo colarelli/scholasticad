@@ -159,6 +159,12 @@
     font-size: 12px;
 }
 
+.arch-field > label {
+    color: var(--arch-ink);
+    font-size: inherit;
+    font-weight: inherit;
+}
+
 .arch-field .inspector-thumb-value-box:has([aria-invalid="true"]) {
     border-color: #9c292d;
 }
@@ -564,6 +570,6 @@
 }
 
 .arch-count input {
-    width: 4.5rem;
+    max-width: 6rem;
     flex: none;
 }
