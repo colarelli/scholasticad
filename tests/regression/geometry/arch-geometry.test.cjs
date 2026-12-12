@@ -66,7 +66,7 @@ function assertMesh(model) {
     const area = Math.abs(THREE.ShapeUtils.area(model.profile));
     close(volume, area * model.recipe.depth, Math.max(1e-10, area * model.recipe.depth * 1e-9));
     assert.ok(volume > 0);
-    close(mesh.boundingBox.min.y, 0);
+    close(mesh.boundingBox.min.y, -model.leg);
     close(mesh.boundingBox.max.y, model.outer.apex);
     close(mesh.boundingBox.max.x * 2, model.outerWidth);
     const copy = mesh.clone();
@@ -153,4 +153,43 @@ test('a reflected local frame reconstructs the same outward-oriented vertices', 
         sum + reloaded.vertices[a].dot(reloaded.vertices[b].clone().cross(reloaded.vertices[c])) / 6, 0);
     assert.ok(volume > 0);
     assert.throws(() => arch.geometryFromProfile(model).applyArchFrame([Infinity]), RangeError);
+});
+
+test('openings keep the shared intrados and add straight walls below springing', () => {
+    for (const [family, rise] of [['round', null], ['segmental', 30], ['pointed', 80], ['horseshoe', 75]]) {
+        for (const leg of [0, 40]) {
+            const model = arch.resolve({...dims(family, rise), mode: 'opening', leg});
+            assert.equal(model.extrados.length, 0);
+            assertCurve(model.intrados, model.inner);
+            assertSimple(model.profile);
+            assertMesh(model);
+            assert.equal(model.recipe.leg, leg);
+        }
+    }
+});
+
+test('round voussoirs share interfaces, preserve area and alternate crown parity', () => {
+    for (const count of [3, 4, 25]) {
+        const input = {...dims('round', null), count};
+        const full = arch.resolve(input);
+        const parts = Array.from({length: count}, (_, sector) => arch.resolve({...input, sector}));
+        let sum = 0;
+        for (const [index, part] of parts.entries()) {
+            assertSimple(part.profile);
+            const mesh = arch.geometryFromProfile(part);
+            assert.equal(THREE.BooleanGeometryUtils.inspectBoundaryIncidence(mesh).ok, true);
+            assert.equal(THREE.BooleanGeometryUtils.validateBooleanResultGeometry(mesh).ok, true);
+            const left = part.intrados[0];
+            const right = part.intrados.at(-1);
+            close(Math.atan2(right.y, -right.x) - Math.atan2(left.y, -left.x), Math.PI / count);
+            if (index > 0) {
+                assert.deepEqual(parts[index - 1].intrados.at(-1), left);
+                assert.deepEqual(parts[index - 1].extrados.at(-1), part.extrados[0]);
+            }
+            sum += Math.abs(THREE.ShapeUtils.area(part.profile));
+            assert.equal(mesh.toJSON().sector, index);
+        }
+        close(sum, Math.abs(THREE.ShapeUtils.area(full.profile)));
+        assert.equal(parts.some(part => part.intrados[0].x === 0), count % 2 === 0);
+    }
 });

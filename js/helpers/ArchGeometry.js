@@ -87,6 +87,12 @@
         if (dimensions.some(value => !Number.isFinite(value) || value < limits.min || value > limits.max)) {
             return {error: 'dimensions'};
         }
+        const {count, sector} = input;
+        if ((count !== undefined || sector !== undefined) &&
+            (opening || family !== 'round' || !Number.isInteger(count) || count < 3 || count > 25 ||
+                (sector !== undefined && (!Number.isInteger(sector) || sector < 0 || sector >= count)))) {
+            return {error: 'profile'};
+        }
         const a = span / 2;
         const f = family === 'round' ? a : rise;
         if (family === 'segmental' && f >= a) return {error: 'segmental'};
@@ -97,14 +103,27 @@
         const innerWidth = 2 * (inner.start < -Math.PI / 2 ? inner.radius : inner.foot);
         if (outerWidth > limits.envelope || outer.apex + leg > limits.envelope) return {error: 'envelope'};
 
-        const intrados = sample(inner, opening ? 1 : thickness);
-        const extrados = opening ? [] : sample(outer, thickness);
+        const divisions = count && 2 * Math.ceil(Math.PI / Math.min(Math.PI / 72, Math.sqrt(thickness / outer.radius)) / (2 * count));
+        function roundSamples(radius) {
+            const start = (sector ?? 0) * divisions;
+            const end = sector === undefined ? count * divisions : start + divisions;
+            const total = count * divisions;
+            return Array.from({length: end - start + 1}, (_, index) => {
+                const i = start + index;
+                const angle = Math.PI * i / total;
+                return {x: 2 * i === total ? 0 : -radius * Math.cos(angle),
+                    y: i === 0 || i === total ? 0 : radius * Math.sin(angle)};
+            });
+        }
+        const intrados = count ? roundSamples(inner.radius) : sample(inner, opening ? 1 : thickness);
+        const extrados = opening ? [] : count ? roundSamples(outer.radius) : sample(outer, thickness);
         const profile = opening
             ? intrados.concat(leg > 0 ? [{x: a, y: -leg}, {x: -a, y: -leg}] : [])
             : intrados.concat(extrados.slice().reverse());
         return {
             recipe: opening ? {version, family, span, rise, depth, mode: 'opening', leg}
-                : {version, family, span, rise, thickness, depth},
+                : {version, family, span, rise, thickness, depth, ...(count === undefined ? {} : {count}),
+                    ...(sector === undefined ? {} : {sector})},
             intrados, extrados, profile, leg,
             inner, outer, angle, f, innerWidth, outerWidth
         };
@@ -137,8 +156,8 @@
         return geometry;
     }
 
-    function ArchGeometry(version, family, span, rise, thickness, depth, mode, leg) {
-        const model = resolve({version, family, span, rise, thickness, depth, mode, leg});
+    function ArchGeometry(version, family, span, rise, thickness, depth, mode, leg, count, sector) {
+        const model = resolve({version, family, span, rise, thickness, depth, mode, leg, count, sector});
         if (model.error) throw new RangeError('Invalid arch recipe: ' + model.error);
         THREE.Geometry.call(this);
         fillGeometry(this, model);

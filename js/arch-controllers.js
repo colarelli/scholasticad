@@ -152,6 +152,13 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
                 numericState !== 'incomplete') ? 'dimensions' : 'incomplete';
             return;
         }
+        const existing = session?.geometry?.parameters;
+        if (existing?.sector !== undefined) {
+            recipe.count = existing.count;
+            recipe.sector = existing.sector;
+        } else if ($scope.partition.count && recipe.family === 'round' && recipe.mode !== 'opening') {
+            recipe.count = Number($scope.partition.count);
+        }
         const candidate = arch.resolve(recipe);
         if (candidate.error) {
             $scope.issue = candidate.error;
@@ -178,7 +185,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     };
 
     $scope.chooseFamily = function (family) {
-        if (family === $scope.family) return;
+        if (family === $scope.family || $scope.editingSector) return;
         if ($scope.family !== 'round') riseDrafts[$scope.family] = {text: $scope.inputs.rise, seed: seeds.rise};
         $scope.family = family;
         $scope.reference = null;
@@ -230,6 +237,8 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         };
         const recipe = active.geometry?.parameters ?? {family: 'round', span: 100, rise: null, thickness: 14, depth: 24};
         $scope.inputs = {};
+        $scope.partition = {count: null};
+        $scope.editingSector = recipe.sector !== undefined;
         riseDrafts = {};
         $scope.family = recipe.family;
         $scope.generationMode = recipe.mode ?? 'body';
@@ -310,9 +319,15 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
             }
             $rootScope.$broadcast('archSourceChanged', mesh);
         } else {
-            const inserted = new THREE.Mesh(next, previewMesh.material.clone());
-            inserted.position.set(main.orbit.center.x, -next.boundingBox.min.y, main.orbit.center.z);
-            main.addObject(inserted);
+            const {count} = model.recipe;
+            const geometries = count ? Array.from({length: count}, (_, sector) =>
+                arch.geometryFromProfile(arch.resolve({...model.recipe, sector}))) : [next];
+            if (count) next.dispose();
+            for (const part of geometries) {
+                const inserted = new THREE.Mesh(part, previewMesh.material.clone());
+                inserted.position.set(main.orbit.center.x, model.leg, main.orbit.center.z);
+                main.addObject(inserted);
+            }
             main.initHistory(undefined, undefined, {commitImmediately: true});
         }
         $scope.cancel();

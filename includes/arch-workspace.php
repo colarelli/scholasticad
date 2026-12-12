@@ -18,17 +18,22 @@
                 <div class="arch-family-list" role="group" aria-labelledby="arch-family-title">
                     <button class="arch-family" type="button" ng-repeat="option in families track by option.id"
                         ng-attr-data-arch-family="[[option.id]]" ng-attr-aria-pressed="[[family === option.id]]"
-                        ng-click="chooseFamily(option.id)">
+                        ng-click="chooseFamily(option.id)" ng-disabled="editingSector">
                         <svg viewBox="0 0 76 48" aria-hidden="true"><path ng-attr-d="[[option.icon]]"></path></svg>
                         <span>[[i18n.t('arch.family.' + option.id)]]</span>
                     </button>
                 </div>
                 <h3 id="arch-parameters-title">[[i18n.t('arch.parameters')]]</h3>
-                <select class="cad-select" ng-model="generationMode" ng-change="refresh()" ng-attr-aria-label="[[i18n.t('arch.mode')]]">
+                <select class="cad-select" ng-model="generationMode" ng-disabled="editingSector" ng-change="refresh()" ng-attr-aria-label="[[i18n.t('arch.mode')]]">
                     <option value="body">[[i18n.t('arch.body')]]</option>
                     <option value="opening">[[i18n.t('arch.opening')]]</option>
                 </select>
-                <div class="arch-fields" role="group" aria-labelledby="arch-parameters-title">
+                <label ng-if="!editing && family === 'round' && generationMode === 'body'">
+                    <span>[[i18n.t('arch.sectors')]]</span>
+                    <input type="number" class="cad-field" data-arch-count min="3" max="25" step="1"
+                        ng-model="partition.count" ng-change="refresh()" ng-model-options="{allowInvalid: true}">
+                </label>
+                <div class="arch-fields"  role="group" aria-labelledby="arch-parameters-title">
                     <label class="arch-field" ng-repeat="field in fields track by field" ng-if="showArchField(field)">
                         <span>[[i18n.t('arch.' + field)]]</span>
                         <input class="range-slider__range" type="range" ng-attr-min="[[field === 'leg' ? 0 : 0.1]]" max="1000" step="0.1"
@@ -81,6 +86,9 @@
                         <g ng-if="drawing">
                             <path class="arch-outline" ng-attr-d="[[drawing.outline]]"
                                 ng-class="{'arch-highlight': reference === 'outerSize'}"></path>
+                            <line class="arch-joint" ng-repeat="joint in drawing.joints track by $index"
+                                ng-attr-x1="[[joint.x1]]" ng-attr-y1="[[joint.y1]]"
+                                ng-attr-x2="[[joint.x2]]" ng-attr-y2="[[joint.y2]]"></line>
                             <g ng-if="layers.construction || reference === 'radius' || reference === 'center' || reference === 'angle'" class="arch-construction">
                                 <circle ng-if="layers.construction" ng-repeat="circle in drawing.circles track by $index"
                                     ng-attr-cx="[[circle.x]]" ng-attr-cy="[[circle.y]]" ng-attr-r="[[circle.radius]]" class="arch-guide-circle"></circle>

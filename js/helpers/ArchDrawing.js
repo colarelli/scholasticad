@@ -100,7 +100,12 @@
             if (model.leg > 0) dimensions.push({...vertical(riseX, -model.leg, 0, 'leg'), tx: x(riseX) - 6,
                 ty: y(-model.leg / 2), key: 'leg', rotate: true, symbol: 'h', value: model.leg});
         }
-        return {outline, scale, x0: x(0), y0: y(0), intrados: path(model.intrados), extrados: path(model.extrados),
+        const joints = recipe.count && recipe.sector === undefined
+            ? Array.from({length: recipe.count - 1}, (_, index) => {
+                const at = (index + 1) * (model.intrados.length - 1) / recipe.count;
+                return line(model.intrados[at], model.extrados[at], 'sectorAngle');
+            }) : [];
+        return {outline, joints, scale, x0: x(0), y0: y(0), intrados: path(model.intrados), extrados: path(model.extrados),
             guideLines, centers, circles, angles, centerOutside, crown: screenPoint(crown),
             feet: [screenPoint(start), screenPoint(rightFoot)], dimensions, extension,
             labels: recipe.mode === 'opening' ? labels.filter(label => !['extrados', 'thickness'].includes(label.id)) : labels};
@@ -131,9 +136,13 @@
             {id: pointed ? 'angleHalf' : 'angle', feature: 'angle', value: fmt(angle * 180 / Math.PI) + '°',
                 formula: pointed ? 'α = arctan(f / c)' : 'α = 4 arctan(2f / L)'},
             {id: 'ratio', feature: 'span', value: fmt(100 * f / L) + '%', formula: 'f / L = ' + F + ' / ' + X},
-            {id: 'outerSize', feature: 'outerSize', value: mm(outerWidth) + ' × ' + mm(outer.apex)},
+            {id: 'outerSize', feature: 'outerSize', value: mm(outerWidth) + ' × ' + mm(outer.apex + model.leg)},
             {id: 'thickness', feature: 'thickness', value: mm(recipe.thickness), formula: 'R = r + t'}
         ];
+        if (recipe.count) result.push({id: 'sectorAngle', feature: 'sectorAngle',
+            value: fmt(180 / recipe.count) + '°', formula: 'α = 180° / ' + recipe.count},
+        {id: 'keySector', feature: 'sectorAngle', value: recipe.count % 2 ? '1' : '0',
+            formula: recipe.count % 2 ? 'n = 2k + 1' : 'n = 2k'});
         if (family === 'horseshoe') result.push({id: 'innerWidth', feature: 'innerWidth', value: mm(innerWidth),
             formula: '2r = 2 × ' + fmt(r)});
         return recipe.mode === 'opening' ? result.filter(property => property.id !== 'thickness') : result;

@@ -535,3 +535,8 @@
     fill: currentColor;
     opacity: .8;
 }
+
+.arch-joint {
+    stroke: currentColor;
+    stroke-width: 1;
+}
