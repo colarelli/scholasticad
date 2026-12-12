@@ -772,6 +772,29 @@ async function newProjects(page) {
     console.log('Archi fase 2: ricette storiche, conci, esportazioni, vano ellittico, posa, SPJ e sottrazione verificati');
 }
 
+async function alignment(page) {
+    await loadExample(page, {arches: [
+        ['round', 64, null, 8, 24, -45, 0, 0, 0x5ca7b7],
+        ['round', 64, null, 8, 24, 45, 0, 30, 0xb78551]
+    ]});
+    await page.evaluate(() => main.$apply(() => {
+        main.selectedObjects = [...main.sceneObjects];
+        main.selectObjects();
+    }));
+    const history = (await scene(page)).history;
+    await page.locator('button.sc-align').click();
+    const panel = page.locator('#align-panel');
+    await panel.locator('[data-axis=x][data-side=center] label').click();
+    await panel.locator('[ng-click="ok()"]').click();
+    await page.waitForFunction(() => !main.showAlignPanelFlag && !document.querySelector('#align-panel').classList.contains('on'));
+    const centers = await page.evaluate(() => main.sceneObjects.map(mesh =>
+        new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3()).x));
+    assert.equal(centers.length, 2);
+    assert.ok(Math.abs(centers[0] - centers[1]) < 1e-8);
+    await page.waitForFunction(index => main.history.actualState === index, history + 1);
+    console.log('Archi: allineamento al centro e aggiornamento History verificati');
+}
+
 async function run() {
     if (evidence) await fs.mkdir(evidence, {recursive: true});
     const browser = await chromium.launch({channel: 'chrome', headless: !process.env.SCHAD_HEADED,
@@ -792,7 +815,10 @@ async function run() {
                     await solidBooleans(page);
                     await schematic(page);
                 }
-                if (width === 1366) await newProjects(page);
+                if (width === 1366) {
+                    await newProjects(page);
+                    await alignment(page);
+                }
                 assert.deepEqual(page.errors, []);
             } catch (error) {
                 console.error(page.errors);
