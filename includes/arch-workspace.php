@@ -51,7 +51,8 @@
                     <summary>[[i18n.t('arch.glossary')]]</summary>
                     <dl>
                         <div ng-repeat="term in glossary track by term">
-                            <dt>[[i18n.t('arch.' + term)]]</dt>
+                            <dt><button type="button" class="btn btn-link" ng-click="setReference(term)"
+                                ng-attr-aria-pressed="[[reference === term]]">[[i18n.t('arch.' + term)]]</button></dt>
                             <dd>[[i18n.t('arch.definition.' + term)]]</dd>
                         </div>
                     </dl>
@@ -103,18 +104,19 @@
                                     <line class="arch-dimension" ng-class="{'arch-highlight': reference === dim.feature, 'arch-rise': dim.key === 'rise'}"
                                         ng-attr-x1="[[dim.x1]]" ng-attr-y1="[[dim.y1]]" ng-attr-x2="[[dim.x2]]" ng-attr-y2="[[dim.y2]]"></line>
                                     <text ng-attr-x="[[dim.tx]]" ng-attr-y="[[dim.ty]]"
-                                        ng-attr-transform="[[dim.rotate ? 'rotate(-90 ' + dim.tx + ' ' + dim.ty + ')' : '']]">[[dim.symbol]] [[formatArch(dim.value)]]</text>
+                                        ng-attr-transform="[[dim.rotate ? 'rotate(-90 ' + dim.tx + ' ' + dim.ty + ')' : '']]">[[layers.names && isNamedDimension(dim.feature) ? i18n.t('arch.' + dim.feature) + ' · ' : '']][[dim.symbol]] = [[formatArch(dim.value)]] mm</text>
                                 </g>
                             </g>
                             <g class="arch-names" ng-if="layers.names">
                                 <line ng-if="!layers.construction" x1="30" x2="410"
-                                    ng-attr-y1="[[drawing.y0]]" ng-attr-y2="[[drawing.y0]]" class="arch-name-reference"></line>
+                                    ng-attr-y1="[[drawing.y0]]" ng-attr-y2="[[drawing.y0]]" class="arch-name-reference"
+                                    ng-class="{'arch-highlight': reference === 'spring'}"></line>
                                 <line ng-if="!isDimensionVisible(dim.feature)" ng-repeat="dim in drawing.dimensions | filter:{key:'!innerWidth'} track by dim.key"
                                     ng-attr-x1="[[dim.x1]]" ng-attr-y1="[[dim.y1]]" ng-attr-x2="[[dim.x2]]" ng-attr-y2="[[dim.y2]]"
                                     class="arch-name-reference"></line>
-                                <path class="arch-inner-edge" ng-attr-d="[[drawing.intrados]]"></path>
-                                <path class="arch-outer-edge" ng-attr-d="[[drawing.extrados]]"></path>
-                                <g ng-repeat="label in drawing.labels track by label.id">
+                                <path class="arch-inner-edge" ng-attr-d="[[drawing.intrados]]" ng-class="{'arch-highlight': reference === 'intrados'}"></path>
+                                <path class="arch-outer-edge" ng-attr-d="[[drawing.extrados]]" ng-class="{'arch-highlight': reference === 'extrados'}"></path>
+                                <g ng-repeat="label in drawing.labels track by label.id" ng-if="!isNamedDimension(label.id) || !isDimensionVisible(label.id)">
                                     <line ng-attr-x1="[[label.tx]]" ng-attr-y1="[[label.ty - 3]]" ng-attr-x2="[[label.x]]" ng-attr-y2="[[label.y]]"></line>
                                     <text ng-attr-x="[[label.tx]]" ng-attr-y="[[label.ty]]">
                                         <title>[[i18n.t('arch.definition.' + label.id)]]</title>[[i18n.t('arch.' + label.id)]]

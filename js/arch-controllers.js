@@ -71,6 +71,13 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     $scope.setReference = function (feature) {
         $scope.reference = $scope.reference === feature ? null : feature;
     };
+    const glossary = panel.querySelector('.arch-glossary');
+    function openGlossary() {
+        if (glossary.open && session) $scope.$evalAsync(() => { $scope.layers.names = true; });
+    }
+    glossary.addEventListener('toggle', openGlossary);
+    $scope.$on('$destroy', () => glossary.removeEventListener('toggle', openGlossary));
+    $scope.isNamedDimension = feature => ['span', 'rise', 'thickness'].includes(feature);
     $scope.isDimensionVisible = function (feature) {
         return $scope.layers.dimensions || $scope.reference === feature;
     };
