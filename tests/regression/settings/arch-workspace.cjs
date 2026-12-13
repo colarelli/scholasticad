@@ -1124,6 +1124,85 @@ async function semanticLegend(page, size) {
     await waitWorkspaceClosed(page);
 }
 
+async function previewReferences(page, size) {
+    await open(page);
+    const section = page.locator('#arch-workspace');
+    const side = id => section.locator(`[data-arch-side=${id}]`);
+    const term = id => section.locator(`[data-arch-name=${id}]`);
+    const panel = section.locator('.arch-preview-3d');
+    const info = () => panel.evaluate(() => {
+        const overlay = archPreview.getObjectByName('arch-preview-reference');
+        return {
+            feature: overlay?.userData.feature,
+            parts: overlay?.children.length,
+            geometry: overlay?.children[0]?.geometry.vertices?.length,
+            pose: archPreview.matrix.elements,
+            material: archPreview.material.color.getHex(),
+            history: main.history.states.length
+        };
+    });
+    await side('glossary').click();
+    const before = await info();
+    await term('intrados').click();
+    await page.mouse.move(350, 20);
+    const intrados = await info();
+    assert.equal(intrados.feature, 'intrados');
+    assert.equal(intrados.parts, 5);
+    assert.ok(intrados.geometry > 10);
+    assert.deepEqual(intrados.pose, before.pose);
+    assert.equal(intrados.material, before.material);
+    assert.equal(intrados.history, before.history);
+    await capture(page, size + '-3d-intradosso');
+    const camera = () => panel.evaluate(() => archViewport.getCamera().position.toArray());
+    const initialCamera = await camera();
+    const canvas = await panel.locator('canvas').boundingBox();
+    const center = {x: canvas.x + canvas.width / 2, y: canvas.y + canvas.height / 2};
+    await page.mouse.move(center.x, center.y);
+    await page.mouse.down();
+    await page.mouse.move(center.x + 20, center.y - 44, {steps: 4});
+    await page.mouse.up();
+    assert.notDeepEqual(await camera(), initialCamera);
+    assert.deepEqual(await info(), intrados);
+    await capture(page, size + '-3d-intradosso-orbita');
+    await section.locator('.arch-preview-area .home').click();
+    await term('extrados').hover();
+    assert.equal((await info()).feature, 'extrados');
+    await capture(page, size + '-3d-estradosso');
+    await page.mouse.move(350, 20);
+    assert.equal((await info()).feature, 'intrados');
+    await term('intrados').click();
+    await page.mouse.move(350, 20);
+    assert.equal((await info()).feature, undefined);
+    await term('thickness').click();
+    assert.equal((await info()).parts, 6);
+    await capture(page, size + '-3d-spessore');
+    await side('parameters').click();
+    await section.locator('#arch-generation-mode').selectOption('sectors');
+    await section.locator('[data-arch-input=count]').fill('5');
+    await term('keySector').click();
+    assert.equal((await info()).parts, 1);
+    await capture(page, size + '-3d-chiave');
+    await term('joints').click();
+    assert.equal((await info()).parts, 16);
+    await capture(page, size + '-3d-giunti');
+    await section.locator('[data-arch-input=count]').fill('6');
+    await term('crownJoint').click();
+    assert.equal((await info()).parts, 4);
+    await section.locator('#arch-generation-mode').selectOption('opening');
+    await page.mouse.move(350, 20);
+    assert.equal((await info()).feature, undefined);
+    await term('intrados').click();
+    assert.equal((await info()).feature, 'intrados');
+    await section.locator('#arch-generation-mode').selectOption('body');
+    await chooseFamily(section, 'elliptic');
+    await side('math').click();
+    await section.locator('[data-arch-property=foci]').click();
+    assert.equal((await info()).parts, 4);
+    await capture(page, size + '-3d-fuochi');
+    await section.locator('[data-arch-cancel]').click();
+    await waitWorkspaceClosed(page);
+}
+
 async function referenceComparisons(page, size) {
     await open(page);
     const section = page.locator('#arch-workspace');
@@ -1384,7 +1463,14 @@ async function run() {
                     console.log('M14 UI', size, 'PASS');
                     continue;
                 }
+                if (process.env.SCHAD_ARCH_PREVIEW_REFERENCES_ONLY) {
+                    await previewReferences(page, size);
+                    assert.deepEqual(page.errors, []);
+                    console.log('Riferimenti 3D', size, 'PASS');
+                    continue;
+                }
                 if (process.env.SCHAD_ARCH_SEMANTIC_ONLY) {
+                    await previewReferences(page, size);
                     await referenceComparisons(page, size);
                     await semanticLegend(page, size);
                     await checkAnnotationCombinations(page, size);

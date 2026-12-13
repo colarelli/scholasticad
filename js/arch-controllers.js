@@ -7,7 +7,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     const numeric = ScholastiCADLessonDimensionDraft;
     const panel = $element[0];
     const canvasHost = panel.querySelector('.arch-preview-3d');
-    let session, preview, observer, previewMesh, model, sceneContext, backgrounds, outlineMaterial, previewParts;
+    let session, preview, observer, previewMesh, model, sceneContext, backgrounds, outlineMaterial, previewParts, previewReference;
     const seeds = {};
     let riseDrafts;
     const color = 0x5ca7b7;
@@ -428,8 +428,33 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         preview.render();
     }
 
+    function clearPreviewReference() {
+        if (!previewReference) return;
+        previewMesh.remove(previewReference);
+        previewReference.userData.dispose();
+        previewReference = null;
+    }
+
+    function updatePreviewReference() {
+        clearPreviewReference();
+        const feature = $scope.activeReference();
+        if (previewMesh && feature) {
+            const sector = $scope.hoveredReference ? $scope.hoveredReference.part : $scope.referencePart;
+            previewReference = ScholastiCADArchPreviewReference.build(
+                model, $scope.drawing, feature, sector, previewMesh, previewParts);
+            previewMesh.add(previewReference);
+        }
+        preview?.render();
+    }
+
+    $scope.$watchGroup([
+        $scope.activeReference,
+        () => $scope.hoveredReference ? $scope.hoveredReference.part : $scope.referencePart
+    ], updatePreviewReference);
+
     function releaseMesh() {
         if (!previewMesh) return;
+        clearPreviewReference();
         if (preview) preview.removeMesh(previewMesh);
         for (const part of previewParts ?? []) {
             previewMesh.remove(part);
@@ -532,6 +557,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         }
         if (preview) preview.addMesh(previewMesh);
         drawPreview();
+        updatePreviewReference();
         schedulePreviewFit();
     };
 

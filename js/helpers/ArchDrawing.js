@@ -56,14 +56,16 @@
             : [screenPoint(leftCenter, 'O')];
         const circles = ellipse ? [] : centers.map(center => ({...center, radius: inner.radius * scale}));
         const radiusMark = Math.min(21, inner.radius * scale * 0.45);
-        const angles = ellipse ? [] : centers.map((center, i) => {
+        const angleMarks = ellipse ? [] : centers.map((center, i) => {
             const sign = i ? -1 : 1;
             const start = sign * inner.start;
             const end = sign * (pointed ? inner.end : -inner.start);
-            const at = angle => [center.x + radiusMark * Math.sin(angle), center.y - radiusMark * Math.cos(angle)].join(',');
-            return 'M' + at(start) + ' A' + radiusMark + ',' + radiusMark + ' 0 ' +
+            const at = angle => [center.x + radiusMark * Math.sin(angle), center.y - radiusMark * Math.cos(angle)];
+            const svg = 'M' + at(start) + ' A' + radiusMark + ',' + radiusMark + ' 0 ' +
                 (model.angle > Math.PI ? 1 : 0) + ',' + (i ? 0 : 1) + ' ' + at(end);
+            return {svg, points: Array.from({length: 33}, (_, step) => at(start + (end - start) * step / 32))};
         });
+        const angles = angleMarks.map(mark => mark.svg);
         if (ellipse) {
             guideLines.splice(2, guideLines.length - 2,
                 horizontal(-a, a, 0, 'axes'), vertical(0, 0, f, 'axes'));
@@ -137,12 +139,16 @@
         const keyJoint = joints.length && recipe.count % 2 === 0 ? joints[recipe.count / 2 - 1] : null;
         const segmentPath = s => `M${s.x1},${s.y1} L${s.x2},${s.y2}`;
         const intrados = path(model.intrados), extrados = path(model.extrados);
+        const measureSegments = {
+            spring: guideLines[0], span: horizontal(-a, a, 0), rise: vertical(0, 0, f), thickness, leg,
+            innerWidth: horizontal(-innerWidth / 2, innerWidth / 2, inner.cy)
+        };
         const names = [
             {id: 'intrados', path: intrados, sample: 'inner'},
             {id: 'extrados', path: extrados, sample: 'outer'},
-            {id: 'spring', path: segmentPath(guideLines[0]), sample: 'axis'},
-            {id: 'span', path: segmentPath(horizontal(-a, a, 0)), sample: 'measure'},
-            {id: 'rise', path: segmentPath(vertical(0, 0, f)), sample: 'vertical'},
+            {id: 'spring', path: segmentPath(measureSegments.spring), sample: 'axis'},
+            {id: 'span', path: segmentPath(measureSegments.span), sample: 'measure'},
+            {id: 'rise', path: segmentPath(measureSegments.rise), sample: 'vertical'},
             {id: 'thickness', path: recipe.mode === 'opening' ? '' : segmentPath(thickness), sample: round ? 'measure' : 'oblique'},
             {id: 'leg', path: leg && segmentPath(leg), sample: 'vertical'},
             {id: 'voussoir', path: parts.join(' '), sample: 'surface', surface: true},
@@ -154,8 +160,8 @@
             ? [{symbol: 'O', id: 'center'}, ...(centers.length > 1 ? [{symbol: 'F₁, F₂', id: 'foci'}] : []),
                 {symbol: 'a, b', id: 'semiaxes', sample: 'axis'}]
             : [{symbol: pointed ? 'O₁, O₂' : 'O', id: 'center'}, {symbol: 'r', id: 'radius', sample: 'radius'}, {symbol: 'α', id: 'angle', sample: 'angle'}];
-        return {outline, joints, parts, names, symbols, keyOutline, comparison, scale, x0: x(0), y0: y(0),
-            guideLines, centers, circles, angles, centerOutside, crown: screenPoint(crown),
+        return {outline, joints, parts, names, symbols, measureSegments, keyOutline, comparison, scale, x0: x(0), y0: y(0),
+            guideLines, centers, circles, angles, angleMarks, centerOutside, crown: screenPoint(crown),
             feet: [screenPoint(start), screenPoint(rightFoot)], dimensions, extension};
 
     }

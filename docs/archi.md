@@ -157,4 +157,11 @@ La selezione riprende il contrasto, il tratto marcato, i punti e la campitura de
 
 Luce, freccia e spessore mostrano la linea di misura, gli estremi e i richiami pertinenti. Nel tutto sesto la misura dello spessore è riportata fuori dall’appoggio. Nelle altre famiglie la misura segue il riferimento geometrico della costruzione, compresa la normale dell’ellisse. Con la sola Nomenclatura, la selezione mostra il termine in alto nel prospetto e lascia i valori numerici al livello Quote. Legenda, Lessico e interazione diretta condividono la selezione.
 
-Le lezioni geometriche costruiscono i richiami tridimensionali da riferimenti definiti nella scena del solido. In Archi la lettura rimane nel prospetto, dove centri, fuochi, linee d’imposta e quote appartengono a una sezione precisa. Il collaudo di riferimento è `SCHAD_ARCH_SEMANTIC_ONLY=1` con `tests/regression/settings/arch-workspace.cjs`. Le immagini di confronto sono nella cartella interna Engineering `.test-driven/evidence/archi-evidenziazioni`.
+Le lezioni geometriche costruiscono i richiami tridimensionali da riferimenti definiti nella scena del solido. Il collaudo di riferimento è `SCHAD_ARCH_SEMANTIC_ONLY=1` con `tests/regression/settings/arch-workspace.cjs`. Le immagini di confronto sono nella cartella interna Engineering `.test-driven/evidence/archi-evidenziazioni`.
+
+
+### Evidenziazioni nell’anteprima 3D
+
+La stessa selezione del prospetto, della legenda, del Lessico e delle proprietà agisce nell’anteprima. Intradosso ed estradosso seguono le superfici estruse. I conci si evidenziano per intero e dei giunti si mostrano le tracce visibili sulle facce anteriore e posteriore. Luce, freccia, spessore, linea d’imposta e riferimenti matematici sono disegnati nella sezione a metà profondità. I riferimenti seguono la posa della bozza e restano separati dai materiali e dalla geometria salvata nel progetto.
+
+La prova mirata in Chrome si esegue con `SCHAD_ARCH_PREVIEW_REFERENCES_ONLY=1` e `tests/regression/settings/arch-workspace.cjs`. Le immagini si trovano nella sottocartella Engineering `archi-evidenziazioni/preview-3d`.
