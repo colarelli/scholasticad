@@ -46,11 +46,11 @@
         const guideLines = [
             horizontal(-half - 12 / scale, half + 12 / scale, 0, 'spring'),
             vertical(0, Math.min(lower, -12 / scale), outer.apex + 16 / scale, 'axis'),
-            line(leftCenter, start, 'radius'),
-            line(leftCenter, crown, 'radius')
+            {...line(leftCenter, start, 'radius'), angleSide: true},
+            {...line(leftCenter, crown, 'radius'), angleSide: pointed}
         ];
-        guideLines.push(line(rightCenter, rightFoot, 'radius'));
-        if (pointed) guideLines.push(line(rightCenter, crown, 'radius'));
+        guideLines.push({...line(rightCenter, rightFoot, 'radius'), angleSide: true});
+        if (pointed) guideLines.push({...line(rightCenter, crown, 'radius'), angleSide: true});
         const centers = pointed
             ? [screenPoint(leftCenter, 'O₁'), screenPoint(rightCenter, 'O₂')]
             : [screenPoint(leftCenter, 'O')];

@@ -307,6 +307,9 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         controlContent.scrollTop = 0;
     };
     $scope.isDimensionVisible = feature => $scope.layers.dimensions || $scope.isMathReference(feature);
+    $scope.isActiveMeasure = feature => $scope.isMathReference(feature) ||
+        $scope.activeName()?.id === feature;
+    $scope.isNameMeasure = feature => $scope.drawing.dimensions.some(dimension => dimension.feature === feature);
     $scope.hasConstructionReference = () => ['center', 'foci', 'radius', 'axes', 'angle'].includes($scope.activeReference());
     function startArchitectureWork() {
         if ($scope.catalogWork?.family === $scope.family) return;

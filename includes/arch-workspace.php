@@ -48,14 +48,18 @@
                             <g ng-if="layers.construction || hasConstructionReference()" class="arch-construction">
                                 <circle ng-if="layers.construction" ng-repeat="circle in drawing.circles track by $index"
                                     ng-attr-cx="[[circle.x]]" ng-attr-cy="[[circle.y]]" ng-attr-r="[[circle.radius]]" class="arch-guide-circle"></circle>
-                                <line ng-repeat="line in drawing.guideLines track by $index" ng-if="layers.construction || isMathReference(line.feature)"
-                                    ng-attr-x1="[[line.x1]]" ng-attr-y1="[[line.y1]]" ng-attr-x2="[[line.x2]]" ng-attr-y2="[[line.y2]]"
-                                    ng-class="{'arch-highlight': isMathReference(line.feature), 'arch-radius': line.feature === 'radius'}"></line>
+                                <g ng-repeat="line in drawing.guideLines track by $index"
+                                    ng-if="layers.construction || isMathReference(line.feature) || (line.angleSide && isMathReference('angle'))">
+                                    <line ng-attr-x1="[[line.x1]]" ng-attr-y1="[[line.y1]]" ng-attr-x2="[[line.x2]]" ng-attr-y2="[[line.y2]]"
+                                        ng-class="{'arch-highlight': isMathReference(line.feature), 'arch-angle-side': line.angleSide && isMathReference('angle'), 'arch-radius': line.feature === 'radius'}"></line>
+                                    <circle ng-if="isMathReference(line.feature)" class="arch-focus-point"
+                                        ng-attr-cx="[[line.x2]]" ng-attr-cy="[[line.y2]]" r="2.6"></circle>
+                                </g>
                                 <path class="arch-angle" ng-repeat="angle in drawing.angles track by $index"
                                     ng-if="layers.construction || isMathReference('angle')" ng-attr-d="[[angle]]"
                                     ng-class="{'arch-highlight': isMathReference('angle')}"></path>
                                 <g ng-repeat="center in drawing.centers track by $index" ng-if="layers.construction || isMathReference(center.label[0] === 'F' ? 'foci' : 'center') || isMathReference('radius') || isMathReference('angle')">
-                                    <circle class="arch-center" ng-class="{'arch-highlight': isMathReference(center.label[0] === 'F' ? 'foci' : 'center')}"
+                                    <circle class="arch-center" ng-class="{'arch-focus-point': isMathReference(center.label[0] === 'F' ? 'foci' : 'center') || isMathReference('radius') || isMathReference('angle')}"
                                         ng-attr-cx="[[center.x]]" ng-attr-cy="[[center.y]]" r="3.5"></circle>
                                     <text ng-attr-x="[[center.tx]]" ng-attr-y="[[center.ty]]">[[center.label]]</text>
                                 </g>
@@ -65,14 +69,21 @@
                             </g>
                             <g class="arch-dimensions">
                                 <line class="arch-extension" ng-repeat="line in drawing.extension track by $index"
-                                    ng-if="isDimensionVisible(line.feature)" ng-attr-x1="[[line.x1]]" ng-attr-y1="[[line.y1]]"
+                                    ng-if="isDimensionVisible(line.feature) || isActiveMeasure(line.feature)"
+                                    ng-class="{'arch-focus-rule': isActiveMeasure(line.feature)}" ng-attr-x1="[[line.x1]]" ng-attr-y1="[[line.y1]]"
                                     ng-attr-x2="[[line.x2]]" ng-attr-y2="[[line.y2]]"></line>
-                                <g ng-repeat="dim in drawing.dimensions track by dim.key" ng-if="isDimensionVisible(dim.feature)">
-                                    <line class="arch-dimension" ng-class="{'arch-highlight': isMathReference(dim.feature), 'arch-rise': dim.key === 'rise'}"
+                                <g ng-repeat="dim in drawing.dimensions track by dim.key"
+                                    ng-if="isDimensionVisible(dim.feature) || isActiveMeasure(dim.feature)"
+                                    ng-class="{'arch-focus-measure': isActiveMeasure(dim.feature)}">
+                                    <line class="arch-dimension" ng-class="{'arch-highlight': isActiveMeasure(dim.feature), 'arch-rise': dim.key === 'rise'}"
                                         ng-attr-x1="[[dim.x1]]" ng-attr-y1="[[dim.y1]]" ng-attr-x2="[[dim.x2]]" ng-attr-y2="[[dim.y2]]"></line>
-                                    <line class="arch-extension" ng-if="dim.leader" ng-attr-x1="[[dim.tx]]" ng-attr-y1="[[dim.ty + 3]]"
+                                    <g ng-if="isActiveMeasure(dim.feature)" aria-hidden="true">
+                                        <circle class="arch-focus-point" ng-attr-cx="[[dim.x1]]" ng-attr-cy="[[dim.y1]]" r="2.6"></circle>
+                                        <circle class="arch-focus-point" ng-attr-cx="[[dim.x2]]" ng-attr-cy="[[dim.y2]]" r="2.6"></circle>
+                                    </g>
+                                    <line class="arch-extension" ng-if="dim.leader && isDimensionVisible(dim.feature)" ng-attr-x1="[[dim.tx]]" ng-attr-y1="[[dim.ty + 3]]"
                                         ng-attr-x2="[[dim.x2]]" ng-attr-y2="[[dim.y2]]"></line>
-                                    <text ng-attr-x="[[dim.tx]]" ng-attr-y="[[dim.ty]]"
+                                    <text ng-if="isDimensionVisible(dim.feature)" ng-attr-x="[[dim.tx]]" ng-attr-y="[[dim.ty]]"
                                         ng-attr-transform="[[dim.rotate ? 'rotate(-90 ' + dim.tx + ' ' + dim.ty + ')' : '']]">[[dim.symbol]] = [[formatArch(dim.value)]] mm</text>
                                 </g>
                             </g>
@@ -82,7 +93,7 @@
                                     ng-attr-class="arch-coded arch-coded-[[term.sample]]" ng-attr-d="[[term.path]]"></path>
                             </g>
                             <path ng-if="activeName()" class="arch-highlight arch-name-highlight"
-                                ng-class="{'arch-highlight-surface': activeName().surface}"
+                                ng-class="{'arch-highlight-surface': activeName().surface, 'arch-measured-reference': isNameMeasure(activeName().id), 'arch-spring-highlight': activeName().id === 'spring'}"
                                 ng-attr-data-arch-highlight="[[activeName().id]]"
                                 ng-attr-d="[[activeNamePath(activeName())]]"></path>
                             <g ng-if="layers.names" class="arch-hit-targets" aria-hidden="true">
@@ -103,6 +114,7 @@
                             </g>
                         </g>
                     </svg>
+                    <div class="arch-reference-caption" ng-if="activeName()">[[i18n.t('arch.' + activeName().id)]]</div>
                     <button class="btn btn-default arch-fit-construction" type="button"
                         ng-if="layers.construction && drawing.centerOutside" ng-click="fitFrontConstruction()">
                         [[i18n.t('arch.fitConstruction')]]

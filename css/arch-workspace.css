@@ -20,6 +20,8 @@
     --arch-surface: #eff7f9;
     --arch-context: #e6f0f3;
     --arch-active: #bfe7ee;
+    --arch-lesson-focus: #a04712;
+    --arch-lesson-focus-bg: #fff3e7;
     position: fixed;
     inset: 0;
     z-index: 1200;
@@ -273,10 +275,37 @@
 .arch-coded-axis { stroke: #566a73; stroke-dasharray: 4 3; }
 
 .arch-front .arch-highlight {
-    stroke: #a04712;
-    stroke-width: 2.7;
+    stroke: var(--arch-lesson-focus);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
     stroke-dasharray: none;
+    vector-effect: non-scaling-stroke;
 }
+
+.arch-front .arch-angle-side,
+.arch-front .arch-focus-rule {
+    stroke: var(--arch-lesson-focus);
+    stroke-width: 1.5;
+    stroke-opacity: 1;
+    stroke-dasharray: 4 3;
+    vector-effect: non-scaling-stroke;
+}
+
+.arch-front .arch-focus-point {
+    fill: var(--arch-lesson-focus);
+    stroke: #fff;
+    stroke-width: 1.6;
+    paint-order: stroke fill;
+    vector-effect: non-scaling-stroke;
+}
+
+.arch-front .arch-focus-measure .arch-dimension {
+    marker-start: none;
+    marker-end: none;
+}
+
+.arch-front .arch-focus-measure text { fill: var(--arch-lesson-focus); }
 
 .arch-glossary dl, .arch-math-content {
     margin: 0;
@@ -655,7 +684,13 @@
     color: var(--arch-ink);
     text-align: start;
 }
-.arch-glossary button[aria-pressed="true"] { background: var(--arch-active); }
+.arch-glossary button[aria-pressed="true"],
+.arch-name-item[aria-pressed="true"] {
+    background: var(--arch-lesson-focus-bg);
+    color: var(--arch-lesson-focus);
+    box-shadow: inset 0 -2px var(--arch-lesson-focus);
+    font-weight: 700;
+}
 
 .arch-architecture a { color: #24566f; text-decoration: underline; text-underline-offset: .15em; }
 
@@ -667,7 +702,10 @@
     stroke-width: 1.25;
     vector-effect: non-scaling-stroke;
 }
-.arch-front .arch-joint.arch-highlight { stroke: #aa551d; stroke-width: 2; }
+.arch-front .arch-joint.arch-highlight {
+    stroke: var(--arch-lesson-focus);
+    stroke-width: 3.5;
+}
 
 /* The compact toolbar spans the preview, but blank space must pass drags to the canvas. */
 .arch-preview-area .panels-buttons { pointer-events: none; }
@@ -699,7 +737,7 @@
     font-size: 13px;
 }
 .arch-name-item.arch-name-active { background: var(--arch-context); }
-.arch-name-item[aria-pressed="true"] { border-color: #913f15; font-weight: 700; }
+.arch-name-item[aria-pressed="true"] { background: var(--arch-lesson-focus-bg); }
 
 .arch-sample {
     display: inline-block;
@@ -718,10 +756,22 @@
 .arch-front .arch-name-highlight {
     pointer-events: none;
     fill: none;
-    stroke-width: 3;
-    vector-effect: non-scaling-stroke;
 }
-.arch-front .arch-highlight-surface { fill: #eab254; fill-opacity: .38; }
+.arch-front .arch-name-highlight.arch-measured-reference { stroke-width: 1.6; }
+.arch-front .arch-spring-highlight { stroke-dasharray: 8 4; }
+.arch-front .arch-highlight-surface { fill: var(--arch-lesson-focus); fill-opacity: .27; }
+
+.arch-reference-caption {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    padding: 2px 6px;
+    border-bottom: 2px solid currentColor;
+    background: var(--arch-lesson-focus-bg);
+    color: var(--arch-lesson-focus);
+    font-weight: 700;
+    pointer-events: none;
+}
 .arch-front .arch-hit-line {
     fill: none;
     stroke: transparent;

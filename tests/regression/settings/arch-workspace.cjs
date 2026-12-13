@@ -1100,6 +1100,8 @@ async function semanticLegend(page, size) {
     await section.locator('[data-arch-input=leg]').fill('24');
     await term('leg').click();
     await matchHighlight('leg');
+    await page.mouse.move(350, 20);
+    await capture(page, size + '-vano-tratto-rettilineo');
     await section.locator('#arch-generation-mode').selectOption('body');
     for (const family of ['segmental', 'pointed', 'horseshoe', 'elliptic']) {
         await chooseFamily(section, family);
@@ -1107,15 +1109,83 @@ async function semanticLegend(page, size) {
         await matchHighlight('intrados');
         await term('thickness').click();
         await matchHighlight('thickness');
+        await page.mouse.move(350, 20);
+        await capture(page, size + '-' + family + '-spessore');
     }
     await section.locator('[ng-model="layers.comparison"]').check();
     assert.match(await section.locator('.arch-construction-key').innerText(), /ribassato circolare/);
     await section.locator('[data-arch-side=math]').click();
     await page.mouse.move(900, 20);
     await section.locator('[data-arch-property=foci]').click();
-    assert.equal(await section.locator('.arch-construction .arch-center.arch-highlight').count(), 2);
+    assert.equal(await section.locator('.arch-construction .arch-center.arch-focus-point').count(), 2);
     assert.equal(await layer('construction').isChecked(), false);
     await capture(page, size + '-ellittico-fuochi');
+    await section.locator('[data-arch-cancel]').click();
+    await waitWorkspaceClosed(page);
+}
+
+async function referenceComparisons(page, size) {
+    await open(page);
+    const section = page.locator('#arch-workspace');
+    const side = id => section.locator(`[data-arch-side=${id}]`);
+    const layer = id => section.locator(`[data-arch-layer=${id}]`);
+    const dimensions = section.locator('.arch-dimensions');
+    const measure = dimensions.locator('.arch-focus-measure');
+    const view = section.locator('.arch-front');
+    const snapshot = () => view.evaluate(element => ({
+        viewBox: element.getAttribute('viewBox'),
+        outline: element.querySelector('.arch-outline').getAttribute('d')
+    }));
+    const clearHover = () => page.mouse.move(350, 20);
+
+    await layer('dimensions').uncheck();
+    await layer('construction').uncheck();
+    await side('glossary').click();
+    async function compare(id, selector, expected, count = 1) {
+        const button = section.locator(`[data-arch-${selector}=${id}]`);
+        await button.scrollIntoViewIfNeeded();
+        await clearHover();
+        const original = await snapshot();
+        const ref = section.locator(expected);
+        assert.equal(await ref.count(), 0, id);
+        await capture(page, `${size}-${id}-no`);
+        await button.click();
+        await clearHover();
+        assert.equal(await ref.count(), count, id);
+        assert.deepEqual(await snapshot(), original, id);
+        if (selector === 'glossary') assert.equal(await dimensions.locator('text').count(), 0, id);
+        await capture(page, `${size}-${id}-si`);
+        await button.click();
+        await clearHover();
+        assert.equal(await ref.count(), 0, id);
+    }
+    for (const id of ['thickness', 'span', 'rise']) {
+        await compare(id, 'glossary', '.arch-focus-measure .arch-focus-point', 2);
+    }
+    for (const id of ['intrados', 'extrados', 'spring']) {
+        await compare(id, 'glossary', `[data-arch-highlight=${id}]`);
+    }
+    await side('math').click();
+    await compare('radius', 'property', '.arch-construction .arch-radius.arch-highlight', 3);
+    await compare('angle', 'property', '.arch-construction .arch-angle-side', 2);
+    await side('parameters').click();
+    await chooseFamily(section, 'elliptic');
+    await side('math').click();
+    await compare('foci', 'property', '.arch-construction .arch-center.arch-focus-point', 2);
+    await side('parameters').click();
+    await chooseFamily(section, 'round');
+    await section.locator('#arch-generation-mode').selectOption('sectors');
+    await side('glossary').click();
+    for (const id of ['keySector', 'joints']) {
+        await compare(id, 'glossary', `[data-arch-highlight=${id}]`);
+    }
+
+    for (const id of ['dimensions', 'construction']) await layer(id).check();
+    await section.locator('[data-arch-name=thickness]').click();
+    await clearHover();
+    assert.equal(await measure.count(), 1);
+    assert.equal(await measure.locator('text').count(), 1);
+    await capture(page, `${size}-tutti-livelli-spessore`);
     await section.locator('[data-arch-cancel]').click();
     await waitWorkspaceClosed(page);
 }
@@ -1315,6 +1385,7 @@ async function run() {
                     continue;
                 }
                 if (process.env.SCHAD_ARCH_SEMANTIC_ONLY) {
+                    await referenceComparisons(page, size);
                     await semanticLegend(page, size);
                     await checkAnnotationCombinations(page, size);
                     assert.deepEqual(page.errors, []);
