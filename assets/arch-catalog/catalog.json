@@ -1,7 +1,15 @@
 [
   {
     "id": "colosseo",
-    "detail": {"x": 184, "y": 168, "width": 208, "height": 161},
+    "detail": {
+      "x": 184,
+      "y": 168,
+      "width": 208,
+      "height": 161,
+      "file": "colosseo-detail.webp",
+      "studyWidth": 1250,
+      "studyHeight": 969
+    },
     "family": "round",
     "it": {
       "name": "Colosseo",
@@ -34,7 +42,10 @@
       "source": "https://commons.wikimedia.org/wiki/File:Colosseum_in_Rome,_Italy_-_April_2007.jpg",
       "file": "colosseo.webp",
       "width": 640,
-      "height": 375
+      "height": 375,
+      "studyFile": "colosseo-study.webp",
+      "studyWidth": 1600,
+      "studyHeight": 939
     }
   },
   {
@@ -71,7 +82,10 @@
       "source": "https://commons.wikimedia.org/wiki/File:Pont_du_Gard_(01).jpg",
       "file": "pont-du-gard.webp",
       "width": 640,
-      "height": 427
+      "height": 427,
+      "studyFile": "pont-du-gard-study.webp",
+      "studyWidth": 1600,
+      "studyHeight": 1067
     }
   },
   {
@@ -104,7 +118,10 @@
       "source": "https://commons.wikimedia.org/wiki/File:Loggia_dell%27ospedale_degli_innocenti_01.JPG",
       "file": "innocenti.webp",
       "width": 640,
-      "height": 480
+      "height": 480,
+      "studyFile": "innocenti-study.webp",
+      "studyWidth": 1600,
+      "studyHeight": 1200
     }
   },
   {
@@ -137,7 +154,10 @@
       "source": "https://commons.wikimedia.org/wiki/File:Ponte_Vecchio_Arno_Florence.jpg",
       "file": "ponte-vecchio.webp",
       "width": 640,
-      "height": 426
+      "height": 426,
+      "studyFile": "ponte-vecchio-study.webp",
+      "studyWidth": 1280,
+      "studyHeight": 852
     }
   },
   {
@@ -174,7 +194,10 @@
       "source": "https://commons.wikimedia.org/wiki/File:Anji_(Zhaozhou)_Bridge_2011.jpg",
       "file": "anji.webp",
       "width": 640,
-      "height": 425
+      "height": 425,
+      "studyFile": "anji-study.webp",
+      "studyWidth": 1600,
+      "studyHeight": 1063
     }
   },
   {
@@ -211,7 +234,10 @@
       "source": "https://commons.wikimedia.org/wiki/File:St_denis_nave.jpg",
       "file": "saint-denis.webp",
       "width": 360,
-      "height": 480
+      "height": 480,
+      "studyFile": "saint-denis-study.webp",
+      "studyWidth": 900,
+      "studyHeight": 1200
     }
   },
   {
@@ -248,7 +274,10 @@
       "source": "https://commons.wikimedia.org/wiki/File:Interior_view_of_the_nave_and_altar_at_Notre-Dame_de_Paris.jpg",
       "file": "notre-dame.webp",
       "width": 640,
-      "height": 447
+      "height": 447,
+      "studyFile": "notre-dame-study.webp",
+      "studyWidth": 1280,
+      "studyHeight": 894
     }
   },
   {
@@ -285,7 +314,10 @@
       "source": "https://commons.wikimedia.org/wiki/File:Sultan_Hassan_Mosque_in_cairo.jpg",
       "file": "sultan-hasan.webp",
       "width": 640,
-      "height": 424
+      "height": 424,
+      "studyFile": "sultan-hasan-study.webp",
+      "studyWidth": 1280,
+      "studyHeight": 848
     }
   },
   {
@@ -322,7 +354,10 @@
       "source": "https://commons.wikimedia.org/wiki/File:Arcos_interiores_Mezquita_de_C%C3%B3rdoba_11.jpg",
       "file": "cordova.webp",
       "width": 640,
-      "height": 480
+      "height": 480,
+      "studyFile": "cordova-study.webp",
+      "studyWidth": 1280,
+      "studyHeight": 960
     }
   },
   {
@@ -359,7 +394,10 @@
       "source": "https://commons.wikimedia.org/wiki/File:Entrada_Principal_Arco_de_herradura_visigodo_Ermita_San_Juan_de_Ba%C3%B1os.JPG",
       "file": "san-juan.webp",
       "width": 360,
-      "height": 480
+      "height": 480,
+      "studyFile": "san-juan-study.webp",
+      "studyWidth": 900,
+      "studyHeight": 1200
     }
   },
   {
@@ -396,7 +434,10 @@
       "source": "https://commons.wikimedia.org/wiki/File:Madinat_al-Zahra_Salon_Rico_exterior_arcade_IMG_1062.jpg",
       "file": "medina-azahara.webp",
       "width": 640,
-      "height": 480
+      "height": 480,
+      "studyFile": "medina-azahara-study.webp",
+      "studyWidth": 1600,
+      "studyHeight": 1200
     }
   },
   {
@@ -435,9 +476,12 @@
       "license": "CC BY-SA 2.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
       "source": "https://commons.wikimedia.org/wiki/File:Waterloo_Bridge_(22427758288).jpg",
-      "file": "waterloo.webp",
-      "width": 1200,
-      "height": 753
+      "file": "waterloo-thumb.webp",
+      "width": 480,
+      "height": 301,
+      "studyFile": "waterloo.webp",
+      "studyWidth": 1200,
+      "studyHeight": 753
     }
   }
 ]

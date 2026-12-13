@@ -134,3 +134,34 @@ M14 porta il prospetto a sinistra e dispone anteprima e controlli nella colonna 
 M15 distingue **Corpo**, **Vano** e **Arco per conci**. Il numero di conci si imposta con la maniglia numerica e lo slider da 3 a 25. I colori della chiave e dei pezzi adiacenti aiutano a leggere l’anteprima. In scena i conci ricevono il colore base del generatore. Si sceglie la suddivisione alla creazione del tutto sesto. Ogni concio inserito si può riaprire e modificare con il proprio indice e la propria posa. Parametri, Proprietà e formule e Lessico sono viste alternative della stessa colonna, con il prospetto sempre visibile.
 
 M16 apre **Nell’architettura** dalla barra inferiore. La vista mostra un’opera alla volta, con fotografia principale ingrandibile, dettaglio dove disponibile, indicazione di cosa osservare e schema ideale della tipologia. La fascia delle miniature passa alle altre opere della stessa famiglia. Crediti, licenze e fonti sono accessibili nella scheda. **Torna alla modellazione** ed Esc conservano parametri, modalità, livelli e inquadrature della bozza, senza inserimenti in History.
+
+## Rifinitura conclusiva prima della review disciplinare
+
+La preview inquadra la geometria nella sua posa effettiva all’apertura, al cambio di famiglia in automatico e con Home. Durante il trascinamento degli slider la camera resta ferma. A modifica conclusa, la vista automatica si adatta se il modello esce dal campo. Zoom e orbita scelti dall’utente restano attivi fino a Home. Piani e solidi contestuali mantengono le proprie dimensioni.
+
+Le linguette della colonna destra restano visibili mentre scorrono parametri, formule e Lessico. Gli avvisi hanno uno spazio dedicato. Le quote numeriche appaiono con Quote o quando si seleziona deliberatamente una misura in Proprietà e formule. La selezione nel Lessico evidenzia il riferimento con la sola Nomenclatura. I contorni dei conci sono visibili in 3D e si applicano soltanto alla preview.
+
+In **Nell’architettura**, il selettore conserva le miniature e la foto principale usa la copia di studio locale. Le copie di studio misurano da 1200 a 1600 px sul lato lungo. Per il Colosseo il dettaglio da 1250 px deriva da un nuovo ritaglio dell’originale con attribuzione a David Iliff e licenza CC BY-SA 3.0. Clic, trascinamento e Home controllano la fotografia. Gli schemi mostrano linea d’imposta, asse e riferimenti della famiglia a scopo didattico.
+
+## Prospetto interattivo e nomenclatura
+
+Le quote restano nel disegno con simboli e misure. Nel tutto sesto lo spessore si quota orizzontalmente all’imposta lungo un raggio. Per i profili a più centri il riferimento segue il raggio del ramo e per l’ellisse segue la normale. La costruzione usa simboli, punti e tratti ausiliari, con una chiave sintetica alla base del prospetto. La curva tratteggiata del confronto ellittico indica il ribassato circolare a pari luce e freccia.
+
+La Nomenclatura usa una fascia con campioni grafici fuori dall’SVG. Passare su una voce evidenzia temporaneamente il riferimento; clic, tocco e tastiera fissano o deselezionano la voce. Il Lessico usa gli stessi riferimenti e attiva Nomenclatura all’apertura. Una proprietà matematica può mostrare il proprio riferimento con i livelli generali disattivati. La selezione di un termine non aggiunge una misura numerica al disegno.
+
+Nel prospetto si possono interrogare direttamente curve, linea d’imposta, quote visibili, giunti e singoli conci. I bersagli invisibili distinguono il clic dal trascinamento. Quote, curve e giunti hanno precedenza sulla superficie del concio. Quando più bersagli della stessa priorità si sovrappongono, per esempio vicino a due curve con spessore minimo, la scelta resta disponibile nella legenda. Il pannello delle voci rimane in scala d’interfaccia durante lo zoom.
+
+## Evidenziazioni disciplinari nel prospetto
+
+La selezione riprende il contrasto, il tratto marcato, i punti e la campitura delle lezioni geometriche. Intradosso ed estradosso si evidenziano per intero con un tratto marcato e un alone chiaro. Gli spessori dei due tratti restano costanti sullo schermo durante lo zoom. I riferimenti lineari conservano il loro significato grafico. La linea d’imposta resta tratteggiata e, per l’angolo, l’arco è accompagnato dai lati della costruzione. Per i conci, la campitura della selezione si distingue dal colore ordinario della chiave. Giunti e giunto in chiave mantengono il proprio tracciato.
+
+Luce, freccia e spessore mostrano la linea di misura, gli estremi e i richiami pertinenti. Nel tutto sesto la misura dello spessore è riportata fuori dall’appoggio. Nelle altre famiglie la misura segue il riferimento geometrico della costruzione, compresa la normale dell’ellisse. Con la sola Nomenclatura, la selezione mostra il termine in alto nel prospetto e lascia i valori numerici al livello Quote. Legenda, Lessico e interazione diretta condividono la selezione.
+
+Le lezioni geometriche costruiscono i richiami tridimensionali da riferimenti definiti nella scena del solido. Il collaudo di riferimento è `SCHAD_ARCH_SEMANTIC_ONLY=1` con `tests/regression/settings/arch-workspace.cjs`. Le immagini di confronto sono nella cartella interna Engineering `.test-driven/evidence/archi-evidenziazioni`.
+
+
+### Evidenziazioni nell’anteprima 3D
+
+La stessa selezione del prospetto, della legenda, del Lessico e delle proprietà agisce nell’anteprima. Intradosso ed estradosso seguono le superfici estruse. I conci si evidenziano per intero e dei giunti si mostrano le tracce visibili sulle facce anteriore e posteriore. Luce, freccia, spessore, linea d’imposta e riferimenti matematici sono disegnati nella sezione a metà profondità. I riferimenti seguono la posa della bozza e restano separati dai materiali e dalla geometria salvata nel progetto.
+
+La prova mirata in Chrome si esegue con `SCHAD_ARCH_PREVIEW_REFERENCES_ONLY=1` e `tests/regression/settings/arch-workspace.cjs`. Le immagini si trovano nella sottocartella Engineering `archi-evidenziazioni/preview-3d`.

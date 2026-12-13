@@ -46,24 +46,26 @@
         const guideLines = [
             horizontal(-half - 12 / scale, half + 12 / scale, 0, 'spring'),
             vertical(0, Math.min(lower, -12 / scale), outer.apex + 16 / scale, 'axis'),
-            line(leftCenter, start, 'radius'),
-            line(leftCenter, crown, 'radius')
+            {...line(leftCenter, start, 'radius'), angleSide: true},
+            {...line(leftCenter, crown, 'radius'), angleSide: pointed}
         ];
-        guideLines.push(line(rightCenter, rightFoot, 'radius'));
-        if (pointed) guideLines.push(line(rightCenter, crown, 'radius'));
+        guideLines.push({...line(rightCenter, rightFoot, 'radius'), angleSide: true});
+        if (pointed) guideLines.push({...line(rightCenter, crown, 'radius'), angleSide: true});
         const centers = pointed
             ? [screenPoint(leftCenter, 'O₁'), screenPoint(rightCenter, 'O₂')]
             : [screenPoint(leftCenter, 'O')];
         const circles = ellipse ? [] : centers.map(center => ({...center, radius: inner.radius * scale}));
         const radiusMark = Math.min(21, inner.radius * scale * 0.45);
-        const angles = ellipse ? [] : centers.map((center, i) => {
+        const angleMarks = ellipse ? [] : centers.map((center, i) => {
             const sign = i ? -1 : 1;
             const start = sign * inner.start;
             const end = sign * (pointed ? inner.end : -inner.start);
-            const at = angle => [center.x + radiusMark * Math.sin(angle), center.y - radiusMark * Math.cos(angle)].join(',');
-            return 'M' + at(start) + ' A' + radiusMark + ',' + radiusMark + ' 0 ' +
+            const at = angle => [center.x + radiusMark * Math.sin(angle), center.y - radiusMark * Math.cos(angle)];
+            const svg = 'M' + at(start) + ' A' + radiusMark + ',' + radiusMark + ' 0 ' +
                 (model.angle > Math.PI ? 1 : 0) + ',' + (i ? 0 : 1) + ' ' + at(end);
+            return {svg, points: Array.from({length: 33}, (_, step) => at(start + (end - start) * step / 32))};
         });
+        const angles = angleMarks.map(mark => mark.svg);
         if (ellipse) {
             guideLines.splice(2, guideLines.length - 2,
                 horizontal(-a, a, 0, 'axes'), vertical(0, 0, f, 'axes'));
@@ -77,16 +79,31 @@
         const comparison = ellipse && f < a ? path(arch.resolve({...recipe, family: 'segmental', mode: 'opening', leg: 0}).intrados) : null;
         const centerOutside = centers.some(center => center.x < 14 || center.x > width - 14 ||
             center.y < 14 || center.y > height - 14);
-        const spanY = -19 / scale;
+        const spanY = -model.leg - 27 / scale;
         const riseX = half + 18 / scale;
+        const dimension = (segment, id, symbol, value, tx, ty, rotate = false) =>
+            ({...segment, key: id, symbol, value, tx, ty, rotate});
         const dimensions = [
-            {...horizontal(-a, a, spanY, 'span'), tx: x(0), ty: y(spanY) + 15, key: 'span', symbol: 'L', value: recipe.span},
-            {...vertical(riseX, 0, f, 'rise'), tx: x(riseX) - 6, ty: y(f / 2), key: 'rise', rotate: true, symbol: 'f', value: f},
-            {...line(radiusPoint, outerPoint, 'thickness'), tx: x(outerPoint.x) - 10,
-                ty: y(outerPoint.y) - 8, key: 'thickness', symbol: 't', value: recipe.thickness}
+            dimension(horizontal(-a, a, spanY, 'span'), 'span', 'L', recipe.span, x(0), y(spanY) + 13),
+            dimension(vertical(riseX, 0, f, 'rise'), 'rise', 'f', f, x(riseX) - 6, y(f / 2), true)
         ];
         const extension = [vertical(-a, 0, spanY - 5 / scale, 'span'), vertical(a, 0, spanY - 5 / scale, 'span'),
             horizontal(half, riseX + 5 / scale, 0, 'rise'), horizontal(0, riseX + 5 / scale, f, 'rise')];
+
+        const round = recipe.family === 'round';
+        const thickness = round ? horizontal(-outer.foot, -a, 0, 'thickness') : line(radiusPoint, outerPoint, 'thickness');
+        if (recipe.mode !== 'opening') {
+            if (round) {
+                const level = -9 / scale;
+                dimensions.push(dimension(horizontal(-outer.foot, -a, level, 'thickness'),
+                    'thickness', 't', recipe.thickness, x(-(outer.foot + a) / 2), y(level) + 13));
+                extension.push(vertical(-outer.foot, 0, level - 3 / scale, 'thickness'),
+                    vertical(-a, 0, level - 3 / scale, 'thickness'));
+            } else {
+                const tx = 104, ty = Math.max(19, y(outer.apex) - 16);
+                dimensions.push({...dimension(thickness, 'thickness', 't', recipe.thickness, tx, ty), leader: true});
+            }
+        }
         if (recipe.family === 'horseshoe') {
             const level = Math.max(outer.apex + 15 / scale, inner.cy + 16 / scale);
             dimensions.push({...horizontal(-innerWidth / 2, innerWidth / 2, level, 'innerWidth'),
@@ -94,42 +111,59 @@
             extension.push(vertical(-innerWidth / 2, inner.cy, level, 'innerWidth'),
                 vertical(innerWidth / 2, inner.cy, level, 'innerWidth'));
         }
-        const rightLabel = Math.min(385, x(half * 0.64));
-        const outerLabelPoint = arch.pointOnArc(outer, (outer.end + outer.start) * 0.34);
-        const labels = [
-            {id: 'intrados', tx: Math.min(x(0) - 20, x(radiusPoint.x) + 36), ty: Math.min(y(radiusPoint.y) + 22, y(0) - 12),
-                target: radiusPoint},
-            {id: 'extrados', tx: rightLabel, ty: Math.max(14, y(outer.apex) - 18),
-                target: {x: -outerLabelPoint.x, y: outerLabelPoint.y}},
-            {id: 'spring', tx: Math.min(350, x(half * 0.43)), ty: y(0) + 16,
-                target: {x: Math.min(half, a * 0.85), y: 0}},
-            {id: 'span', tx: x(0), ty: y(0) + 51, target: {x: 0, y: spanY}},
-            {id: 'rise', tx: Math.min(405, x(riseX) + 26), ty: y(f / 2) + 4, target: {x: riseX, y: f / 2}},
-            {id: 'thickness', tx: Math.max(38, x(-half * 0.85)), ty: Math.max(20, y(outer.apex) - 16), target: outerPoint}
-        ].map(label => ({...label, x: x(label.target.x), y: y(label.target.y)}));
-
-        if (recipe.mode === 'opening') {
-            const index = dimensions.findIndex(dim => dim.key === 'thickness');
-            dimensions.splice(index, 1);
-            if (model.leg > 0) dimensions.push({...vertical(riseX, -model.leg, 0, 'leg'), tx: x(riseX) - 6,
-                ty: y(-model.leg / 2), key: 'leg', rotate: true, symbol: 'h', value: model.leg});
+        const crowded = new Map();
+        for (const center of centers) {
+            const group = centers.find(other => Math.abs(center.x - other.x) < 14 && Math.abs(center.y - other.y) < 14);
+            const index = crowded.get(group) ?? 0;
+            crowded.set(group, index + 1);
+            center.tx = center.x + (index % 2 ? -13 : 11);
+            center.ty = center.y + (index < 2 ? -8 : 13);
         }
+
+        const leg = model.leg > 0 ? vertical(a, -model.leg, 0, 'leg') : null;
+        if (leg) dimensions.push(dimension(vertical(riseX, -model.leg, 0, 'leg'), 'leg', 'h', model.leg,
+            x(riseX) - 6, y(-model.leg / 2), true));
+
+        const step = (model.intrados.length - 1) / recipe.count;
         const joints = recipe.count && recipe.sector === undefined
             ? Array.from({length: recipe.count - 1}, (_, index) => {
-                const at = (index + 1) * (model.intrados.length - 1) / recipe.count;
+                const at = (index + 1) * step;
                 return line(model.intrados[at], model.extrados[at], 'sectorAngle');
             }) : [];
-        let keyOutline = null;
-        if (joints.length && recipe.count % 2) {
-            const step = (model.intrados.length - 1) / recipe.count;
-            const start = Math.floor(recipe.count / 2) * step;
-            const end = start + step + 1;
-            keyOutline = path(model.intrados.slice(start, end).concat(model.extrados.slice(start, end).reverse())) + ' Z';
-        }
-        return {outline, joints, keyOutline, comparison, scale, x0: x(0), y0: y(0), intrados: path(model.intrados), extrados: path(model.extrados),
-            guideLines, centers, circles, angles, centerOutside, crown: screenPoint(crown),
-            feet: [screenPoint(start), screenPoint(rightFoot)], dimensions, extension,
-            labels: recipe.mode === 'opening' ? labels.filter(label => !['extrados', 'thickness'].includes(label.id)) : labels};
+        const parts = joints.length ? Array.from({length: recipe.count}, (_, index) => {
+            const start = index * step, stop = start + step + 1;
+            return path(model.intrados.slice(start, stop).concat(model.extrados.slice(start, stop).reverse())) + ' Z';
+        }) : recipe.sector !== undefined ? [outline] : [];
+        const keyIndex = recipe.count % 2 ? Math.floor(recipe.count / 2) : -1;
+        const keyOutline = recipe.sector === undefined ? parts[keyIndex] : recipe.sector === keyIndex ? outline : null;
+        const keyJoint = joints.length && recipe.count % 2 === 0 ? joints[recipe.count / 2 - 1] : null;
+        const segmentPath = s => `M${s.x1},${s.y1} L${s.x2},${s.y2}`;
+        const intrados = path(model.intrados), extrados = path(model.extrados);
+        const measureSegments = {
+            spring: guideLines[0], span: horizontal(-a, a, 0), rise: vertical(0, 0, f), thickness, leg,
+            innerWidth: horizontal(-innerWidth / 2, innerWidth / 2, inner.cy)
+        };
+        const names = [
+            {id: 'intrados', path: intrados, sample: 'inner'},
+            {id: 'extrados', path: extrados, sample: 'outer'},
+            {id: 'spring', path: segmentPath(measureSegments.spring), sample: 'axis'},
+            {id: 'span', path: segmentPath(measureSegments.span), sample: 'measure'},
+            {id: 'rise', path: segmentPath(measureSegments.rise), sample: 'vertical'},
+            {id: 'thickness', path: recipe.mode === 'opening' ? '' : segmentPath(thickness), sample: round ? 'measure' : 'oblique'},
+            {id: 'leg', path: leg && segmentPath(leg), sample: 'vertical'},
+            {id: 'voussoir', path: parts.join(' '), sample: 'surface', surface: true},
+            {id: 'joints', path: joints.map(segmentPath).join(' '), sample: 'joint'},
+            {id: 'keySector', path: keyOutline, sample: 'key', surface: true},
+            {id: 'crownJoint', path: keyJoint && segmentPath(keyJoint), sample: 'joint'}
+        ].filter(entry => entry.path);
+        const symbols = ellipse
+            ? [{symbol: 'O', id: 'center'}, ...(centers.length > 1 ? [{symbol: 'F₁, F₂', id: 'foci'}] : []),
+                {symbol: 'a, b', id: 'semiaxes', sample: 'axis'}]
+            : [{symbol: pointed ? 'O₁, O₂' : 'O', id: 'center'}, {symbol: 'r', id: 'radius', sample: 'radius'}, {symbol: 'α', id: 'angle', sample: 'angle'}];
+        return {outline, joints, parts, names, symbols, measureSegments, keyOutline, comparison, scale, x0: x(0), y0: y(0),
+            guideLines, centers, circles, angles, angleMarks, centerOutside, crown: screenPoint(crown),
+            feet: [screenPoint(start), screenPoint(rightFoot)], dimensions, extension};
+
     }
 
     function properties(model, format) {
@@ -148,9 +182,9 @@
                 {id: 'axisMajor', feature: 'axes', value: mm(A), formula: 'A = max(a, b)'},
                 {id: 'axisMinor', feature: 'axes', value: mm(B), formula: 'B = min(a, b)'},
                 {id: 'center', feature: 'center', value: 'O ' + coord(0, 0)},
-                {id: 'foci', feature: 'center', value: (a >= f ? [coord(-c, 0), coord(c, 0)] : [coord(0, -c), coord(0, c)]).join(' · '),
+                {id: 'foci', feature: 'foci', value: (a >= f ? [coord(-c, 0), coord(c, 0)] : [coord(0, -c), coord(0, c)]).join(' · '),
                     formula: 'c = √(A² − B²)', operand: 'c = √(' + fmt(A) + '² − ' + fmt(B) + '²) ≈ ' + mm(c)},
-                {id: 'eccentricity', feature: 'center', value: format(c / A, 4), formula: 'e = c / A'},
+                {id: 'eccentricity', feature: 'foci', value: format(c / A, 4), formula: 'e = c / A'},
                 {id: 'ratio', feature: 'axes', value: format(B / A, 4), formula: 'B / A'},
                 {id: 'outerSize', feature: 'outerSize', value: mm(outerWidth) + ' × ' + mm(outer.apex + model.leg)}
             ];

@@ -20,6 +20,8 @@
     --arch-surface: #eff7f9;
     --arch-context: #e6f0f3;
     --arch-active: #bfe7ee;
+    --arch-lesson-focus: #a04712;
+    --arch-lesson-focus-bg: #fff3e7;
     position: fixed;
     inset: 0;
     z-index: 1200;
@@ -228,11 +230,6 @@
     stroke-width: 1.15;
 }
 
-.arch-names .arch-name-reference {
-    opacity: .7;
-    stroke-dasharray: 3 2;
-}
-
 .arch-center {
     fill: currentColor;
     stroke: #fff;
@@ -266,31 +263,49 @@
     stroke: #92506a;
 }
 
-.arch-dimensions text, .arch-names text {
-    text-anchor: middle;
-}
+.arch-dimensions text { text-anchor: middle; }
 
-.arch-names line, .arch-inner-edge, .arch-outer-edge {
+.arch-coded {
     fill: none;
-    stroke: currentColor;
-    stroke-width: 1.1;
+    stroke-width: 1.35;
+    vector-effect: non-scaling-stroke;
 }
-
-.arch-inner-edge {
-    color: #246c57;
-    stroke-width: 2.3;
-}
-
-.arch-outer-edge {
-    color: #315e8a;
-    stroke-width: 2.3;
-}
+.arch-coded-inner { stroke: #246c57; }
+.arch-coded-outer { stroke: #315e8a; }
+.arch-coded-axis { stroke: #566a73; stroke-dasharray: 4 3; }
 
 .arch-front .arch-highlight {
-    stroke: #a04712;
-    stroke-width: 2.7;
+    stroke: var(--arch-lesson-focus);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
     stroke-dasharray: none;
+    vector-effect: non-scaling-stroke;
 }
+
+.arch-front .arch-angle-side,
+.arch-front .arch-focus-rule {
+    stroke: var(--arch-lesson-focus);
+    stroke-width: 1.5;
+    stroke-opacity: 1;
+    stroke-dasharray: 4 3;
+    vector-effect: non-scaling-stroke;
+}
+
+.arch-front .arch-focus-point {
+    fill: var(--arch-lesson-focus);
+    stroke: #fff;
+    stroke-width: 1.6;
+    paint-order: stroke fill;
+    vector-effect: non-scaling-stroke;
+}
+
+.arch-front .arch-focus-measure .arch-dimension {
+    marker-start: none;
+    marker-end: none;
+}
+
+.arch-front .arch-focus-measure text { fill: var(--arch-lesson-focus); }
 
 .arch-glossary dl, .arch-math-content {
     margin: 0;
@@ -549,19 +564,18 @@
     cursor: zoom-out;
 }
 
-.arch-catalog-detail-photo {
-    width: min(94%, 56vh);
+.arch-image-stage {
     position: relative;
-    overflow: hidden;
+    flex: 1;
+    min-height: 0;
 }
-
-.arch-image-zoom .arch-catalog-detail-photo { width: min(94%, 82vh); }
-
-.arch-catalog-detail-photo img {
-    position: absolute;
-    max-width: none;
-    height: auto;
+.arch-image-scroll {
+    height: 100%;
+    touch-action: pan-x pan-y;
 }
+.arch-image-scroll.arch-image-zoom { touch-action: none; }
+.arch-image-zoom .arch-photo-target { cursor: grab; }
+.arch-image-zoom .arch-photo-target:active { cursor: grabbing; }
 
 .arch-photo-modes { display: flex; padding-inline: 8px; }
 .arch-photo-modes .btn { margin: 0; color: var(--arch-ink); text-transform: none; }
@@ -591,8 +605,8 @@
 
 .arch-ideal-comparison svg {
     display: block;
-    width: min(100%, 220px);
-    height: 105px;
+    width: min(100%, 268px);
+    height: 142px;
     fill: #b6dce5;
     stroke: var(--arch-ink);
     stroke-width: .8;
@@ -632,3 +646,159 @@
     }
     .arch-architecture-info { border-inline-start: 0; border-top: 1px solid var(--arch-divider); }
 }
+
+.arch-front text { font-size: var(--arch-label-size, 11px); }
+
+.arch-side .arch-controls {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+}
+.arch-inspector-views {
+    flex: none;
+    margin: 0;
+    padding-inline: 8px;
+}
+.arch-control-content {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 10px 16px 16px;
+    scroll-padding-block: 10px 16px;
+}
+.arch-glossary dl { padding: 0; font-size: 13px; }
+.arch-glossary dl > div {
+    display: grid;
+    grid-template-columns: minmax(75px, 30%) minmax(0, 1fr);
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--arch-divider);
+}
+.arch-glossary dl > div + div { margin: 0; }
+.arch-glossary button {
+    border: 0;
+    padding: 2px 4px;
+    border-radius: 2px;
+    background: transparent;
+    color: var(--arch-ink);
+    text-align: start;
+}
+.arch-glossary button[aria-pressed="true"],
+.arch-name-item[aria-pressed="true"] {
+    background: var(--arch-lesson-focus-bg);
+    color: var(--arch-lesson-focus);
+    box-shadow: inset 0 -2px var(--arch-lesson-focus);
+    font-weight: 700;
+}
+
+.arch-architecture a { color: #24566f; text-decoration: underline; text-underline-offset: .15em; }
+
+.arch-controls > .arch-status { flex: none; margin: 0; padding: 6px 16px; }
+.arch-construction text { text-anchor: middle; }
+
+.arch-front .arch-joint {
+    stroke: #365764;
+    stroke-width: 1.25;
+    vector-effect: non-scaling-stroke;
+}
+.arch-front .arch-joint.arch-highlight {
+    stroke: var(--arch-lesson-focus);
+    stroke-width: 3.5;
+}
+
+/* The compact toolbar spans the preview, but blank space must pass drags to the canvas. */
+.arch-preview-area .panels-buttons { pointer-events: none; }
+.arch-preview-area .panels-buttons button { pointer-events: auto; }
+
+
+.arch-name-key, .arch-construction-key {
+    display: flex;
+    flex: none;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    padding: 3px 8px;
+    border-top: 1px solid var(--arch-divider);
+    background: var(--arch-surface);
+}
+.arch-construction-key { font-size: 12px; }
+.arch-construction-key > span { display: inline-flex; align-items: center; gap: 4px; }
+
+.arch-name-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 5px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--arch-ink);
+    font-size: 13px;
+}
+.arch-name-item.arch-name-active { background: var(--arch-context); }
+.arch-name-item[aria-pressed="true"] { background: var(--arch-lesson-focus-bg); }
+
+.arch-sample {
+    display: inline-block;
+    width: 14px;
+    border-top: 2px solid currentColor;
+}
+.arch-sample-inner { color: #246c57; }
+.arch-sample-outer { color: #315e8a; }
+.arch-sample-axis { border-top-style: dashed; }
+.arch-sample-measure { border-inline: 1px solid currentColor; height: 7px; transform: translateY(3px); }
+.arch-sample-surface, .arch-sample-key { height: 8px; border: 1px solid currentColor; background: #d7ecf0; }
+.arch-sample-key { background: #f0c05e; }
+.arch-sample-joint { width: 8px; transform: rotate(-52deg); }
+.arch-sample-comparison { color: #a05227; border-top-style: dashed; }
+
+.arch-front .arch-name-highlight {
+    pointer-events: none;
+    fill: none;
+}
+/* Outline under the selected curve, as in the geometry lesson references. */
+.arch-front .arch-contour-halo {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 11;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+}
+.arch-front .arch-name-highlight.arch-contour-highlight { stroke-width: 6.5; }
+
+.arch-front .arch-name-highlight.arch-measured-reference { stroke-width: 1.6; }
+.arch-front .arch-spring-highlight { stroke-dasharray: 8 4; }
+.arch-front .arch-highlight-surface { fill: var(--arch-lesson-focus); fill-opacity: .27; }
+
+.arch-reference-caption {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    padding: 2px 6px;
+    border-bottom: 2px solid currentColor;
+    background: var(--arch-lesson-focus-bg);
+    color: var(--arch-lesson-focus);
+    font-weight: 700;
+    pointer-events: none;
+}
+.arch-front .arch-hit-line {
+    fill: none;
+    stroke: transparent;
+    pointer-events: stroke;
+    stroke-width: 13;
+    vector-effect: non-scaling-stroke;
+}
+.arch-front .arch-hit-area { fill: transparent; pointer-events: fill; }
+
+.arch-sample-radius { color: #246c57; border-top-style: dashed; }
+.arch-sample-angle { width: 10px; height: 6px; border-radius: 80% 80% 0 0; color: #246c57; }
+
+.arch-sample-vertical, .arch-sample-oblique {
+    border-inline: 1px solid currentColor;
+    height: 7px;
+    transform: translateY(3px) rotate(-90deg);
+}
+.arch-sample-oblique { transform: translateY(2px) rotate(-35deg); }

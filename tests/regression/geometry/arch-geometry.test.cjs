@@ -169,9 +169,18 @@ test('openings keep the shared intrados and add straight walls below springing',
 });
 
 test('round voussoirs share interfaces, preserve area and alternate crown parity', () => {
+    const drawing = require('../../../js/helpers/ArchDrawing.js');
     for (const count of [3, 4, 25]) {
         const input = {...dims('round', null), count};
         const full = arch.resolve(input);
+        const front = drawing.references(full);
+        assert.equal(front.parts.length, count);
+        assert.equal(front.joints.length, count - 1);
+        assert.equal(front.names.some(term => term.id === 'keySector'), count % 2 === 1);
+        assert.equal(front.names.some(term => term.id === 'crownJoint'), count % 2 === 0);
+        const thickness = front.dimensions.find(dimension => dimension.key === 'thickness');
+        close(thickness.y1, thickness.y2);
+        close((thickness.x2 - thickness.x1) / front.scale, input.thickness);
         const parts = Array.from({length: count}, (_, sector) => arch.resolve({...input, sector}));
         let sum = 0;
         for (const [index, part] of parts.entries()) {
@@ -202,6 +211,15 @@ test('ellipse axes, circular limit and outward normal offset share one profile',
         const projection = drawing.references(model);
         assert.equal(Boolean(projection.comparison), b < a);
         assert.equal(projection.centers.length, b === a ? 1 : 3);
+        const t = projection.dimensions.find(dimension => dimension.key === 'thickness');
+        const x = (t.x1 - projection.x0) / projection.scale;
+        const y = (projection.y0 - t.y1) / projection.scale;
+        const dx = (t.x2 - t.x1) / projection.scale;
+        const dy = (t.y1 - t.y2) / projection.scale;
+        close(Math.hypot(dx, dy), model.recipe.thickness);
+        close(dx * y / (b * b) - dy * x / (a * a), 0);
+        assert.equal(projection.names.find(term => term.id === 'thickness').path,
+            `M${t.x1},${t.y1} L${t.x2},${t.y2}`);
         assertSimple(model.profile);
         assertMesh(model);
         assertMesh(arch.resolve({...model.recipe, mode: 'opening', leg: 30}));
