@@ -549,19 +549,18 @@
     cursor: zoom-out;
 }
 
-.arch-catalog-detail-photo {
-    width: min(94%, 56vh);
+.arch-image-stage {
     position: relative;
-    overflow: hidden;
+    flex: 1;
+    min-height: 0;
 }
-
-.arch-image-zoom .arch-catalog-detail-photo { width: min(94%, 82vh); }
-
-.arch-catalog-detail-photo img {
-    position: absolute;
-    max-width: none;
-    height: auto;
+.arch-image-scroll {
+    height: 100%;
+    touch-action: pan-x pan-y;
 }
+.arch-image-scroll.arch-image-zoom { touch-action: none; }
+.arch-image-zoom .arch-photo-target { cursor: grab; }
+.arch-image-zoom .arch-photo-target:active { cursor: grabbing; }
 
 .arch-photo-modes { display: flex; padding-inline: 8px; }
 .arch-photo-modes .btn { margin: 0; color: var(--arch-ink); text-transform: none; }
@@ -591,8 +590,8 @@
 
 .arch-ideal-comparison svg {
     display: block;
-    width: min(100%, 220px);
-    height: 105px;
+    width: min(100%, 268px);
+    height: 142px;
     fill: #b6dce5;
     stroke: var(--arch-ink);
     stroke-width: .8;
@@ -632,3 +631,58 @@
     }
     .arch-architecture-info { border-inline-start: 0; border-top: 1px solid var(--arch-divider); }
 }
+
+.arch-front text { font-size: var(--arch-label-size, 11px); }
+
+.arch-side .arch-controls {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+}
+.arch-inspector-views {
+    flex: none;
+    margin: 0;
+    padding-inline: 8px;
+}
+.arch-control-content {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 10px 16px 16px;
+    scroll-padding-block: 10px 16px;
+}
+.arch-glossary dl { padding: 0; font-size: 13px; }
+.arch-glossary dl > div {
+    display: grid;
+    grid-template-columns: minmax(75px, 30%) minmax(0, 1fr);
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--arch-divider);
+}
+.arch-glossary dl > div + div { margin: 0; }
+.arch-glossary button {
+    border: 0;
+    padding: 2px 4px;
+    border-radius: 2px;
+    background: transparent;
+    color: var(--arch-ink);
+    text-align: start;
+}
+.arch-glossary button[aria-pressed="true"] { background: var(--arch-active); }
+
+.arch-architecture a { color: #24566f; text-decoration: underline; text-underline-offset: .15em; }
+
+.arch-controls > .arch-status { flex: none; margin: 0; padding: 6px 16px; }
+.arch-construction text { text-anchor: middle; }
+
+.arch-front .arch-joint {
+    stroke: #365764;
+    stroke-width: 1.25;
+    vector-effect: non-scaling-stroke;
+}
+.arch-front .arch-joint.arch-highlight { stroke: #aa551d; stroke-width: 2; }
+
+/* The compact toolbar spans the preview, but blank space must pass drags to the canvas. */
+.arch-preview-area .panels-buttons { pointer-events: none; }
+.arch-preview-area .panels-buttons button { pointer-events: auto; }

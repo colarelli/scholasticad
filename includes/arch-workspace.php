@@ -57,7 +57,7 @@
                                 <g ng-repeat="center in drawing.centers track by $index">
                                     <circle class="arch-center" ng-class="{'arch-highlight': reference === 'center'}"
                                         ng-attr-cx="[[center.x]]" ng-attr-cy="[[center.y]]" r="3.5"></circle>
-                                    <text ng-attr-x="[[center.x + 8]]" ng-attr-y="[[center.y + 13]]">[[center.label]]</text>
+                                    <text ng-attr-x="[[center.tx]]" ng-attr-y="[[center.ty]]">[[center.label]]</text>
                                 </g>
                                 <circle class="arch-center" ng-attr-cx="[[drawing.crown.x]]" ng-attr-cy="[[drawing.crown.y]]" r="3"></circle>
                                 <circle class="arch-center" ng-repeat="foot in drawing.feet track by $index"
@@ -70,6 +70,8 @@
                                 <g ng-repeat="dim in drawing.dimensions track by dim.key" ng-if="isDimensionVisible(dim.feature)">
                                     <line class="arch-dimension" ng-class="{'arch-highlight': reference === dim.feature, 'arch-rise': dim.key === 'rise'}"
                                         ng-attr-x1="[[dim.x1]]" ng-attr-y1="[[dim.y1]]" ng-attr-x2="[[dim.x2]]" ng-attr-y2="[[dim.y2]]"></line>
+                                    <line class="arch-extension" ng-if="dim.leader" ng-attr-x1="[[dim.tx]]" ng-attr-y1="[[dim.ty + 3]]"
+                                        ng-attr-x2="[[dim.x2]]" ng-attr-y2="[[dim.y2]]"></line>
                                     <text ng-attr-x="[[dim.tx]]" ng-attr-y="[[dim.ty]]"
                                         ng-attr-transform="[[dim.rotate ? 'rotate(-90 ' + dim.tx + ' ' + dim.ty + ')' : '']]">[[layers.names && isNamedDimension(dim.feature) ? i18n.t('arch.' + dim.feature) + ' · ' : '']][[dim.symbol]] = [[formatArch(dim.value)]] mm</text>
                                 </g>
@@ -78,7 +80,7 @@
                                 <line ng-if="!layers.construction" x1="30" x2="410"
                                     ng-attr-y1="[[drawing.y0]]" ng-attr-y2="[[drawing.y0]]" class="arch-name-reference"
                                     ng-class="{'arch-highlight': reference === 'spring'}"></line>
-                                <line ng-if="!isDimensionVisible(dim.feature)" ng-repeat="dim in drawing.dimensions | filter:{key:'!innerWidth'} track by dim.key"
+                                <line ng-if="!isDimensionVisible(dim.feature)" ng-class="{'arch-highlight': reference === dim.feature}" ng-repeat="dim in drawing.dimensions | filter:{key:'!innerWidth'} track by dim.key"
                                     ng-attr-x1="[[dim.x1]]" ng-attr-y1="[[dim.y1]]" ng-attr-x2="[[dim.x2]]" ng-attr-y2="[[dim.y2]]"
                                     class="arch-name-reference"></line>
                                 <path class="arch-inner-edge" ng-attr-d="[[drawing.intrados]]" ng-class="{'arch-highlight': reference === 'intrados'}"></path>
@@ -129,6 +131,11 @@
                     <button class="btn btn-link" type="button" data-arch-side="glossary"
                         ng-click="showArchSide('glossary')" ng-attr-aria-pressed="[[sideView === 'glossary']]">[[i18n.t('arch.glossaryShort')]]</button>
                 </nav>
+                <p id="arch-parameter-status" class="arch-status" role="status" ng-show="issue">
+                    <span ng-if="issue">[[i18n.t('arch.error.' + issue)]]</span>
+                    <span ng-if="issue && model">[[i18n.t('arch.lastPreview')]]</span>
+                </p>
+                <div class="arch-control-content">
                 <div ng-show="sideView === 'parameters'">
                 <h3 id="arch-family-title">[[i18n.t('arch.type')]]</h3>
                 <details class="arch-family-picker">
@@ -150,10 +157,8 @@
                 <select id="arch-generation-mode" class="cad-select" ng-model="generationMode" ng-disabled="editingSector" ng-change="refresh()">
                     <option value="body">[[i18n.t('arch.body')]]</option>
                     <option value="opening">[[i18n.t('arch.opening')]]</option>
-                    <option value="sectors" ng-disabled="family !== 'round' || (editing && !editingSector)">[[i18n.t('arch.sectorMode')]]</option>
+                    <option value="sectors" ng-disabled="family !== 'round' || (editing && !editingSector)">[[i18n.t(family !== 'round' ? 'arch.sectorModeRound' : editing && !editingSector ? 'arch.sectorModeNew' : 'arch.sectorMode')]]</option>
                 </select>
-                <small class="arch-mode-note" ng-if="family !== 'round'">[[i18n.t('arch.sectorsRoundOnly')]]</small>
-                <small class="arch-mode-note" ng-if="editing && family === 'round' && !editingSector">[[i18n.t('arch.sectorsNewOnly')]]</small>
                 <small class="arch-mode-note" ng-if="editingSector">[[i18n.t('arch.singleSector', {index: model.recipe.sector + 1, total: model.recipe.count})]]</small>
                 <div class="arch-fields" role="group" aria-labelledby="arch-parameters-title">
                     <div class="arch-field" ng-repeat="field in fields track by field" ng-if="showArchField(field)">
@@ -183,10 +188,6 @@
                     </div>
                 </div>
                 </div>
-                <p id="arch-parameter-status" class="arch-status" role="status">
-                    <span ng-if="issue">[[i18n.t('arch.error.' + issue)]]</span>
-                    <span ng-if="issue && model">[[i18n.t('arch.lastPreview')]]</span>
-                </p>
                 <section class="arch-math" ng-show="sideView === 'math'" ng-if="model" ng-attr-aria-label="[[i18n.t('arch.math')]]">
                     <div class="arch-math-content">
                         <p>[[i18n.t('arch.description.' + model.recipe.family)]]</p>
@@ -208,12 +209,13 @@
                 <section class="arch-glossary" ng-show="sideView === 'glossary'" ng-attr-aria-label="[[i18n.t('arch.glossary')]]">
                     <dl>
                         <div ng-repeat="term in glossary track by term" ng-if="generationMode !== 'opening' || (term !== 'extrados' && term !== 'thickness')">
-                            <dt><button type="button" class="btn btn-link" ng-click="setReference(term)"
+                            <dt><button type="button" ng-click="setReference(term)"
                                 ng-attr-aria-pressed="[[reference === term]]">[[i18n.t('arch.' + term)]]</button></dt>
-                            <dd>[[i18n.t('arch.definition.' + term)]]</dd>
+                            <dd>[[i18n.t(glossaryDefinition(term))]]</dd>
                         </div>
                     </dl>
                 </section>
+                </div>
             </div>
         </aside>
     </div>
@@ -229,19 +231,24 @@
         </p>
         <div class="arch-architecture-study" ng-if="catalogWork" ng-attr-data-arch-work="[[catalogWork.id]]">
             <figure class="arch-architecture-figure">
-                <div class="arch-image-scroll" ng-class="{'arch-image-zoom': photo.zoom}">
-                    <button class="arch-photo-target" type="button" ng-click="toggleArchitectureZoom()"
-                        ng-attr-aria-pressed="[[photo.zoom]]" ng-attr-aria-label="[[i18n.t('arch.catalog.photoZoom')]]">
-                        <img ng-if="!photo.detail" ng-src="assets/arch-catalog/[[catalogWork.image.file]]"
-                            ng-attr-alt="[[archWorkText(catalogWork).name]]">
-                        <div class="arch-catalog-detail-photo" ng-if="photo.detail"
-                            ng-style="{'aspect-ratio': catalogWork.detail.width + ' / ' + catalogWork.detail.height}">
-                            <img ng-src="assets/arch-catalog/[[catalogWork.image.file]]"
-                                ng-attr-alt="[[i18n.t('arch.catalog.detail')]]" ng-style="detailPhotoStyle(catalogWork)">
+                <div class="arch-image-stage">
+                    <div class="panels-buttons">
+                        <div class="btn-group-vertical">
+                            <button class="btn btn-default tools-button home" type="button" ng-click="resetArchitecturePhoto()"
+                                ng-attr-title="[[i18n.t('viewport.home')]]" ng-attr-aria-label="[[i18n.t('viewport.home')]]"><div class="home-icon-container"></div></button>
                         </div>
-                    </button>
+                    </div>
+                    <div class="arch-image-scroll" ng-class="{'arch-image-zoom': photo.zoom}">
+                        <button class="arch-photo-target" type="button" ng-click="toggleArchitectureZoom($event)"
+                            ng-attr-aria-pressed="[[photo.zoom]]" ng-attr-aria-label="[[i18n.t('arch.catalog.photoZoom')]]">
+                            <img ng-if="!photo.detail" ng-src="assets/arch-catalog/[[catalogWork.image.studyFile || catalogWork.image.file]]"
+                                ng-attr-alt="[[archWorkText(catalogWork).name]]" draggable="false">
+                            <img class="arch-catalog-detail-photo" ng-if="photo.detail" ng-src="assets/arch-catalog/[[catalogWork.detail.file]]"
+                                ng-attr-alt="[[i18n.t('arch.catalog.detail')]]" draggable="false">
+                        </button>
+                    </div>
                 </div>
-                <div class="arch-photo-modes" ng-if="catalogWork.detail">
+                <div class="arch-photo-modes" ng-if="catalogWork.detail.file">
                     <button class="btn btn-link" type="button" ng-click="showArchitectureDetail(false)"
                         ng-attr-aria-pressed="[[!photo.detail]]">[[i18n.t('arch.catalog.overview')]]</button>
                     <button class="btn btn-link" type="button" ng-click="showArchitectureDetail(true)"
@@ -251,7 +258,7 @@
                     <a ng-href="[[catalogWork.image.source]]" target="_blank" rel="noopener noreferrer">[[catalogWork.image.author]] · Wikimedia Commons</a>
                     · <a ng-if="catalogWork.image.licenseUrl" ng-href="[[catalogWork.image.licenseUrl]]" target="_blank" rel="noopener noreferrer">[[catalogWork.image.license]]</a>
                     <span ng-if="!catalogWork.image.licenseUrl">[[i18n.t('arch.catalog.publicDomain')]]</span>
-                    · [[i18n.t('arch.catalog.edited')]]
+                    · [[i18n.t(photo.detail ? 'arch.catalog.cropped' : 'arch.catalog.edited')]]
                 </figcaption>
             </figure>
             <article class="arch-architecture-info">
@@ -261,8 +268,15 @@
                 <h4>[[i18n.t('arch.catalog.look')]]</h4>
                 <p class="arch-observe">[[archWorkText(catalogWork).observe]]</p>
                 <figure class="arch-ideal-comparison">
-                    <svg viewBox="0 0 76 48" role="img" ng-attr-aria-label="[[i18n.t('arch.catalog.ideal')]]">
-                        <path ng-attr-d="[[idealOutline(family)]]"></path>
+                    <svg viewBox="24 15 392 270" role="img" ng-attr-aria-label="[[i18n.t('arch.catalog.ideal')]]">
+                        <path class="arch-outline" ng-attr-d="[[idealConstruction(family).outline]]"></path>
+                        <g class="arch-construction">
+                            <line ng-repeat="guide in idealConstruction(family).guideLines track by $index"
+                                ng-attr-x1="[[guide.x1]]" ng-attr-y1="[[guide.y1]]"
+                                ng-attr-x2="[[guide.x2]]" ng-attr-y2="[[guide.y2]]"></line>
+                            <circle ng-repeat="point in idealConstruction(family).centers track by $index"
+                                class="arch-center" ng-attr-cx="[[point.x]]" ng-attr-cy="[[point.y]]" r="4"></circle>
+                        </g>
                     </svg>
                     <figcaption>[[i18n.t('arch.catalog.ideal')]]</figcaption>
                 </figure>

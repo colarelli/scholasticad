@@ -120,6 +120,8 @@ async function catalog(page, section, size) {
                 camera: archViewport.getCamera().position.toArray(), history: main.history.actualState,
                 outline: element.querySelector('.arch-outline').getAttribute('d')};
         });
+        // A voluntary zoom also inhibits any still-pending automatic fit from the parameter edit.
+        await section.locator('.arch-preview-area .zoom-out').click();
         const before = await draft();
         await section.locator('[data-arch-open-catalog]').click();
         const gallery = section.locator('.arch-architecture');
@@ -128,7 +130,7 @@ async function catalog(page, section, size) {
         assert.equal(await gallery.locator('[data-arch-work-option]').count(), expected);
         for (const option of await gallery.locator('[data-arch-work-option]').all()) {
             await option.click();
-            const image = gallery.locator('.arch-photo-target > img');
+            const image = gallery.locator('.arch-photo-target > img:not(.arch-catalog-detail-photo)');
             await image.evaluate(node => node.decode());
             assert.ok(await image.evaluate(node => node.naturalWidth > 200 && node.currentSrc.startsWith(location.origin)));
             assert.ok(await gallery.locator('a[href^="https://"]').count() >= 2);
@@ -138,12 +140,25 @@ async function catalog(page, section, size) {
             await gallery.locator('[data-arch-work-option=colosseo]').click();
             await capture(page, size + '-architettura');
             await gallery.locator('.arch-photo-modes button').last().click();
-            assert.ok(await gallery.locator('.arch-catalog-detail-photo img').isVisible());
+            assert.ok(await gallery.locator('img.arch-catalog-detail-photo').isVisible());
             await capture(page, size + '-architettura-dettaglio');
             await gallery.locator('.arch-photo-target').click();
             assert.ok(await gallery.locator('.arch-image-zoom').isVisible());
             assert.ok(await gallery.locator('.arch-image-scroll').evaluate(el => el.scrollWidth > el.clientWidth));
+            const scroller = gallery.locator('.arch-image-scroll');
+            const picture = await scroller.boundingBox();
+            const beforePan = await scroller.evaluate(el => [el.scrollLeft, el.scrollTop]);
+            await page.mouse.move(picture.x + picture.width / 2, picture.y + picture.height / 2);
+            await page.mouse.down();
+            await page.mouse.move(picture.x + picture.width / 2 - 60, picture.y + picture.height / 2 - 40, {steps: 4});
+            await page.mouse.up();
+            assert.ok(await gallery.locator('.arch-image-zoom').count());
+            assert.notDeepEqual(await scroller.evaluate(el => [el.scrollLeft, el.scrollTop]), beforePan);
             await capture(page, size + '-architettura-zoom');
+            await gallery.locator('.arch-image-stage .home').click();
+            assert.equal(await gallery.locator('.arch-image-zoom').count(), 0);
+            assert.deepEqual(await scroller.evaluate(el => [el.scrollLeft, el.scrollTop]), [0, 0]);
+            await capture(page, size + '-architettura-ripristino');
             await page.keyboard.press('Escape');
         } else {
             await section.locator('[data-arch-close-catalog]').click();
@@ -376,6 +391,8 @@ async function lifecycle(page) {
     await page.locator('[data-edit-arch]').click();
     const workspace = page.locator('#arch-workspace');
     await workspace.locator('.arch-preview-3d canvas').waitFor();
+    await page.waitForFunction(archPreviewInFrame);
+    await capture(page, 'riapertura-forma-trasformata');
     await workspace.locator('[data-arch-input=depth]').fill('37,5');
     const beforeCancel = await scene(page);
     await workspace.locator('[data-arch-cancel]').click();
@@ -799,7 +816,8 @@ async function sharedPreviewControls(page, size) {
     await section.locator('[data-arch-input=depth]').fill('25');
     assert.deepEqual((await state()).camera, zoomed);
     await controls.locator('.home').click();
-    assert.ok((await state()).camera.every((coordinate, i) => Math.abs(coordinate - initial.camera[i]) < 1e-8));
+    assert.notDeepEqual((await state()).camera, zoomed);
+    assert.ok(await page.evaluate(archPreviewInFrame));
     await controls.locator('.background-toggle').focus();
     await page.keyboard.down('Space');
     assert.ok((await state()).background.every(bg => !bg.visible));
@@ -835,6 +853,118 @@ async function sharedPreviewControls(page, size) {
         await waitWorkspaceClosed(page);
         await page.emulateMedia({reducedMotion: 'no-preference'});
     }
+}
+
+function archPreviewInFrame() {
+    const camera = archViewport.getCamera();
+    const mesh = archPreview;
+    return mesh.geometry.vertices.every(vertex => {
+        const point = vertex.clone().applyMatrix4(mesh.matrixWorld).project(camera);
+        return Math.abs(point.x) <= .97 && Math.abs(point.y) <= .97 && Math.abs(point.z) < 1;
+    });
+}
+
+async function polishViews(page, size) {
+    await open(page);
+    const section = page.locator('#arch-workspace');
+    const input = field => section.locator(`[data-arch-input=${field}]`);
+    const camera = () => page.evaluate(() => archViewport.getCamera().position.toArray());
+    assert.ok(await page.evaluate(archPreviewInFrame));
+    const setExtreme = async (family, rise, thickness) => {
+        await chooseFamily(section, family);
+        await page.waitForFunction(archPreviewInFrame);
+        await input('span').fill('100');
+        await input('rise').fill(rise);
+        await input('thickness').fill(thickness);
+        await page.waitForFunction(archPreviewInFrame);
+    };
+    await setExtreme('horseshoe', '98', '45');
+    for (const layer of ['dimensions', 'construction', 'names']) await section.locator(`[data-arch-layer=${layer}]`).check();
+    await capture(page, size + '-ferro-corretto');
+    await setExtreme('pointed', '160', '40');
+    const beforeDrag = await camera();
+    const riseThumb = section.locator('.arch-field:has([data-arch-input=rise]) .inspector-thumb-value-box');
+    await riseThumb.scrollIntoViewIfNeeded();
+    const handle = await riseThumb.boundingBox();
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(handle.x + handle.width / 2 + 34, handle.y + handle.height / 2, {steps: 3});
+    assert.notEqual(await input('rise').inputValue(), '160');
+    await page.waitForTimeout(300);
+    assert.deepEqual(await camera(), beforeDrag);
+    await page.mouse.up();
+    await page.waitForFunction(archPreviewInFrame);
+    await input('rise').fill('160');
+    await section.locator('.arch-preview-area .home').click();
+    await capture(page, size + '-acuto-corretto');
+    const content = section.locator('.arch-control-content');
+    await input('depth').focus();
+    await content.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    assert.ok(await section.locator('.arch-inspector-views').isVisible());
+    assert.ok(await input('depth').evaluate(el => {
+        const field = el.getBoundingClientRect();
+        const controls = el.closest('.arch-control-content').getBoundingClientRect();
+        return field.top >= controls.top && field.bottom <= controls.bottom;
+    }));
+    await input('rise').fill('1');
+    assert.ok(await section.locator('#arch-parameter-status').evaluate(el =>
+        el.getBoundingClientRect().bottom <= el.closest('.arch-controls').getBoundingClientRect().bottom));
+    await input('depth').focus();
+    for (let index = 0; index < 3; index++) await page.keyboard.press('Tab');
+    assert.ok(await section.locator('[data-arch-preset]').last().evaluate(button => {
+        const card = button.closest('.arch-control-content').getBoundingClientRect();
+        const field = button.getBoundingClientRect();
+        return document.activeElement === button && field.top >= card.top && field.bottom <= card.bottom;
+    }));
+    await capture(page, size + '-scroll-e-validazione');
+    await input('rise').fill('160');
+    await section.locator('.arch-preview-area .zoom-in').click();
+    const manual = await camera();
+    await input('rise').fill('250');
+    await chooseFamily(section, 'horseshoe');
+    await input('thickness').fill('55');
+    await page.waitForTimeout(300);
+    assert.deepEqual(await camera(), manual);
+    await section.locator('.arch-preview-area .home').click();
+    assert.ok(await page.evaluate(archPreviewInFrame));
+    const resetCamera = await camera();
+    const canvas = await section.locator('.arch-preview-3d canvas').boundingBox();
+    await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(canvas.x + canvas.width / 2 + 38, canvas.y + canvas.height / 2 + 10, {steps: 3});
+    await page.mouse.up();
+    const orbited = await camera();
+    assert.notDeepEqual(orbited, resetCamera);
+    await input('depth').fill('140');
+    await page.waitForTimeout(300);
+    assert.deepEqual(await camera(), orbited);
+    await input('depth').fill('24');
+    await section.locator('.arch-preview-area .home').click();
+
+    await chooseFamily(section, 'round');
+    await section.locator('#arch-generation-mode').selectOption('sectors');
+    for (const count of [3, 5, 9, 10, 25]) {
+        await input('count').fill(String(count));
+        assert.equal(await section.locator('.arch-joint').count(), count - 1);
+        assert.ok(await section.locator('.arch-joint').evaluateAll(lines => lines.every(line =>
+            getComputedStyle(line).stroke !== 'none' && (line.x1.baseVal.value !== line.x2.baseVal.value ||
+                line.y1.baseVal.value !== line.y2.baseVal.value))));
+        assert.equal(await section.locator('.arch-key-sector').count(), count % 2);
+        assert.equal(await page.evaluate(() =>
+            archPreview.children.filter(mesh => mesh.children[0]?.geometry.type === 'EdgesGeometry').length), count);
+        await page.waitForFunction(archPreviewInFrame);
+        await capture(page, size + '-conci-' + count);
+    }
+    await section.locator('[data-arch-layer=dimensions]').uncheck();
+    await section.locator('[data-arch-layer=construction]').uncheck();
+    await section.locator('[data-arch-side=glossary]').click();
+    await section.locator('.arch-glossary button').first().click();
+    assert.equal(await section.locator('.arch-dimensions text').count(), 0);
+    assert.ok(await section.locator('.arch-names .arch-highlight').count() > 0);
+    await capture(page, size + '-lessico-selezione');
+    await section.locator('[data-arch-side=parameters]').click();
+    await section.locator('[data-arch-cancel]').click();
+    await waitWorkspaceClosed(page);
 }
 
 async function checkAnnotationCombinations(page, size) {
@@ -1056,7 +1186,20 @@ async function run() {
                     console.log('M14 UI', size, 'PASS');
                     continue;
                 }
-                await basic(page, `${width}x${height}`);
+                if (process.env.SCHAD_ARCH_POLISH_ONLY) {
+                    await polishViews(page, size);
+                    await open(page);
+                    const section = page.locator('#arch-workspace');
+                    await catalog(page, section, size);
+                    await section.locator('[data-arch-cancel]').click();
+                    await waitWorkspaceClosed(page);
+                    await checkAnnotationCombinations(page, size);
+                    assert.deepEqual(page.errors, []);
+                    console.log('Rifinitura', size, 'PASS');
+                    continue;
+                }
+                await basic(page, size);
+                await polishViews(page, size);
                 await sharedPreviewControls(page, `${width}x${height}`);
                 await phaseTwo(page, `${width}x${height}`);
                 await productionPanels(page, size);

@@ -77,13 +77,13 @@
         const comparison = ellipse && f < a ? path(arch.resolve({...recipe, family: 'segmental', mode: 'opening', leg: 0}).intrados) : null;
         const centerOutside = centers.some(center => center.x < 14 || center.x > width - 14 ||
             center.y < 14 || center.y > height - 14);
-        const spanY = -19 / scale;
+        const spanY = -27 / scale;
         const riseX = half + 18 / scale;
         const dimensions = [
-            {...horizontal(-a, a, spanY, 'span'), tx: x(0), ty: y(spanY) + 15, key: 'span', symbol: 'L', value: recipe.span},
+            {...horizontal(-a, a, spanY, 'span'), tx: x(0), ty: y(spanY) + 13, key: 'span', symbol: 'L', value: recipe.span},
             {...vertical(riseX, 0, f, 'rise'), tx: x(riseX) - 6, ty: y(f / 2), key: 'rise', rotate: true, symbol: 'f', value: f},
-            {...line(radiusPoint, outerPoint, 'thickness'), tx: x(outerPoint.x) - 10,
-                ty: y(outerPoint.y) - 8, key: 'thickness', symbol: 't', value: recipe.thickness}
+            {...line(radiusPoint, outerPoint, 'thickness'), tx: 104,
+                ty: Math.max(19, y(outer.apex) - 16), leader: true, key: 'thickness', symbol: 't', value: recipe.thickness}
         ];
         const extension = [vertical(-a, 0, spanY - 5 / scale, 'span'), vertical(a, 0, spanY - 5 / scale, 'span'),
             horizontal(half, riseX + 5 / scale, 0, 'rise'), horizontal(0, riseX + 5 / scale, f, 'rise')];
@@ -94,19 +94,24 @@
             extension.push(vertical(-innerWidth / 2, inner.cy, level, 'innerWidth'),
                 vertical(innerWidth / 2, inner.cy, level, 'innerWidth'));
         }
-        const rightLabel = Math.min(385, x(half * 0.64));
+        const topLabel = Math.max(19, y(outer.apex) - 16);
         const outerLabelPoint = arch.pointOnArc(outer, (outer.end + outer.start) * 0.34);
         const labels = [
-            {id: 'intrados', tx: Math.min(x(0) - 20, x(radiusPoint.x) + 36), ty: Math.min(y(radiusPoint.y) + 22, y(0) - 12),
-                target: radiusPoint},
-            {id: 'extrados', tx: rightLabel, ty: Math.max(14, y(outer.apex) - 18),
-                target: {x: -outerLabelPoint.x, y: outerLabelPoint.y}},
-            {id: 'spring', tx: Math.min(350, x(half * 0.43)), ty: y(0) + 16,
-                target: {x: Math.min(half, a * 0.85), y: 0}},
-            {id: 'span', tx: x(0), ty: y(0) + 51, target: {x: 0, y: spanY}},
+            {id: 'intrados', tx: 72, ty: topLabel + 17, target: radiusPoint},
+            {id: 'extrados', tx: 326, ty: topLabel, target: {x: -outerLabelPoint.x, y: outerLabelPoint.y}},
+            {id: 'spring', tx: 82, ty: y(0) + 13, target: {x: -a, y: 0}},
+            {id: 'span', tx: x(0), ty: y(spanY) + 13, target: {x: 0, y: spanY}},
             {id: 'rise', tx: Math.min(405, x(riseX) + 26), ty: y(f / 2) + 4, target: {x: riseX, y: f / 2}},
-            {id: 'thickness', tx: Math.max(38, x(-half * 0.85)), ty: Math.max(20, y(outer.apex) - 16), target: outerPoint}
+            {id: 'thickness', tx: 104, ty: topLabel, target: outerPoint}
         ].map(label => ({...label, x: x(label.target.x), y: y(label.target.y)}));
+        const crowded = new Map();
+        for (const center of centers) {
+            const group = centers.find(other => Math.abs(center.x - other.x) < 14 && Math.abs(center.y - other.y) < 14);
+            const index = crowded.get(group) ?? 0;
+            crowded.set(group, index + 1);
+            center.tx = center.x + (index % 2 ? -13 : 11);
+            center.ty = center.y + (index < 2 ? -8 : 13);
+        }
 
         if (recipe.mode === 'opening') {
             const index = dimensions.findIndex(dim => dim.key === 'thickness');

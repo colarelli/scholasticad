@@ -386,13 +386,11 @@
     }
   };
 
-  Preview3D.prototype.zoom = function(direction) {
+  Preview3D.prototype.zoom = function(direction, target) {
     if(this.camera) {
-      if(direction === '+') {
-        this.camera.position.multiplyScalar(0.9);
-      } else {
-        this.camera.position.multiplyScalar(1.1);
-      }
+      if(target) this.camera.position.sub(target);
+      this.camera.position.multiplyScalar(direction === '+' ? 0.9 : 1.1);
+      if(target) this.camera.position.add(target);
       this.camera.updateProjectionMatrix();
       if(this.controls) {
         this.controls.update();
