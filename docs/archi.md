@@ -142,3 +142,11 @@ La preview inquadra la geometria nella sua posa effettiva all’apertura, al cam
 Le linguette della colonna destra restano visibili mentre scorrono parametri, formule e Lessico. Gli avvisi hanno uno spazio dedicato. Le quote numeriche appaiono con Quote o quando si seleziona deliberatamente una misura in Proprietà e formule. La selezione nel Lessico evidenzia il riferimento con la sola Nomenclatura. I contorni dei conci sono visibili in 3D e si applicano soltanto alla preview.
 
 In **Nell’architettura**, il selettore conserva le miniature e la foto principale usa la copia di studio locale. Le copie di studio misurano da 1200 a 1600 px sul lato lungo. Per il Colosseo il dettaglio da 1250 px deriva da un nuovo ritaglio dell’originale con attribuzione a David Iliff e licenza CC BY-SA 3.0. Clic, trascinamento e Home controllano la fotografia. Gli schemi mostrano linea d’imposta, asse e riferimenti della famiglia a scopo didattico.
+
+## Prospetto interattivo e nomenclatura
+
+Le quote restano nel disegno con simboli e misure. Nel tutto sesto lo spessore si quota orizzontalmente all’imposta lungo un raggio. Per i profili a più centri il riferimento segue il raggio del ramo e per l’ellisse segue la normale. La costruzione usa simboli, punti e tratti ausiliari, con una chiave sintetica alla base del prospetto. La curva tratteggiata del confronto ellittico indica il ribassato circolare a pari luce e freccia.
+
+La Nomenclatura usa una fascia con campioni grafici fuori dall’SVG. Passare su una voce evidenzia temporaneamente il riferimento; clic, tocco e tastiera fissano o deselezionano la voce. Il Lessico usa gli stessi riferimenti e attiva Nomenclatura all’apertura. Una proprietà matematica può mostrare il proprio riferimento con i livelli generali disattivati. La selezione di un termine non aggiunge una misura numerica al disegno.
+
+Nel prospetto si possono interrogare direttamente curve, linea d’imposta, quote visibili, giunti e singoli conci. I bersagli invisibili distinguono il clic dal trascinamento. Quote, curve e giunti hanno precedenza sulla superficie del concio. Quando più bersagli della stessa priorità si sovrappongono, per esempio vicino a due curve con spessore minimo, la scelta resta disponibile nella legenda. Il pannello delle voci rimane in scala d’interfaccia durante lo zoom.

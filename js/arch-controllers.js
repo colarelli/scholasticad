@@ -87,25 +87,60 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     function frontPoint(event) {
         return new DOMPoint(event.clientX, event.clientY).matrixTransform(front.getScreenCTM().inverse());
     }
+    function frontHit(event) {
+        if (!$scope.layers?.names) return null;
+        const hits = document.elementsFromPoint(event.clientX, event.clientY)
+            .filter(node => front.contains(node) && node.dataset.archHit);
+        if (!hits.length) return null;
+        const priority = Math.max(...hits.map(node => Number(node.dataset.priority)));
+        const candidates = hits.filter(node => Number(node.dataset.priority) === priority);
+        const first = candidates[0].dataset;
+        // Nearby targets of equal priority are left to the legend.
+        if (candidates.some(({dataset}) => dataset.archHit !== first.archHit || dataset.part !== first.part)) return null;
+        return {id: first.archHit, part: first.part === undefined ? null : Number(first.part)};
+    }
+    function hoverFront(hit) {
+        if ($scope.hoveredReference?.id === hit?.id && $scope.hoveredReference?.part === hit?.part) return;
+        $scope.hoveredReference = hit;
+        $scope.$evalAsync();
+    }
     function startFrontDrag(event) {
         if (event.button !== 0 || !event.isPrimary) return;
-        frontDrag = {id: event.pointerId, point: frontPoint(event)};
+        frontDrag = {id: event.pointerId, point: frontPoint(event), x: event.clientX, y: event.clientY, hit: frontHit(event)};
         front.setPointerCapture(event.pointerId);
     }
     function moveFrontDrag(event) {
-        if (event.pointerId !== frontDrag?.id) return;
+        if (!frontDrag) {
+            if (event.pointerType !== 'touch') hoverFront(frontHit(event));
+            return;
+        }
+        if (event.pointerId !== frontDrag.id) return;
+        if (!frontDrag.moved && Math.hypot(event.clientX - frontDrag.x, event.clientY - frontDrag.y) < 5) return;
+        frontDrag.moved = true;
+        hoverFront(null);
         const point = frontPoint(event);
         frontView.x += frontDrag.point.x - point.x;
         frontView.y += frontDrag.point.y - point.y;
         showFrontView();
     }
-    function stopFrontDrag() { frontDrag = null; }
+    function stopFrontDrag(event) {
+        if (event.pointerId !== frontDrag?.id) return;
+        const drag = frontDrag;
+        frontDrag = null;
+        if (event.type !== 'pointerup' || drag.moved || !$scope.layers?.names) return;
+        const hit = frontHit(event);
+        if (hit && hit.id === drag.hit?.id && hit.part === drag.hit.part) {
+            $scope.$apply(() => $scope.setReference(hit.id, 'names', hit.part, true));
+        }
+    }
     function wheelFront(event) {
+        if (!event.deltaY) return;
         event.preventDefault();
+        hoverFront(null);
         $scope.zoomFront(event.deltaY < 0 ? 0.8 : 1.25, frontPoint(event));
     }
-    const frontEvents = {pointerdown: startFrontDrag, pointermove: moveFrontDrag,
-        lostpointercapture: stopFrontDrag, wheel: wheelFront};
+    const frontEvents = {pointerdown: startFrontDrag, pointermove: moveFrontDrag, pointerup: stopFrontDrag,
+        lostpointercapture: stopFrontDrag, pointerleave: () => hoverFront(null), wheel: wheelFront};
     for (const [type, handler] of Object.entries(frontEvents)) front.addEventListener(type, handler, {passive: false});
     $scope.$on('$destroy', () => {
         for (const [type, handler] of Object.entries(frontEvents)) front.removeEventListener(type, handler);
@@ -218,38 +253,61 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     $scope.pointedPresets = Object.keys(arch.pointedPresets);
     $scope.formatArch = format;
     $scope.layerIds = ['dimensions', 'construction', 'names'];
-    $scope.glossary = ['span', 'rise', 'thickness', 'intrados', 'extrados', 'spring'];
     $scope.glossaryDefinition = function (term) {
-        if (term === 'thickness' && $scope.family === 'elliptic') return 'arch.definition.normalThickness';
-        if (term === 'intrados' && $scope.generationMode === 'opening') return 'arch.definition.openingIntrados';
+        const recipe = $scope.model?.recipe;
+        if (term === 'thickness' && recipe?.family === 'elliptic') return 'arch.definition.normalThickness';
+        if (term === 'intrados' && recipe?.mode === 'opening') return 'arch.definition.openingIntrados';
         return 'arch.definition.' + term;
     };
-    $scope.setReference = function (feature) {
-        $scope.reference = $scope.reference === feature ? null : feature;
-        if (!$scope.reference) return;
-        const construction = ['center', 'radius', 'angle'].includes(feature);
+    $scope.setLegendHover = function (id, event) {
+        if (id && (event?.sourceCapabilities?.firesTouchEvents || !window.matchMedia('(any-hover: hover)').matches)) return;
+        $scope.hoveredReference = id ? {id, part: null} : null;
+    };
+    $scope.activeReference = function () {
+        return $scope.layers?.names && $scope.hoveredReference ? $scope.hoveredReference.id : $scope.reference;
+    };
+    $scope.isMathReference = feature => $scope.referenceOrigin === 'math' &&
+        $scope.reference === feature && $scope.activeReference() === feature && !$scope.hoveredReference;
+    $scope.activeName = function () {
+        const id = $scope.activeReference();
+        if (!id || $scope.isMathReference(id) || !$scope.layers?.names) return null;
+        return $scope.drawing?.names.find(item => item.id === id);
+    };
+    $scope.activeNamePath = function (entry) {
+        const part = $scope.hoveredReference ? $scope.hoveredReference.part : $scope.referencePart;
+        return entry.id === 'voussoir' && part !== null ? $scope.drawing.parts[part] : entry.path;
+    };
+    $scope.setReference = function (feature, origin = 'math', part = null, keepView = false) {
+        const same = $scope.reference === feature && $scope.referencePart === part && $scope.referenceOrigin === origin;
+        $scope.reference = same ? null : feature;
+        $scope.referencePart = same ? null : part;
+        $scope.referenceOrigin = same ? null : origin;
+        if (same && $scope.hoveredReference?.id === feature) $scope.hoveredReference = null;
+        if (!$scope.reference || keepView) return;
+        const construction = ['center', 'foci', 'radius', 'angle'].includes(feature);
         if (construction && $scope.drawing.centerOutside) {
             $scope.fitFrontConstruction();
             return;
         }
-        // Keep the chosen scale when the highlighted reference is already in frame.
-        const drawing = $scope.drawing;
-        const dimension = drawing.dimensions.find(entry => entry.feature === feature);
-        const label = drawing.labels.find(entry => entry.id === feature);
+        const {dimensions, crown, feet, centers} = $scope.drawing;
+        const dimension = dimensions.find(entry => entry.feature === feature);
         const points = dimension ? [{x: dimension.x1, y: dimension.y1}, {x: dimension.x2, y: dimension.y2}]
-            : label ? [label] : [drawing.crown, ...drawing.feet, ...(construction ? drawing.centers : [])];
+            : [crown, ...feet, ...(construction ? centers : [])];
         if (points.some(point => point.x < frontView.x || point.x > frontView.x + frontView.w ||
             point.y < frontView.y || point.y > frontView.y + frontView.h)) $scope.resetFront();
+    };
+    $scope.toggleArchNames = function () {
+        if ($scope.layers.names) return;
+        $scope.hoveredReference = null;
+        if ($scope.referenceOrigin === 'names') $scope.reference = null;
     };
     $scope.showArchSide = function (view) {
         $scope.sideView = view;
         if (view === 'glossary') $scope.layers.names = true;
         controlContent.scrollTop = 0;
     };
-    $scope.isNamedDimension = feature => ['span', 'rise', 'thickness'].includes(feature);
-    $scope.isDimensionVisible = function (feature) {
-        return $scope.layers.dimensions || ($scope.sideView === 'math' && $scope.reference === feature);
-    };
+    $scope.isDimensionVisible = feature => $scope.layers.dimensions || $scope.isMathReference(feature);
+    $scope.hasConstructionReference = () => ['center', 'foci', 'radius', 'axes', 'angle'].includes($scope.activeReference());
     function startArchitectureWork() {
         if ($scope.catalogWork?.family === $scope.family) return;
         $scope.selectArchitectureWork($scope.catalog?.find(work => work.family === $scope.family));
@@ -434,6 +492,14 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         model = candidate;
         $scope.drawing = drawing.references(model);
         $scope.properties = drawing.properties(model, format);
+        $scope.hoveredReference = null;
+        if ($scope.referenceOrigin === 'names' && (!$scope.drawing.names.some(item => item.id === $scope.reference) ||
+            ($scope.referencePart !== null && $scope.referencePart >= $scope.drawing.parts.length))) {
+            $scope.reference = null;
+        }
+        if ($scope.referenceOrigin === 'math' && !$scope.properties.some(item => item.feature === $scope.reference)) {
+            $scope.reference = null;
+        }
         $scope.model = model;
         previewMesh = new THREE.Mesh(geometry,
             new THREE.MeshLambertMaterial({color: session?.mesh?.originalHex ?? color, flatShading: true}));
@@ -469,6 +535,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         $scope.family = family;
         if (family !== 'round' && $scope.generationMode === 'sectors') $scope.generationMode = 'body';
         $scope.reference = null;
+        $scope.hoveredReference = null;
         const previous = riseDrafts[family];
         if (previous) {
             $scope.inputs.rise = previous.text;
@@ -575,6 +642,9 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         $scope.previewUnavailable = false;
         $scope.layers = {dimensions: false, construction: false, names: false};
         $scope.reference = null;
+        $scope.hoveredReference = null;
+        $scope.referencePart = null;
+        $scope.referenceOrigin = null;
         panel.querySelectorAll('details[open]').forEach(details => { details.open = false; });
         $scope.fields.forEach(field => seed(field, recipe[field] ?? ({thickness: 14, leg: 0, count: 5}[field] ?? null)));
         main.showArchPanelFlag = true;

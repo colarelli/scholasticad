@@ -228,11 +228,6 @@
     stroke-width: 1.15;
 }
 
-.arch-names .arch-name-reference {
-    opacity: .7;
-    stroke-dasharray: 3 2;
-}
-
 .arch-center {
     fill: currentColor;
     stroke: #fff;
@@ -266,25 +261,16 @@
     stroke: #92506a;
 }
 
-.arch-dimensions text, .arch-names text {
-    text-anchor: middle;
-}
+.arch-dimensions text { text-anchor: middle; }
 
-.arch-names line, .arch-inner-edge, .arch-outer-edge {
+.arch-coded {
     fill: none;
-    stroke: currentColor;
-    stroke-width: 1.1;
+    stroke-width: 1.35;
+    vector-effect: non-scaling-stroke;
 }
-
-.arch-inner-edge {
-    color: #246c57;
-    stroke-width: 2.3;
-}
-
-.arch-outer-edge {
-    color: #315e8a;
-    stroke-width: 2.3;
-}
+.arch-coded-inner { stroke: #246c57; }
+.arch-coded-outer { stroke: #315e8a; }
+.arch-coded-axis { stroke: #566a73; stroke-dasharray: 4 3; }
 
 .arch-front .arch-highlight {
     stroke: #a04712;
@@ -686,3 +672,71 @@
 /* The compact toolbar spans the preview, but blank space must pass drags to the canvas. */
 .arch-preview-area .panels-buttons { pointer-events: none; }
 .arch-preview-area .panels-buttons button { pointer-events: auto; }
+
+
+.arch-name-key, .arch-construction-key {
+    display: flex;
+    flex: none;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    padding: 3px 8px;
+    border-top: 1px solid var(--arch-divider);
+    background: var(--arch-surface);
+}
+.arch-construction-key { font-size: 12px; }
+.arch-construction-key > span { display: inline-flex; align-items: center; gap: 4px; }
+
+.arch-name-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 5px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--arch-ink);
+    font-size: 13px;
+}
+.arch-name-item.arch-name-active { background: var(--arch-context); }
+.arch-name-item[aria-pressed="true"] { border-color: #913f15; font-weight: 700; }
+
+.arch-sample {
+    display: inline-block;
+    width: 14px;
+    border-top: 2px solid currentColor;
+}
+.arch-sample-inner { color: #246c57; }
+.arch-sample-outer { color: #315e8a; }
+.arch-sample-axis { border-top-style: dashed; }
+.arch-sample-measure { border-inline: 1px solid currentColor; height: 7px; transform: translateY(3px); }
+.arch-sample-surface, .arch-sample-key { height: 8px; border: 1px solid currentColor; background: #d7ecf0; }
+.arch-sample-key { background: #f0c05e; }
+.arch-sample-joint { width: 8px; transform: rotate(-52deg); }
+.arch-sample-comparison { color: #a05227; border-top-style: dashed; }
+
+.arch-front .arch-name-highlight {
+    pointer-events: none;
+    fill: none;
+    stroke-width: 3;
+    vector-effect: non-scaling-stroke;
+}
+.arch-front .arch-highlight-surface { fill: #eab254; fill-opacity: .38; }
+.arch-front .arch-hit-line {
+    fill: none;
+    stroke: transparent;
+    pointer-events: stroke;
+    stroke-width: 13;
+    vector-effect: non-scaling-stroke;
+}
+.arch-front .arch-hit-area { fill: transparent; pointer-events: fill; }
+
+.arch-sample-radius { color: #246c57; border-top-style: dashed; }
+.arch-sample-angle { width: 10px; height: 6px; border-radius: 80% 80% 0 0; color: #246c57; }
+
+.arch-sample-vertical, .arch-sample-oblique {
+    border-inline: 1px solid currentColor;
+    height: 7px;
+    transform: translateY(3px) rotate(-90deg);
+}
+.arch-sample-oblique { transform: translateY(2px) rotate(-35deg); }
