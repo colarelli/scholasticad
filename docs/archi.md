@@ -153,7 +153,7 @@ Nel prospetto si possono interrogare direttamente curve, linea d’imposta, quot
 
 ## Evidenziazioni disciplinari nel prospetto
 
-La selezione riprende il contrasto, il tratto marcato, i punti e la campitura delle lezioni geometriche. Le curve si evidenziano per intero. I riferimenti lineari conservano il loro significato grafico. La linea d’imposta resta tratteggiata e, per l’angolo, l’arco è accompagnato dai lati della costruzione. Per i conci, la campitura della selezione si distingue dal colore ordinario della chiave. Giunti e giunto in chiave mantengono il proprio tracciato.
+La selezione riprende il contrasto, il tratto marcato, i punti e la campitura delle lezioni geometriche. Intradosso ed estradosso si evidenziano per intero con un tratto marcato e un alone chiaro. Gli spessori dei due tratti restano costanti sullo schermo durante lo zoom. I riferimenti lineari conservano il loro significato grafico. La linea d’imposta resta tratteggiata e, per l’angolo, l’arco è accompagnato dai lati della costruzione. Per i conci, la campitura della selezione si distingue dal colore ordinario della chiave. Giunti e giunto in chiave mantengono il proprio tracciato.
 
 Luce, freccia e spessore mostrano la linea di misura, gli estremi e i richiami pertinenti. Nel tutto sesto la misura dello spessore è riportata fuori dall’appoggio. Nelle altre famiglie la misura segue il riferimento geometrico della costruzione, compresa la normale dell’ellisse. Con la sola Nomenclatura, la selezione mostra il termine in alto nel prospetto e lascia i valori numerici al livello Quote. Legenda, Lessico e interazione diretta condividono la selezione.
 

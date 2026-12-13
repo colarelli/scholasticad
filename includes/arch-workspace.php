@@ -92,8 +92,10 @@
                                     ng-if="term.id === 'intrados' || term.id === 'extrados' || (term.id === 'spring' && !layers.construction)"
                                     ng-attr-class="arch-coded arch-coded-[[term.sample]]" ng-attr-d="[[term.path]]"></path>
                             </g>
+                            <path ng-if="isActiveContour()" class="arch-contour-halo" aria-hidden="true"
+                                ng-attr-d="[[activeName().path]]"></path>
                             <path ng-if="activeName()" class="arch-highlight arch-name-highlight"
-                                ng-class="{'arch-highlight-surface': activeName().surface, 'arch-measured-reference': isNameMeasure(activeName().id), 'arch-spring-highlight': activeName().id === 'spring'}"
+                                ng-class="{'arch-contour-highlight': isActiveContour(), 'arch-highlight-surface': activeName().surface, 'arch-measured-reference': isNameMeasure(activeName().id), 'arch-spring-highlight': activeName().id === 'spring'}"
                                 ng-attr-data-arch-highlight="[[activeName().id]]"
                                 ng-attr-d="[[activeNamePath(activeName())]]"></path>
                             <g ng-if="layers.names" class="arch-hit-targets" aria-hidden="true">

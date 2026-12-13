@@ -757,6 +757,18 @@
     pointer-events: none;
     fill: none;
 }
+/* Outline under the selected curve, as in the geometry lesson references. */
+.arch-front .arch-contour-halo {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 11;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+}
+.arch-front .arch-name-highlight.arch-contour-highlight { stroke-width: 6.5; }
+
 .arch-front .arch-name-highlight.arch-measured-reference { stroke-width: 1.6; }
 .arch-front .arch-spring-highlight { stroke-dasharray: 8 4; }
 .arch-front .arch-highlight-surface { fill: var(--arch-lesson-focus); fill-opacity: .27; }

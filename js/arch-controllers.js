@@ -273,6 +273,10 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         if (!id || $scope.isMathReference(id) || !$scope.layers?.names) return null;
         return $scope.drawing?.names.find(item => item.id === id);
     };
+    $scope.isActiveContour = function () {
+        const sample = $scope.activeName()?.sample;
+        return sample === 'inner' || sample === 'outer';
+    };
     $scope.activeNamePath = function (entry) {
         const part = $scope.hoveredReference ? $scope.hoveredReference.part : $scope.referencePart;
         return entry.id === 'voussoir' && part !== null ? $scope.drawing.parts[part] : entry.path;
