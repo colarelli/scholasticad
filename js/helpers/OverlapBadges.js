@@ -140,29 +140,32 @@ THREE.OverlapBadges.prototype._geometrySignature = function(object){
 	return (geometry.type || "Geometry") + ":" + vertexCount;
 };
 
-THREE.OverlapBadges.prototype._worldSize = function(object, worldScale){
-	var geometrySize = new THREE.Vector3(0, 0, 0);
+THREE.OverlapBadges.prototype._worldBounds = function(object, worldScale, worldPosition){
+	var size = new THREE.Vector3();
+	var center = worldPosition.clone();
 
 	if(object.geometry){
 		if(!object.geometry.boundingBox && typeof object.geometry.computeBoundingBox === "function"){
 			object.geometry.computeBoundingBox();
 		}
 		if(object.geometry.boundingBox){
-			object.geometry.boundingBox.getSize(geometrySize);
-			geometrySize.multiply(new THREE.Vector3(
+			object.geometry.boundingBox.getSize(size);
+			object.geometry.boundingBox.getCenter(center).applyMatrix4(object.matrixWorld);
+			size.multiply(new THREE.Vector3(
 				Math.abs(worldScale.x),
 				Math.abs(worldScale.y),
 				Math.abs(worldScale.z)
 			));
-			return geometrySize;
+			return {size: size, center: center};
 		}
 	}
 
 	var objectBounds = new THREE.Box3().setFromObject(object);
 	if(!objectBounds.isEmpty()){
-		objectBounds.getSize(geometrySize);
+		objectBounds.getSize(size);
+		objectBounds.getCenter(center);
 	}
-	return geometrySize;
+	return {size: size, center: center};
 };
 
 THREE.OverlapBadges.prototype._groupKey = function(object){
@@ -179,7 +182,7 @@ THREE.OverlapBadges.prototype._groupKey = function(object){
 	object.matrixWorld.decompose(worldPosition, worldQuaternion, worldScale);
 	worldEuler.setFromQuaternion(worldQuaternion, "XYZ");
 
-	var worldSize = this._worldSize(object, worldScale);
+	var bounds = this._worldBounds(object, worldScale, worldPosition);
 	var rotationSnapRad = THREE.Math.degToRad(this.rotationSnapDeg || 1);
 
 	return [
@@ -190,9 +193,13 @@ THREE.OverlapBadges.prototype._groupKey = function(object){
 		this._snapKey(worldEuler.x, rotationSnapRad),
 		this._snapKey(worldEuler.y, rotationSnapRad),
 		this._snapKey(worldEuler.z, rotationSnapRad),
-		this._snapKey(worldSize.x, this.scaleSnap),
-		this._snapKey(worldSize.y, this.scaleSnap),
-		this._snapKey(worldSize.z, this.scaleSnap)
+		this._snapKey(bounds.size.x, this.scaleSnap),
+		this._snapKey(bounds.size.y, this.scaleSnap),
+		this._snapKey(bounds.size.z, this.scaleSnap),
+		// Distinct meshes can be authored around a common origin, as with arch sectors.
+		this._snapKey(bounds.center.x, this.positionSnap),
+		this._snapKey(bounds.center.y, this.positionSnap),
+		this._snapKey(bounds.center.z, this.positionSnap)
 	].join("|");
 };
 

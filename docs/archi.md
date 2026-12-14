@@ -162,6 +162,6 @@ Le lezioni geometriche costruiscono i richiami tridimensionali da riferimenti de
 
 ### Evidenziazioni nell’anteprima 3D
 
-La stessa selezione del prospetto, della legenda, del Lessico e delle proprietà agisce nell’anteprima. Intradosso ed estradosso seguono le superfici estruse. I conci si evidenziano per intero e dei giunti si mostrano le tracce visibili sulle facce anteriore e posteriore. Luce, freccia, spessore, linea d’imposta e riferimenti matematici sono disegnati nella sezione a metà profondità. I riferimenti seguono la posa della bozza e restano separati dai materiali e dalla geometria salvata nel progetto.
+La stessa selezione del prospetto, della legenda, del Lessico e delle proprietà agisce nell’anteprima. Intradosso ed estradosso seguono le superfici estruse. La voce Concio usa come esempio il pezzo ordinario immediatamente a sinistra della sommità. Sul prospetto si può scegliere ogni singolo pezzo, con riconoscimento del concio in chiave quando presente. La preview evidenzia lo stesso componente e mostra le tracce dei giunti sulle facce anteriore e posteriore. Luce, freccia, spessore, linea d’imposta e riferimenti matematici sono disegnati nella sezione a metà profondità. I riferimenti seguono la posa della bozza e restano separati dai materiali e dalla geometria salvata nel progetto.
 
 La prova mirata in Chrome si esegue con `SCHAD_ARCH_PREVIEW_REFERENCES_ONLY=1` e `tests/regression/settings/arch-workspace.cjs`. Le immagini si trovano nella sottocartella Engineering `archi-evidenziazioni/preview-3d`.
