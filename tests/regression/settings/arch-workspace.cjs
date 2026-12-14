@@ -1077,9 +1077,14 @@ async function semanticLegend(page, size) {
         const point = new DOMPoint(drawing.x0, y).matrixTransform(el.getScreenCTM());
         return {x: point.x, y: point.y, shape: drawing.parts[1]};
     });
+    await page.mouse.move(centerPiece.x, centerPiece.y);
+    await matchHighlight('keySector');
     await page.mouse.click(centerPiece.x, centerPiece.y);
-    assert.equal(await term('voussoir').getAttribute('aria-pressed'), 'true');
+    assert.equal(await term('keySector').getAttribute('aria-pressed'), 'true');
     assert.equal(await highlight.getAttribute('d'), centerPiece.shape);
+    await page.mouse.click(centerPiece.x, centerPiece.y);
+    await page.mouse.move(350, 20);
+    assert.equal(await term('keySector').getAttribute('aria-pressed'), 'false');
 
     await section.locator('[data-arch-side=parameters]').click();
     for (const count of [5, 9, 10, 25]) {
@@ -1179,6 +1184,13 @@ async function previewReferences(page, size) {
     await side('parameters').click();
     await section.locator('#arch-generation-mode').selectOption('sectors');
     await section.locator('[data-arch-input=count]').fill('5');
+    await term('voussoir').click();
+    assert.equal((await info()).parts, 1);
+    assert.ok(await panel.evaluate(() => {
+        const overlay = archPreview.getObjectByName('arch-preview-reference');
+        return overlay.children[0].geometry === archPreview.children[1].geometry;
+    }));
+    await capture(page, size + '-3d-concio');
     await term('keySector').click();
     assert.equal((await info()).parts, 1);
     await capture(page, size + '-3d-chiave');

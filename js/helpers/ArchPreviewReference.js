@@ -84,9 +84,9 @@ const ScholastiCADArchPreviewReference = (() => {
                 break;
             case 'voussoir':
             case 'keySector': {
-                const index = feature === 'keySector' ? Math.floor(count / 2) : sector;
-                const selected = parts ? (index === null ? parts : [parts[index]]) : [mesh];
-                for (const part of selected.filter(Boolean)) group.add(new THREE.Mesh(part.geometry, material));
+                const index = feature === 'keySector' ? drawing.keyPart : sector ?? drawing.exampleSector;
+                const part = parts ? parts[index] : mesh;
+                if (part) group.add(new THREE.Mesh(part.geometry, material));
                 break;
             }
             case 'joints':

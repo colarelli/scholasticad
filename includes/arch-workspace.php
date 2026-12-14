@@ -100,7 +100,8 @@
                                 ng-attr-d="[[activeNamePath(activeName())]]"></path>
                             <g ng-if="layers.names" class="arch-hit-targets" aria-hidden="true">
                                 <path class="arch-hit-area" ng-repeat="part in drawing.parts track by $index" ng-attr-d="[[part]]"
-                                    data-arch-hit="voussoir" data-priority="1" ng-attr-data-part="[[$index]]"></path>
+                                    data-priority="1" ng-attr-data-arch-hit="[[$index === drawing.keyPart ? 'keySector' : 'voussoir']]"
+                                    ng-attr-data-part="[[$index === drawing.keyPart ? undefined : $index]]"></path>
                                 <line class="arch-hit-line" ng-repeat="joint in drawing.joints track by $index" data-priority="2"
                                     ng-attr-data-arch-hit="[[drawing.joints.length % 2 && $index === (drawing.joints.length - 1) / 2 ? 'crownJoint' : 'joints']]"
                                     ng-attr-x1="[[joint.x1]]" ng-attr-y1="[[joint.y1]]"

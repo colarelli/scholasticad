@@ -136,6 +136,8 @@
         }) : recipe.sector !== undefined ? [outline] : [];
         const keyIndex = recipe.count % 2 ? Math.floor(recipe.count / 2) : -1;
         const keyOutline = recipe.sector === undefined ? parts[keyIndex] : recipe.sector === keyIndex ? outline : null;
+        const exampleSector = Math.max(0, Math.floor((parts.length - 2) / 2));
+        const keyPart = keyOutline ? parts.indexOf(keyOutline) : -1;
         const keyJoint = joints.length && recipe.count % 2 === 0 ? joints[recipe.count / 2 - 1] : null;
         const segmentPath = s => `M${s.x1},${s.y1} L${s.x2},${s.y2}`;
         const intrados = path(model.intrados), extrados = path(model.extrados);
@@ -151,7 +153,7 @@
             {id: 'rise', path: segmentPath(measureSegments.rise), sample: 'vertical'},
             {id: 'thickness', path: recipe.mode === 'opening' ? '' : segmentPath(thickness), sample: round ? 'measure' : 'oblique'},
             {id: 'leg', path: leg && segmentPath(leg), sample: 'vertical'},
-            {id: 'voussoir', path: parts.join(' '), sample: 'surface', surface: true},
+            {id: 'voussoir', path: parts[exampleSector], sample: 'surface', surface: true},
             {id: 'joints', path: joints.map(segmentPath).join(' '), sample: 'joint'},
             {id: 'keySector', path: keyOutline, sample: 'key', surface: true},
             {id: 'crownJoint', path: keyJoint && segmentPath(keyJoint), sample: 'joint'}
@@ -160,7 +162,7 @@
             ? [{symbol: 'O', id: 'center'}, ...(centers.length > 1 ? [{symbol: 'F₁, F₂', id: 'foci'}] : []),
                 {symbol: 'a, b', id: 'semiaxes', sample: 'axis'}]
             : [{symbol: pointed ? 'O₁, O₂' : 'O', id: 'center'}, {symbol: 'r', id: 'radius', sample: 'radius'}, {symbol: 'α', id: 'angle', sample: 'angle'}];
-        return {outline, joints, parts, names, symbols, measureSegments, keyOutline, comparison, scale, x0: x(0), y0: y(0),
+        return {outline, joints, parts, exampleSector, keyPart, names, symbols, measureSegments, keyOutline, comparison, scale, x0: x(0), y0: y(0),
             guideLines, centers, circles, angles, angleMarks, centerOutside, crown: screenPoint(crown),
             feet: [screenPoint(start), screenPoint(rightFoot)], dimensions, extension};
 
