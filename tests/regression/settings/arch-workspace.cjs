@@ -1129,6 +1129,41 @@ async function semanticLegend(page, size) {
     await waitWorkspaceClosed(page);
 }
 
+async function sectorOverlapBadges(page, size) {
+    await open(page);
+    const section = page.locator('#arch-workspace');
+    await section.locator('#arch-generation-mode').selectOption('sectors');
+    await section.locator('[data-arch-input=count]').fill('11');
+    await section.locator('[data-arch-confirm]').click();
+    await waitWorkspaceClosed(page);
+    const badges = () => page.evaluate(() => {
+        main.overlapBadges.update(main.sceneObjects, true);
+        return [...document.querySelectorAll('#overlap-badges > [data-overlap-key]')].map(badge => badge.textContent);
+    });
+    const first = await page.evaluate(() => main.sceneObjects.find(mesh => mesh.geometry.parameters.sector === 0).name);
+    assert.deepEqual(await badges(), [], 'touching sectors and mirror pairs do not coincide');
+    await capture(page, size + '-conci-senza-bollini');
+    await select(page, first);
+    await page.evaluate(() => main.$apply(() => main.duplicateObjects()));
+    assert.deepEqual(await badges(), ['2'], 'duplicate sector shares its full position');
+    await capture(page, size + '-concio-sovrapposto');
+
+    await page.evaluate(name => {
+        const original = main.sceneObjects.find(mesh => mesh.name === name);
+        const duplicate = main.sceneObjects.find(mesh => mesh !== original && mesh.geometry.parameters.sector === 0);
+        main.deleteObject(duplicate);
+        for (let index = 0; index < 2; index++) {
+            const box = new THREE.Mesh(new THREE.BoxGeometry(16, 16, 16),
+                new THREE.MeshLambertMaterial({color: 0x5ca7b7}));
+            box.position.set(0, 8, 42);
+            main.addObject(box);
+        }
+        main.render();
+    }, first);
+    assert.deepEqual(await badges(), ['2'], 'coincident ordinary solids still show a badge');
+    await capture(page, size + '-solidi-sovrapposti');
+}
+
 async function previewReferences(page, size) {
     await open(page);
     const section = page.locator('#arch-workspace');
@@ -1473,6 +1508,12 @@ async function run() {
                     await productionPanels(page, size);
                     assert.deepEqual(page.errors, []);
                     console.log('M14 UI', size, 'PASS');
+                    continue;
+                }
+                if (process.env.SCHAD_ARCH_OVERLAP_ONLY) {
+                    await sectorOverlapBadges(page, size);
+                    assert.deepEqual(page.errors, []);
+                    console.log('Sovrapposizioni', size, 'PASS');
                     continue;
                 }
                 if (process.env.SCHAD_ARCH_PREVIEW_REFERENCES_ONLY) {
