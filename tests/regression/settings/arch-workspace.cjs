@@ -527,9 +527,9 @@ async function saveExample(page, name, spj) {
     }
 }
 
-async function solidBooleans(page) {
+async function solidBooleans(page, family = 'round', rise = null) {
     const example = {
-        arches: [['round', 60, null, 15, 20, 0, 0, 0, 0x5ca7b7]],
+        arches: [[family, 60, rise, 15, 20, 0, 0, 0, 0x5ca7b7]],
         blocks: [[16, 23, 26, -36, 10, 0, 0xc2a489]]
     };
     const volumes = [];
@@ -1129,6 +1129,70 @@ async function semanticLegend(page, size) {
     await waitWorkspaceClosed(page);
 }
 
+async function polycentricWorkspace(page, size) {
+    for (const [family, junction] of [['tricentric', '46'], ['ogee', '79'], ['tudor', '51']]) {
+        await open(page);
+        const section = page.locator('#arch-workspace');
+        const input = id => section.locator(`[data-arch-input=${id}]`);
+        await chooseFamily(section, family);
+        await input('thickness').fill('8');
+        await input('junction').fill(junction);
+        const confirm = section.locator('[data-arch-confirm]');
+        assert.ok(await confirm.isEnabled());
+        const layers = ['dimensions', 'construction', 'names'].map(name =>
+            section.locator(`[data-arch-layer=${name}]`));
+        for (let mask = 0; mask < 8; mask++) {
+            for (let i = 0; i < layers.length; i++) await layers[i].setChecked(Boolean(mask & 1 << i));
+            assert.equal(await section.locator('.arch-construction').count(), Number(Boolean(mask & 2)));
+            assert.equal(await section.locator('.arch-name-key').count(), Number(Boolean(mask & 4)));
+        }
+        if (family === 'tricentric') {
+            await section.locator('[ng-model="layers.comparison"]').check();
+            assert.equal(await section.locator('.arch-comparison').count(), 2);
+        }
+        await section.locator('[data-arch-side=math]').click();
+        await section.locator('[data-arch-property=tangency]').click();
+        assert.equal(await page.evaluate(() => archPreview.getObjectByName('arch-preview-reference').userData.feature), 'tangency');
+        await capture(page, size + '-' + family + '-corpo');
+        await section.locator('[data-arch-open-catalog]').click();
+        const photo = section.locator('.arch-photo-target img');
+        await photo.waitFor();
+        await photo.evaluate(image => image.decode());
+        await capture(page, size + '-' + family + '-catalogo');
+        await page.keyboard.press('Escape');
+        await section.locator('[data-arch-side=parameters]').click();
+        await section.locator('#arch-generation-mode').selectOption('opening');
+        await input('leg').fill('24');
+        assert.ok(await confirm.isEnabled());
+        await section.locator('[data-arch-side=glossary]').click();
+        await section.locator('[data-arch-name=intrados]').click();
+        await capture(page, size + '-' + family + '-vano');
+        await confirm.click();
+        await waitWorkspaceClosed(page);
+        const spj = await dump(page);
+        await reopen(page, spj);
+        const name = await page.evaluate(id => main.sceneObjects.find(mesh => mesh.geometry.parameters.family === id).name, family);
+        await edit(page, name);
+        assert.equal(await input('junction').inputValue(), junction);
+        await section.locator('[data-arch-cancel]').click();
+        await waitWorkspaceClosed(page);
+        await page.locator('#mesh-properties-box .pyramid-inspector-v2-back').click();
+    }
+    if (size === '1366x768') {
+        for (const [family, rise, title, spacing] of [
+            ['tricentric', 19.2, 'ponte-tricentrico', 86],
+            ['ogee', 21.76, 'loggia-inflessa', 82],
+            ['tudor', 20.8, 'galleria-tudor', 84]
+        ]) {
+            await loadExample(page, {
+                arches: [-spacing, 0, spacing].map(x => [family, 64, rise, 6, 22, x, 20, 0, 0x5ca7b7]),
+                blocks: [-1.5, -0.5, 0.5, 1.5].map(i => [14, 20, 24, i * spacing, 10, 0, 0xc7a181])
+            });
+            await saveExample(page, title, await dump(page));
+        }
+    }
+}
+
 async function sectorOverlapBadges(page, size) {
     await open(page);
     const section = page.locator('#arch-workspace');
@@ -1508,6 +1572,22 @@ async function run() {
                     await productionPanels(page, size);
                     assert.deepEqual(page.errors, []);
                     console.log('M14 UI', size, 'PASS');
+                    continue;
+                }
+                if (process.env.SCHAD_ARCH_POLYCENTRIC_CAD && width === 1366) {
+                    await loadExample(page, {arches: [['tricentric', 100, 30, 8, 24, 0, 0, 0, 0x5ca7b7]]});
+                    await lifecycle(page);
+                    await loadExample(page, {arches: [['tudor', 100, 32.5, 8, 24, 0, 0, 0, 0x5ca7b7]]});
+                    await reflection(page);
+                    await solidBooleans(page, 'tricentric', 18);
+                    assert.deepEqual(page.errors, []);
+                    console.log('Operazioni CAD policentriche PASS');
+                    break;
+                }
+                if (process.env.SCHAD_ARCH_POLYCENTRIC_ONLY) {
+                    await polycentricWorkspace(page, size);
+                    assert.deepEqual(page.errors, []);
+                    console.log('Policentrici', size, 'PASS');
                     continue;
                 }
                 if (process.env.SCHAD_ARCH_OVERLAP_ONLY) {

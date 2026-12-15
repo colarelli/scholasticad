@@ -266,3 +266,28 @@ test('polycentric joins preserve tangent and offset, with valid body and opening
     }
     assert.equal(arch.resolve(dims('ogee', 34, 100, 40)).error, 'polycentric');
 });
+
+test('valid variations stay simple near profile and offset limits', () => {
+    for (const [family, preset] of Object.entries(arch.polycentric)) {
+        let valid = 0, rejected = 0;
+        for (const riseFactor of [0.85, 1, 1.15]) {
+            for (const junction of [preset.junction - 4, preset.junction, preset.junction + 4]) {
+                for (const thickness of [0.1, 4, 17]) {
+                    const model = arch.resolve({...dims(family, 100 * preset.rise * riseFactor, 100, thickness), junction});
+                    if (model.error) {
+                        assert.equal(model.error, 'polycentric');
+                        rejected++;
+                        continue;
+                    }
+                    valid++;
+                    assertSimple(model.profile);
+                    assert.ok(model.outer.apex > model.inner.apex);
+                    assert.ok(model.intrados.every((point, i, points) => !i || point.x > points[i - 1].x));
+                    assert.ok(model.extrados.every((point, i, points) => !i || point.x > points[i - 1].x));
+                }
+            }
+        }
+        assert.ok(valid > 8, family);
+        if (family === 'ogee') assert.ok(rejected > 0);
+    }
+});
