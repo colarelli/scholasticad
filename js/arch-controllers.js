@@ -276,7 +276,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     $scope.activeName = function () {
         const id = $scope.activeReference();
         if (!id || (!$scope.isMathReference(id) && !$scope.layers?.names)) return null;
-        if ($scope.isMathReference(id) && !['intrados', 'curvature', 'cusp'].includes(id)) return null;
+        if ($scope.isMathReference(id) && !['intrados', 'curvature', 'curvatureSide', 'curvatureUpper', 'cusp'].includes(id)) return null;
         return $scope.drawing?.names.find(item => item.id === id);
     };
     $scope.curvatureGroups = () => {
