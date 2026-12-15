@@ -9,9 +9,9 @@
                         <input class="cad-choice" type="checkbox" ng-model="layers[layer]" ng-attr-data-arch-layer="[[layer]]" ng-change="layer === 'names' && toggleArchNames()">
                         <span>[[i18n.t('arch.layer.' + layer)]]</span>
                     </label>
-                    <label class="arch-layer" ng-if="drawing.comparison">
+                    <label class="arch-layer" ng-if="drawing.comparisons.length">
                         <input type="checkbox" class="cad-choice" ng-model="layers.comparison">
-                        [[i18n.t('arch.compareSegmental')]]
+                        [[i18n.t(family === 'elliptic' ? 'arch.compareSegmental' : 'arch.compareProfiles')]]
                     </label>
                 </div>
                 <section class="arch-card" aria-labelledby="arch-front-title">
@@ -37,8 +37,9 @@
                         <g ng-if="drawing">
                             <path class="arch-outline" ng-attr-d="[[drawing.outline]]"
                                 ng-class="{'arch-highlight': isMathReference('outerSize')}"></path>
-                            <path class="arch-comparison" ng-if="layers.comparison && drawing.comparison"
-                                ng-attr-d="[[drawing.comparison]]"></path>
+                            <path class="arch-comparison" ng-if="layers.comparison" ng-repeat="comparison in drawing.comparisons track by comparison.family"
+                                ng-class="{'arch-comparison-alternate': comparison.family === 'elliptic'}"
+                                ng-attr-d="[[comparison.path]]"></path>
                             <path class="arch-key-sector" ng-if="drawing.keyOutline && (layers.names || isMathReference('sectorAngle'))"
                                 ng-attr-d="[[drawing.keyOutline]]"></path>
                             <line class="arch-joint" ng-repeat="joint in drawing.joints track by $index"
@@ -62,6 +63,10 @@
                                     <circle class="arch-center" ng-class="{'arch-focus-point': isMathReference(center.label[0] === 'F' ? 'foci' : 'center') || isMathReference('radius') || isMathReference('angle')}"
                                         ng-attr-cx="[[center.x]]" ng-attr-cy="[[center.y]]" r="3.5"></circle>
                                     <text ng-attr-x="[[center.tx]]" ng-attr-y="[[center.ty]]">[[center.label]]</text>
+                                </g>
+                                <g ng-if="layers.construction || isMathReference('tangency')" ng-repeat="p in drawing.tangentPoints track by p.label">
+                                    <circle class="arch-center" ng-attr-cx="[[p.x]]" ng-attr-cy="[[p.y]]" r="3"></circle>
+                                    <text ng-attr-x="[[p.x + 8]]" ng-attr-y="[[p.y - 7]]">[[p.label]]</text>
                                 </g>
                                 <circle class="arch-center" ng-if="layers.construction" ng-attr-cx="[[drawing.crown.x]]" ng-attr-cy="[[drawing.crown.y]]" r="3"></circle>
                                 <circle class="arch-center" ng-repeat="foot in drawing.feet track by $index" ng-if="layers.construction"
@@ -123,13 +128,14 @@
                         [[i18n.t('arch.fitConstruction')]]
                     </button>
                 </section>
-            <div class="arch-construction-key" ng-if="layers.construction || (layers.comparison && drawing.comparison)">
+            <div class="arch-construction-key" ng-if="layers.construction || (layers.comparison && drawing.comparisons.length)">
                 <span ng-if="layers.construction" ng-repeat="entry in drawing.symbols track by entry.id">
                     <i ng-if="entry.sample" ng-attr-class="arch-sample arch-sample-[[entry.sample]]" aria-hidden="true"></i>
                     <b>[[entry.symbol]]</b> = [[i18n.t('arch.symbol.' + entry.id)]]
                 </span>
-                <span ng-if="layers.comparison && drawing.comparison"><i class="arch-sample arch-sample-comparison" aria-hidden="true"></i>
-                    [[i18n.t('arch.symbol.comparison')]]</span>
+                <span ng-if="layers.comparison" ng-repeat="comparison in drawing.comparisons track by comparison.family">
+                    <i class="arch-sample arch-sample-comparison" ng-class="{'arch-comparison-alternate': comparison.family === 'elliptic'}" aria-hidden="true"></i>
+                    [[i18n.t(comparison.family === 'segmental' ? 'arch.symbol.comparison' : 'arch.family.' + comparison.family)]]</span>
             </div>
             <nav class="arch-name-key" ng-if="layers.names" ng-attr-aria-label="[[i18n.t('arch.layer.names')]]">
                 <button type="button" class="arch-name-item" ng-repeat="term in drawing.names track by term.id"
@@ -206,7 +212,7 @@
                     <div class="arch-field" ng-repeat="field in fields track by field" ng-if="showArchField(field)">
                         <label ng-attr-for="arch-input-[[field]]">[[i18n.t('arch.' + field)]]</label>
                         <div class="inspector-thumb-value cad-thumb" inspector-thumb-value inspector-live-draft>
-                            <input class="range-slider__range" type="range" ng-attr-min="[[field === 'count' ? 3 : field === 'leg' ? 0 : 0.1]]"
+                            <input class="range-slider__range" type="range" ng-attr-min="[[field === 'count' ? 3 : field === 'leg' ? 0 : field === 'junction' ? 10 : 0.1]]"
                                 ng-attr-max="[[ sliderMaxima[field] ]]" ng-attr-step="[[field === 'count' ? 1 : 0.1]]" numeric-range-model
                                 ng-model="sliders[field]" ng-change="slideArch(field)"
                                 ng-attr-aria-label="[[i18n.t('arch.' + field)]]">
@@ -216,7 +222,7 @@
                                     ng-attr-data-arch-input="[[field]]" ng-model="inputs[field]" ng-change="refresh()"
                                     ng-attr-aria-invalid="[[(fieldState[field] !== 'ready' && fieldState[field] !== 'incomplete') || (field === 'rise' && issue === family)]]"
                                     aria-describedby="arch-parameter-status">
-                                <span class="pyramid-inspector-v1-unit" ng-if="field !== 'count'" aria-hidden="true">mm</span>
+                                <span class="pyramid-inspector-v1-unit" ng-if="field !== 'count'" aria-hidden="true">[[field === 'junction' ? '°' : 'mm']]</span>
                             </span>
                         </div>
                     </div>

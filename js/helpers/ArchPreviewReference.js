@@ -80,7 +80,8 @@ const ScholastiCADArchPreviewReference = (() => {
         switch (feature) {
             case 'intrados':
             case 'extrados':
-                skin(model[feature]);
+            case 'curvature':
+                skin(model[feature === 'curvature' ? 'intrados' : feature]);
                 break;
             case 'voussoir':
             case 'keySector': {
@@ -109,8 +110,17 @@ const ScholastiCADArchPreviewReference = (() => {
             case 'outerSize':
                 rims([...model.profile, model.profile[0]]);
                 break;
+            case 'tangentPoint':
+                drawing.tangentPoints.forEach(({x, y}) => {
+                    const p = fromDrawing(x, y);
+                    line([point(p, -halfDepth), point(p, halfDepth)]);
+                    dot(p);
+                });
+                break;
             case 'radius':
             case 'axes':
+            case 'tangency':
+            case 'cusp':
                 drawing.guideLines.filter(guide => guide.feature === feature)
                     .forEach(guide => sectionSegment(guide, true));
                 break;

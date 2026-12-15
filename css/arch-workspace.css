@@ -802,3 +802,9 @@
     transform: translateY(3px) rotate(-90deg);
 }
 .arch-sample-oblique { transform: translateY(2px) rotate(-35deg); }
+
+.arch-front .arch-comparison.arch-comparison-alternate {
+    stroke: #246c57;
+    stroke-dasharray: 2 3;
+}
+.arch-sample-comparison.arch-comparison-alternate { border-color: #246c57; }
