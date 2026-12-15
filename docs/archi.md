@@ -165,3 +165,19 @@ Le lezioni geometriche costruiscono i richiami tridimensionali da riferimenti de
 La stessa selezione del prospetto, della legenda, del Lessico e delle proprietà agisce nell’anteprima. Intradosso ed estradosso seguono le superfici estruse. La voce Concio usa come esempio il pezzo ordinario immediatamente a sinistra della sommità. Sul prospetto si può scegliere ogni singolo pezzo, con riconoscimento del concio in chiave quando presente. La preview evidenzia lo stesso componente e mostra le tracce dei giunti sulle facce anteriore e posteriore. Luce, freccia, spessore, linea d’imposta e riferimenti matematici sono disegnati nella sezione a metà profondità. I riferimenti seguono la posa della bozza e restano separati dai materiali e dalla geometria salvata nel progetto.
 
 La prova mirata in Chrome si esegue con `SCHAD_ARCH_PREVIEW_REFERENCES_ONLY=1` e `tests/regression/settings/arch-workspace.cjs`. Le immagini si trovano nella sottocartella Engineering `archi-evidenziazioni/preview-3d`.
+
+## Sperimentazione policentrica
+
+### M1 · Costruzioni e dominio
+
+Le costruzioni sono varianti parametriche di studio. Il repertorio storico contiene più modi di tracciare profili della stessa famiglia. Per il tricentrico si confrontano le costruzioni a centri multipli dello [studio sui basket-handle](https://www.mdpi.com/2073-8994/11/10/1243); per l’inflesso e il Tudor si confrontano le figure del [manuale di Payne](https://upload.wikimedia.org/wikipedia/commons/a/a9/Practical_geometry_for_builders_and_architects_%28IA_practicalgeometr00paynrich%29.pdf#page=186) e la classificazione [Treccani](https://www.treccani.it/enciclopedia/arco_%28Enciclopedia-dell%27-Arte-Medievale%29/). La [lezione della Sapienza](https://elearning.uniroma1.it/course/section.php?id=30712) inquadra il lessico del disegno architettonico.
+
+Con semiluce a e freccia f, si costruisce il ramo sinistro dall’imposta (-a, 0) alla chiave (0, f). L’angolo θ della tangente si misura dalla verticale verso destra. Per un tratto con raggio orientato q, la variazione di posizione da α a β è q·(cos α − cos β, sin β − sin α). Il centro è P + q·(cos α, −sin α), dove P è l’inizio. I due raggi orientati si ricavano dal sistema lineare che impone al ramo la variazione (a, f). I due tratti condividono la stessa tangente al raccordo. Il ramo destro è la riflessione percorsa in senso inverso.
+
+- Tricentrico, preset f/L = 0,30 e raccordo a 45°. La tangente in chiave è orizzontale e le due metà dell’arco centrale appartengono alla stessa circonferenza. Si richiede 0 < q₁ < q₂.
+- Inflesso, preset f/L = 0,55 e raccordo a 75°. La tangente in chiave è a 20° dalla verticale. Si richiede q₁ > 0 > q₂. Il raccordo è C¹ con un salto di curvatura: il cambio di segno avviene fra due curvature finite e non attraverso una curvatura nulla.
+- Tudor, preset f/L = 0,325 e raccordo a 50°. La tangente in chiave è a 78° dalla verticale. Si richiede 0 < q₁ < q₂. La chiave forma una cuspide anche nell’inflesso.
+
+L’angolo di raccordo è il parametro di forma. Rimane tra 10° e 85°, separato di almeno un grado dall’angolo finale. Il sistema deve fornire raggi orientati nel dominio della variante. L’estradosso usa q + t a centro invariato, mantenendo i raccordi tangenti. La chiave esterna è l’intersezione con l’asse di simmetria; la costruzione è valida solo se l’intersezione conserva l’ordine dei tratti e il segno delle curvature. Le imposte sono orizzontali. I vani usano l’intradosso con eventuali spalle verticali.
+
+M2 introduce il motore e le verifiche di geometria. M3 integra i riferimenti disciplinari, il confronto e le ricette. M4 copre catalogo, browser e progetti dimostrativi.
