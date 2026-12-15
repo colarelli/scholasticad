@@ -63,6 +63,7 @@ window.ScholastiCADBootstrapLocales.en = {
     "arch.definition.keySector": "Central voussoir crossing the symmetry axis when the count is odd.",
     "arch.definition.crownJoint": "Contact face on the symmetry axis when the voussoir count is even.",
     "arch.definition.leg": "Vertical height of the straight portion below the springing line.",
+    "arch.symbol.tangency": "tangency points",
     "arch.symbol.center": "centre",
     "arch.symbol.foci": "foci",
     "arch.symbol.radius": "radius",

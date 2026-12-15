@@ -202,7 +202,11 @@
             {id: 'keySector', path: keyOutline, sample: 'key', surface: true},
             {id: 'crownJoint', path: keyJoint && segmentPath(keyJoint), sample: 'joint'}
         ].filter(entry => entry.path);
-        const symbols = ellipse
+        const symbols = compound
+            ? [{symbol: centers.map(center => center.label).join(', '), id: 'center'},
+                {symbol: 'r', id: 'radius', sample: 'radius'},
+                {symbol: 'T₁, T₂', id: 'tangency', sample: 'axis'}]
+            : ellipse
             ? [{symbol: 'O', id: 'center'}, ...(centers.length > 1 ? [{symbol: 'F₁, F₂', id: 'foci'}] : []),
                 {symbol: 'a, b', id: 'semiaxes', sample: 'axis'}]
             : [{symbol: pointed ? 'O₁, O₂' : 'O', id: 'center'}, {symbol: 'r', id: 'radius', sample: 'radius'}, {symbol: 'α', id: 'angle', sample: 'angle'}];

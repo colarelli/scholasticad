@@ -63,6 +63,7 @@ window.ScholastiCADBootstrapLocales.it = {
     "arch.definition.keySector": "Concio centrale che attraversa l’asse di simmetria quando il loro numero è dispari.",
     "arch.definition.crownJoint": "Superficie di contatto sull’asse di simmetria quando il numero dei conci è pari.",
     "arch.definition.leg": "Altezza verticale del tratto rettilineo del vano, misurata sotto la linea d’imposta.",
+    "arch.symbol.tangency": "punti di tangenza",
     "arch.symbol.center": "centro",
     "arch.symbol.foci": "fuochi",
     "arch.symbol.radius": "raggio",
