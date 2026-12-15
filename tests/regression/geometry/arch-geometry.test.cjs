@@ -232,3 +232,37 @@ test('ellipse axes, circular limit and outward normal offset share one profile',
         });
     }
 });
+
+test('polycentric joins preserve tangent and offset, with valid body and opening meshes', () => {
+    for (const [family, preset] of Object.entries(arch.polycentric)) {
+        const input = {...dims(family, 100 * preset.rise, 100, 8), junction: preset.junction + 0.1};
+        const body = arch.resolve(input);
+        assert.equal(body.error, undefined);
+        for (const curve of [body.inner, body.outer]) {
+            const [p, q] = curve.segments;
+            close(p.last.x, q.first.x);
+            close(p.last.y, q.first.y);
+            close(p.tangentEnd.x, q.tangentStart.x);
+            close(p.tangentEnd.y, q.tangentStart.y);
+            close(q.last.x, 0);
+            assert.equal(q.curvature < 0, family === 'ogee');
+            assert.equal(Math.abs(q.tangentEnd.y) < 1e-8, family === 'tricentric');
+            for (const segment of curve.segments) for (const point of [segment.first, segment.last]) {
+                close(Math.hypot(point.x - segment.cx, point.y - segment.cy), segment.radius);
+            }
+        }
+        close(body.inner.apex, input.rise);
+        body.outer.segments.forEach((segment, i) => close(segment.q - body.inner.segments[i].q, input.thickness));
+        assertSimple(body.profile);
+        assertMesh(body);
+        const opening = arch.resolve({...input, mode: 'opening', leg: 18});
+        assertSimple(opening.profile);
+        assertMesh(opening);
+        const restored = new THREE.ArchGeometry(input.version, family, input.span, input.rise, input.thickness,
+            input.depth, undefined, undefined, undefined, undefined, input.junction);
+        assert.equal(restored.parameters.junction, input.junction);
+        assert.equal(arch.resolve({...input, junction: 1}).error, 'polycentric');
+        assert.equal(arch.resolve({...input, count: 5}).error, 'profile');
+    }
+    assert.equal(arch.resolve(dims('ogee', 34, 100, 40)).error, 'polycentric');
+});
