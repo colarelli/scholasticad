@@ -295,3 +295,20 @@ test('valid variations stay simple near profile and offset limits', () => {
         if (family === 'ogee') assert.ok(rejected > 0);
     }
 });
+
+test('curvature references share the meshed intrados vertices, including near a radius limit', () => {
+    const drawing = require('../../../js/helpers/ArchDrawing.js');
+    for (const [family, rise] of [['tricentric', 20.710679], ['ogee', 34], ['tudor', 32.5]]) {
+        const model = arch.resolve(dims(family, rise, 100, 8));
+        assert.equal(model.error, undefined);
+        const [side, upper] = drawing.references(model).curvatureGroups;
+        const [left, right] = side.pieces;
+        const [middle] = upper.pieces;
+        assert.ok(left.length >= 2 && right.length >= 2 && middle.length >= 2);
+        assert.equal(left.at(-1), middle[0]);
+        assert.equal(right[0], middle.at(-1));
+        assert.deepEqual([...left, ...middle.slice(1), ...right.slice(1)], model.intrados);
+        close(left.at(-1).x, model.inner.segments[0].last.x);
+        close(left.at(-1).y, model.inner.segments[0].last.y);
+    }
+});

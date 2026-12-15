@@ -109,8 +109,11 @@
                 tangentGuides.push(line({x: p.x - side * m * d.x, y: p.y - m * d.y},
                     {x: p.x + side * m * d.x, y: p.y + m * d.y}, 'tangency'));
             }
-            const junction = compound[0].at(compound[0].start + (compound[0].end - compound[0].start));
-            const index = model.intrados.findIndex(p => Math.hypot(p.x - junction.x, p.y - junction.y) < 1e-8);
+            const junction = compound[0].last;
+            const distanceToJoin = p => (p.x - junction.x) ** 2 + (p.y - junction.y) ** 2;
+            // The mesh includes the junction sample even for very short side arcs.
+            const index = model.intrados.reduce((closest, point, i, profile) =>
+                distanceToJoin(point) < distanceToJoin(profile[closest]) ? i : closest, 0);
             const opposite = model.intrados.length - 1 - index;
             for (const [id, pieces] of [
                 ['curvatureSide', [model.intrados.slice(0, index + 1), model.intrados.slice(opposite)]],
