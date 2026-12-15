@@ -483,5 +483,140 @@
       "studyWidth": 1200,
       "studyHeight": 753
     }
+  },
+  {
+    "id": "barquera",
+    "family": "tricentric",
+    "it": {
+      "name": "Puente de la Barquera",
+      "place": "San Vicente de la Barquera, Spagna",
+      "date": "1799, ampliato nel XX secolo",
+      "context": "Il ponte sulla ría fu inaugurato nel 1799. L’inventario della Universidad de Cantabria descrive sette arcate carpaneles nella struttura attuale.",
+      "observe": "Segui la volta a destra nell’immagine. Confronta la curvatura presso le pile con il tratto più piatto al centro."
+    },
+    "en": {
+      "name": "Puente de la Barquera",
+      "place": "San Vicente de la Barquera, Spain",
+      "date": "1799, widened in the 20th century",
+      "context": "The bridge over the estuary opened in 1799. The University of Cantabria inventory describes seven basket-handle arches in the present structure.",
+      "observe": "Follow the arch at the right of the photograph, comparing its shoulders with the flatter crown."
+    },
+    "links": [
+      {
+        "label": "Universidad de Cantabria, inventario dei ponti",
+        "url": "https://grupos.unican.es/gted/06_Publicaciones/04_Cuadernos%20T%C3%A9cnicos/Cuaderno_GTED_n%C2%BA3_Puentes_Arco_en%20Cantabria.pdf#page=24"
+      }
+    ],
+    "image": {
+      "author": "Falk2",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:J23_038_Puente_de_la_Barquera.jpg",
+      "file": "barquera.webp",
+      "width": 640,
+      "height": 427,
+      "studyFile": "barquera-study.webp",
+      "studyWidth": 1500,
+      "studyHeight": 1000
+    },
+    "detail": {
+      "x": 416,
+      "y": 115,
+      "width": 221,
+      "height": 145,
+      "file": "barquera-detail.webp",
+      "studyWidth": 1250,
+      "studyHeight": 821
+    }
+  },
+  {
+    "id": "ca-doro",
+    "family": "ogee",
+    "it": {
+      "name": "Ca’ d’Oro",
+      "place": "Venezia, Italia",
+      "date": "1421–1440",
+      "context": "Il palazzo affacciato sul Canal Grande fu commissionato da Marino Contarini. Il dettaglio mostra una finestra della facciata gotica.",
+      "observe": "Segui la modanatura superiore fino alla punta. Osserva il cambio di curvatura lungo ciascun ramo."
+    },
+    "en": {
+      "name": "Ca’ d’Oro",
+      "place": "Venice, Italy",
+      "date": "1421–1440",
+      "context": "Marino Contarini commissioned the palace overlooking the Grand Canal. The photograph shows a window on the Gothic façade.",
+      "observe": "Trace the upper moulding to the tip and look for the reversal of curvature on each side."
+    },
+    "links": [
+      {
+        "label": "Direzione regionale Musei nazionali Veneto",
+        "url": "https://museiveneto.cultura.gov.it/musei/galleria-giorgio-franchetti-alla-ca-doro/sede"
+      }
+    ],
+    "image": {
+      "author": "Abxbay",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Ca_doro_detail_01.jpg",
+      "file": "ca-doro.webp",
+      "width": 480,
+      "height": 640,
+      "studyFile": "ca-doro-study.webp",
+      "studyWidth": 1125,
+      "studyHeight": 1500
+    },
+    "detail": {
+      "x": 115,
+      "y": 6,
+      "width": 254,
+      "height": 218,
+      "file": "ca-doro-detail.webp",
+      "studyWidth": 1250,
+      "studyHeight": 1070
+    }
+  },
+  {
+    "id": "kings-college",
+    "family": "tudor",
+    "it": {
+      "name": "King’s College Chapel",
+      "place": "Cambridge, Regno Unito",
+      "date": "1446–1515, struttura",
+      "context": "La cappella fu iniziata da Enrico VI. Il traforo della grande finestra occidentale appartiene al repertorio del gotico perpendicolare.",
+      "observe": "Osserva il contorno della finestra: le spalle sono più curve dei due tratti che si incontrano alla sommità."
+    },
+    "en": {
+      "name": "King’s College Chapel",
+      "place": "Cambridge, United Kingdom",
+      "date": "1446–1515, structure",
+      "context": "Henry VI founded the chapel. The tracery of the great west window belongs to the Perpendicular Gothic tradition.",
+      "observe": "Follow the window outline: the shoulders bend more than the upper arcs meeting at the crown."
+    },
+    "links": [
+      {
+        "label": "King’s College, storia della cappella",
+        "url": "https://www.kings.cam.ac.uk/history-chapel"
+      }
+    ],
+    "image": {
+      "author": "Martinvl",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Kings_College_Chapel_Cambridge_west_window.jpg",
+      "file": "kings-college.webp",
+      "width": 465,
+      "height": 640,
+      "studyFile": "kings-college-study.webp",
+      "studyWidth": 1064,
+      "studyHeight": 1464
+    },
+    "detail": {
+      "x": 28,
+      "y": 32,
+      "width": 423,
+      "height": 230,
+      "file": "kings-college-detail.webp",
+      "studyWidth": 968,
+      "studyHeight": 527
+    }
   }
 ]
