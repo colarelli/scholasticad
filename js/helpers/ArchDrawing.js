@@ -236,15 +236,17 @@
                 {id: 'polyRadii', feature: 'radius', value: mm(p.radius) + ' / ' + mm(q.radius), formula: 'rᵢ = |qᵢ|'},
                 {id: 'tangency', feature: 'tangency', value: coord(p.last) + ' · ' + coord({x: -p.last.x, y: p.last.y}),
                     formula: 'T = (sin θ, cos θ)', operand: 'θ = ' + degrees(p.end)},
-                {id: 'polySweeps', feature: 'radius', value: degrees(p.end) + ' / ' + degrees(Math.abs(q.end - q.start))},
+                {id: 'polySweeps', feature: 'radius',
+                    value: degrees(p.end) + ' / ' + degrees(Math.abs(q.end - q.start) * (family === 'tricentric' ? 2 : 1))},
                 {id: 'polyCurvature', feature: 'curvature', value: format(p.curvature, 5) + ' / ' + format(q.curvature, 5) + ' mm⁻¹',
                     formula: 'κᵢ = 1 / qᵢ'},
-                {id: 'polyCrown', feature: family === 'tricentric' ? 'rise' : 'cusp', value: degrees(2 * q.end), formula: 'β = 2θ₂'},
                 {id: 'polyLength', feature: 'intrados', value: mm(2 * (arcLength(p) + arcLength(q))),
                     formula: 's = 2 Σ rᵢ |Δθᵢ|'},
                 {id: 'polyRadiusRatio', feature: 'radius', value: fmt(q.radius / p.radius), formula: 'r₂ / r₁'},
                 {id: 'ratio', feature: 'span', value: fmt(f / L), formula: 'f / L'}
             ];
+            if (family !== 'tricentric') values.push({id: 'polyCrown', feature: 'cusp',
+                value: degrees(2 * q.end), formula: 'β = 2θ₂'});
             if (recipe.mode !== 'opening') values.push({id: 'thickness', feature: 'thickness',
                 value: mm(recipe.thickness), formula: 'qₑ = qᵢ + t'});
             return values;
