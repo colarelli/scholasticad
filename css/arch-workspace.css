@@ -808,3 +808,36 @@
     stroke-dasharray: 2 3;
 }
 .arch-sample-comparison.arch-comparison-alternate { border-color: #246c57; }
+
+.arch-front .arch-poly-guides .arch-guide-circle { opacity: .24; }
+.arch-front .arch-poly-guides .arch-radius:not(.arch-highlight):not(.arch-relation-radius) { opacity: .5; }
+.arch-front .arch-poly-guides .arch-relation-radius { stroke: #246c57; stroke-width: 1.7; }
+.arch-front .arch-poly-guides .arch-relation-tangent,
+.arch-front .arch-relation-square {
+    stroke: var(--arch-lesson-focus);
+    stroke-width: 2.5;
+    stroke-dasharray: none;
+    fill: none;
+    vector-effect: non-scaling-stroke;
+}
+.arch-front .arch-curvature-stroke {
+    stroke: var(--arch-lesson-focus);
+    stroke-width: 6;
+    stroke-linejoin: round;
+    fill: none;
+    vector-effect: non-scaling-stroke;
+}
+.arch-front .arch-curvature-upper .arch-curvature-stroke { stroke: #156b69; stroke-dasharray: 9 4; }
+.arch-curvature-reference { pointer-events: none; }
+.arch-sample-curvatureSide { color: var(--arch-lesson-focus); }
+.arch-sample-curvatureUpper { color: #156b69; border-top-style: dashed; }
+.arch-main:has(.arch-sample-curvatureSide) .arch-name-key { gap: 3px 8px; }
+.arch-main:has(.arch-sample-curvatureSide) .arch-name-item { font-size: 13px; padding-block: 3px; }
+.arch-main:has(.arch-sample-curvatureSide) .arch-construction-key { color: var(--arch-ink); font-size: 13px; }
+.arch-front .arch-poly-guides .arch-curvature-circle {
+    opacity: .65;
+    stroke: var(--arch-lesson-focus);
+    vector-effect: non-scaling-stroke;
+}
+.arch-front .arch-poly-guides .arch-curvature-circle.arch-curvature-upper { stroke: #156b69; stroke-dasharray: 2 4; }
+.arch-front .arch-comparison-muted { opacity: .38; }

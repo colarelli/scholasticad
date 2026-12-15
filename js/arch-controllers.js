@@ -279,6 +279,12 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         if ($scope.isMathReference(id) && !['intrados', 'curvature', 'cusp'].includes(id)) return null;
         return $scope.drawing?.names.find(item => item.id === id);
     };
+    $scope.curvatureGroups = () => {
+        const feature = $scope.activeReference();
+        const groups = $scope.drawing?.curvatureGroups ?? [];
+        return feature === 'curvature' ? groups : groups.filter(group => group.id === feature);
+    };
+    $scope.isPolycentricRelation = () => $scope.drawing?.rightAngles.length && $scope.activeReference() === 'tangency';
     $scope.isActiveContour = function () {
         const sample = $scope.activeName()?.sample;
         return sample === 'inner' || sample === 'outer';
@@ -293,7 +299,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         $scope.referencePart = same ? null : part;
         $scope.referenceOrigin = same ? null : origin;
         if (same && $scope.hoveredReference?.id === feature) $scope.hoveredReference = null;
-        if (!$scope.reference || keepView) return;
+        if (!$scope.reference || keepView || $scope.drawing.curvatureGroups.length) return;
         const construction = ['center', 'foci', 'radius', 'angle'].includes(feature);
         if (construction && $scope.drawing.centerOutside) {
             $scope.fitFrontConstruction();
@@ -320,7 +326,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     $scope.isActiveMeasure = feature => $scope.isMathReference(feature) ||
         $scope.activeName()?.id === feature;
     $scope.isNameMeasure = feature => $scope.drawing.dimensions.some(dimension => dimension.feature === feature);
-    $scope.hasConstructionReference = () => ['center', 'foci', 'radius', 'axes', 'angle', 'tangency'].includes($scope.activeReference());
+    $scope.hasConstructionReference = () => ['center', 'foci', 'radius', 'axes', 'angle', 'tangency'].includes($scope.activeReference()) || $scope.isPolycentricRelation();
     function startArchitectureWork() {
         if ($scope.catalogWork?.family === $scope.family) return;
         $scope.selectArchitectureWork($scope.catalog?.find(work => work.family === $scope.family));

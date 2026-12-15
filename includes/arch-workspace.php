@@ -38,7 +38,7 @@
                             <path class="arch-outline" ng-attr-d="[[drawing.outline]]"
                                 ng-class="{'arch-highlight': isMathReference('outerSize')}"></path>
                             <path class="arch-comparison" ng-if="layers.comparison" ng-repeat="comparison in drawing.comparisons track by comparison.family"
-                                ng-class="{'arch-comparison-alternate': comparison.family === 'elliptic'}"
+                                ng-class="{'arch-comparison-alternate': comparison.family === 'elliptic', 'arch-comparison-muted': curvatureGroups().length || isPolycentricRelation()}"
                                 ng-attr-d="[[comparison.path]]"></path>
                             <path class="arch-key-sector" ng-if="drawing.keyOutline && (layers.names || isMathReference('sectorAngle'))"
                                 ng-attr-d="[[drawing.keyOutline]]"></path>
@@ -46,28 +46,32 @@
                                 ng-class="{'arch-highlight': isMathReference('sectorAngle')}"
                                 ng-attr-x1="[[joint.x1]]" ng-attr-y1="[[joint.y1]]"
                                 ng-attr-x2="[[joint.x2]]" ng-attr-y2="[[joint.y2]]"></line>
-                            <g ng-if="layers.construction || hasConstructionReference()" class="arch-construction">
+                            <g ng-if="layers.construction || hasConstructionReference() || activeReference() === 'tangentPoint'" class="arch-construction" ng-class="{'arch-poly-guides': drawing.curvatureGroups.length}">
                                 <circle ng-if="layers.construction" ng-repeat="circle in drawing.circles track by $index"
-                                    ng-attr-cx="[[circle.x]]" ng-attr-cy="[[circle.y]]" ng-attr-r="[[circle.radius]]" class="arch-guide-circle"></circle>
+                                    ng-attr-cx="[[circle.x]]" ng-attr-cy="[[circle.y]]" ng-attr-r="[[circle.radius]]" class="arch-guide-circle"
+                                    ng-class="{'arch-curvature-circle': circle.curvatureId && (activeReference() === 'curvature' || activeReference() === circle.curvatureId),
+                                        'arch-curvature-upper': circle.curvatureId === 'curvatureUpper'}"></circle>
                                 <g ng-repeat="line in drawing.guideLines track by $index"
-                                    ng-if="layers.construction || isMathReference(line.feature) || (line.angleSide && isMathReference('angle'))">
+                                    ng-if="layers.construction || isMathReference(line.feature) || (isPolycentricRelation() && (line.feature === 'radius' || line.feature === 'tangency')) || (line.angleSide && isMathReference('angle'))">
                                     <line ng-attr-x1="[[line.x1]]" ng-attr-y1="[[line.y1]]" ng-attr-x2="[[line.x2]]" ng-attr-y2="[[line.y2]]"
-                                        ng-class="{'arch-highlight': isMathReference(line.feature), 'arch-angle-side': line.angleSide && isMathReference('angle'), 'arch-radius': line.feature === 'radius'}"></line>
-                                    <circle ng-if="isMathReference(line.feature)" class="arch-focus-point"
+                                        ng-class="{'arch-highlight': isMathReference(line.feature), 'arch-angle-side': line.angleSide && isMathReference('angle'), 'arch-radius': line.feature === 'radius', 'arch-relation-radius': isPolycentricRelation() && line.feature === 'radius', 'arch-relation-tangent': isPolycentricRelation() && line.feature === 'tangency'}"></line>
+                                    <circle ng-if="isMathReference(line.feature) && !isPolycentricRelation()" class="arch-focus-point"
                                         ng-attr-cx="[[line.x2]]" ng-attr-cy="[[line.y2]]" r="2.6"></circle>
                                 </g>
                                 <path class="arch-angle" ng-repeat="angle in drawing.angles track by $index"
                                     ng-if="layers.construction || isMathReference('angle')" ng-attr-d="[[angle]]"
                                     ng-class="{'arch-highlight': isMathReference('angle')}"></path>
-                                <g ng-repeat="center in drawing.centers track by $index" ng-if="layers.construction || isMathReference(center.label[0] === 'F' ? 'foci' : 'center') || isMathReference('radius') || isMathReference('angle')">
-                                    <circle class="arch-center" ng-class="{'arch-focus-point': isMathReference(center.label[0] === 'F' ? 'foci' : 'center') || isMathReference('radius') || isMathReference('angle')}"
+                                <g ng-repeat="center in drawing.centers track by $index" ng-if="layers.construction || isPolycentricRelation() || isMathReference(center.label[0] === 'F' ? 'foci' : 'center') || isMathReference('radius') || isMathReference('angle')">
+                                    <circle class="arch-center" ng-class="{'arch-focus-point': isPolycentricRelation() || isMathReference(center.label[0] === 'F' ? 'foci' : 'center') || isMathReference('radius') || isMathReference('angle')}"
                                         ng-attr-cx="[[center.x]]" ng-attr-cy="[[center.y]]" r="3.5"></circle>
                                     <text ng-attr-x="[[center.tx]]" ng-attr-y="[[center.ty]]">[[center.label]]</text>
                                 </g>
-                                <g ng-if="layers.construction || isMathReference('tangency')" ng-repeat="p in drawing.tangentPoints track by p.label">
-                                    <circle class="arch-center" ng-attr-cx="[[p.x]]" ng-attr-cy="[[p.y]]" r="3"></circle>
-                                    <text ng-attr-x="[[p.x + 8]]" ng-attr-y="[[p.y - 7]]">[[p.label]]</text>
+                                <g ng-if="layers.construction || isPolycentricRelation() || activeReference() === 'tangentPoint'" ng-repeat="p in drawing.tangentPoints track by p.label">
+                                    <circle class="arch-center" ng-class="{'arch-focus-point': isPolycentricRelation() || activeReference() === 'tangentPoint'}" ng-attr-cx="[[p.x]]" ng-attr-cy="[[p.y]]" r="3"></circle>
+                                    <text ng-attr-x="[[p.x + (p.label === 'T₁' ? 13 : -13)]]" ng-attr-y="[[p.y - 10]]">[[p.label]]</text>
                                 </g>
+                                <path class="arch-relation-square" ng-if="isPolycentricRelation()" ng-repeat="mark in drawing.rightAngles track by $index"
+                                    ng-attr-d="[[mark]]"></path>
                                 <circle class="arch-center" ng-if="layers.construction" ng-attr-cx="[[drawing.crown.x]]" ng-attr-cy="[[drawing.crown.y]]" r="3"></circle>
                                 <circle class="arch-center" ng-repeat="foot in drawing.feet track by $index" ng-if="layers.construction"
                                     ng-attr-cx="[[foot.x]]" ng-attr-cy="[[foot.y]]" r="3"></circle>
@@ -99,11 +103,18 @@
                             </g>
                             <path ng-if="isActiveContour()" class="arch-contour-halo" aria-hidden="true"
                                 ng-attr-d="[[activeName().path]]"></path>
-                            <path ng-if="activeName()" class="arch-highlight arch-name-highlight"
+                            <path ng-if="activeName() && !curvatureGroups().length && !isPolycentricRelation() && activeReference() !== 'tangentPoint'" class="arch-highlight arch-name-highlight"
                                 ng-class="{'arch-contour-highlight': isActiveContour(), 'arch-highlight-surface': activeName().surface, 'arch-measured-reference': isNameMeasure(activeName().id), 'arch-spring-highlight': activeName().id === 'spring'}"
                                 ng-attr-data-arch-highlight="[[activeName().id]]"
                                 ng-attr-d="[[activeNamePath(activeName())]]"></path>
+                            <g ng-repeat="group in curvatureGroups() track by group.id" class="arch-curvature-reference"
+                                ng-class="{'arch-curvature-upper': group.id === 'curvatureUpper'}" ng-attr-data-arch-curvature="[[group.id]]">
+                                <path class="arch-contour-halo" ng-attr-d="[[group.path]]"></path>
+                                <path class="arch-curvature-stroke" ng-attr-d="[[group.path]]"></path>
+                            </g>
                             <g ng-if="layers.names" class="arch-hit-targets" aria-hidden="true">
+                                <circle ng-if="layers.construction" ng-repeat="p in drawing.tangentPoints track by p.label"
+                                    data-arch-hit="tangentPoint" data-priority="5" class="arch-hit-area" ng-attr-cx="[[p.x]]" ng-attr-cy="[[p.y]]" r="6"></circle>
                                 <path class="arch-hit-area" ng-repeat="part in drawing.parts track by $index" ng-attr-d="[[part]]"
                                     data-priority="1" ng-attr-data-arch-hit="[[$index === drawing.keyPart ? 'keySector' : 'voussoir']]"
                                     ng-attr-data-part="[[$index === drawing.keyPart ? undefined : $index]]"></path>
@@ -239,15 +250,18 @@
                 <section class="arch-math" ng-show="sideView === 'math'" ng-if="model" ng-attr-aria-label="[[i18n.t('arch.math')]]">
                     <div class="arch-math-content">
                         <p>[[i18n.t('arch.description.' + model.recipe.family)]]</p>
+                        <p ng-if="drawing.curvatureGroups.length">[[i18n.t('arch.curvatureNote')]]</p>
                         <dl class="arch-properties">
                             <div ng-repeat="property in properties track by property.id">
                                 <dt><button class="arch-chip" type="button" ng-click="setReference(property.feature)"
                                     ng-attr-aria-pressed="[[reference === property.feature]]"
-                                    ng-attr-data-arch-property="[[property.id]]">[[i18n.t('arch.' + property.id)]]</button></dt>
+                                    ng-attr-data-arch-property="[[property.id]]"><i ng-if="property.id === 'curvatureSide' || property.id === 'curvatureUpper'"
+                                        ng-attr-class="arch-sample arch-sample-[[property.id]]" aria-hidden="true"></i> [[i18n.t('arch.' + property.id)]]</button></dt>
                                 <dd>
                                     <strong>[[property.value]]</strong>
                                     <span ng-if="property.formula">[[property.formula]]</span>
                                     <span ng-if="property.operand">[[property.operand]]</span>
+                                    <span ng-if="property.note">[[i18n.t('arch.' + property.note)]]</span>
                                 </dd>
                             </div>
                         </dl>
