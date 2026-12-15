@@ -68,7 +68,7 @@
                                 </g>
                                 <g ng-if="layers.construction || isPolycentricRelation() || activeReference() === 'tangentPoint'" ng-repeat="p in drawing.tangentPoints track by p.label">
                                     <circle class="arch-center" ng-class="{'arch-focus-point': isPolycentricRelation() || activeReference() === 'tangentPoint'}" ng-attr-cx="[[p.x]]" ng-attr-cy="[[p.y]]" r="3"></circle>
-                                    <text ng-attr-x="[[p.x + (p.label === 'T₁' ? 13 : -13)]]" ng-attr-y="[[p.y - 10]]">[[p.label]]</text>
+                                    <text ng-attr-x="[[p.x + (p.label === 'T₁' ? -10 : 10)]]" ng-attr-y="[[p.y - 14]]">[[p.label]]</text>
                                 </g>
                                 <path class="arch-relation-square" ng-if="isPolycentricRelation()" ng-repeat="mark in drawing.rightAngles track by $index"
                                     ng-attr-d="[[mark]]"></path>
