@@ -265,6 +265,10 @@ test('polycentric joins preserve tangent and offset, with valid body and opening
         assert.equal(arch.resolve({...input, count: 5}).error, 'profile');
     }
     assert.equal(arch.resolve(dims('ogee', 34, 100, 40)).error, 'polycentric');
+    const u = 80 * Math.PI / 180, v = 40 * Math.PI / 180;
+    const coincidentCenters = 50 * Math.sin(u) + 50 * Math.cos(u) /
+        (Math.cos(u) - Math.cos(v)) * (Math.sin(v) - Math.sin(u));
+    assert.equal(arch.resolve(dims('ogee', coincidentCenters, 100, 0.1)).error, 'polycentric');
 });
 
 test('valid variations stay simple near profile and offset limits', () => {

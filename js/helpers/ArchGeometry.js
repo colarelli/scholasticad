@@ -96,6 +96,8 @@
         if (!(q1 > epsilon && (reversing ? q2 + thickness < -epsilon : q2 - q1 > epsilon))) return null;
 
         const c1 = q1 - a;
+        // The two springing circles must remain distinct under reflection.
+        if (Math.abs(c1) <= epsilon) return null;
         const c2 = family === 'tricentric' ? 0 : c1 + (q2 - q1) * Math.cos(u);
         const y2c = f - q2 * Math.sin(v);
         const outerQ = q2 + thickness;
