@@ -165,3 +165,39 @@ Le lezioni geometriche costruiscono i richiami tridimensionali da riferimenti de
 La stessa selezione del prospetto, della legenda, del Lessico e delle proprietà agisce nell’anteprima. Intradosso ed estradosso seguono le superfici estruse. La voce Concio usa come esempio il pezzo ordinario immediatamente a sinistra della sommità. Sul prospetto si può scegliere ogni singolo pezzo, con riconoscimento del concio in chiave quando presente. La preview evidenzia lo stesso componente e mostra le tracce dei giunti sulle facce anteriore e posteriore. Luce, freccia, spessore, linea d’imposta e riferimenti matematici sono disegnati nella sezione a metà profondità. I riferimenti seguono la posa della bozza e restano separati dai materiali e dalla geometria salvata nel progetto.
 
 La prova mirata in Chrome si esegue con `SCHAD_ARCH_PREVIEW_REFERENCES_ONLY=1` e `tests/regression/settings/arch-workspace.cjs`. Le immagini si trovano nella sottocartella Engineering `archi-evidenziazioni/preview-3d`.
+
+## Sperimentazione policentrica
+
+### M1 · Costruzioni e dominio
+
+Le costruzioni sono varianti parametriche di studio. Il repertorio storico contiene più modi di tracciare profili della stessa famiglia. Per il tricentrico si confrontano le costruzioni a centri multipli dello [studio sui basket-handle](https://www.mdpi.com/2073-8994/11/10/1243); per l’inflesso e il Tudor si confrontano le figure del [manuale di Payne](https://upload.wikimedia.org/wikipedia/commons/a/a9/Practical_geometry_for_builders_and_architects_%28IA_practicalgeometr00paynrich%29.pdf#page=186) e la classificazione [Treccani](https://www.treccani.it/enciclopedia/arco_%28Enciclopedia-dell%27-Arte-Medievale%29/). La [lezione della Sapienza](https://elearning.uniroma1.it/course/section.php?id=30712) inquadra il lessico del disegno architettonico.
+
+Con semiluce a e freccia f, si costruisce il ramo sinistro dall’imposta (-a, 0) alla chiave (0, f). L’angolo θ della tangente si misura dalla verticale verso destra. Per un tratto con raggio orientato q, la variazione di posizione da α a β è q·(cos α − cos β, sin β − sin α). Il centro è P + q·(cos α, −sin α), dove P è l’inizio. Definiti d₁ = (cos 0 − cos θ, sin θ − sin 0), d₂ = (cos θ − cos φ, sin φ − sin θ) e D = det(d₁, d₂), i due raggi orientati sono q₁ = det((a, f), d₂)/D e q₂ = det(d₁, (a, f))/D. I due tratti condividono la stessa tangente al raccordo. Il ramo destro è la riflessione percorsa in senso inverso.
+
+- Tricentrico, preset f/L = 0,30 e raccordo a 45°. La tangente in chiave è orizzontale e le due metà dell’arco centrale appartengono alla stessa circonferenza. Si richiede 0 < q₁ < q₂.
+- Inflesso, preset f/L = 0,34 e raccordo a 80°. La tangente in chiave è a 40° dalla verticale. Si richiede q₁ > 0 > q₂. Il raccordo è C¹ con un salto di curvatura: il cambio di segno avviene fra due curvature finite e non attraverso una curvatura nulla.
+- Tudor, preset f/L = 0,325 e raccordo a 50°. La tangente in chiave è a 78° dalla verticale. Si richiede 0 < q₁ < q₂. La chiave forma una cuspide anche nell’inflesso.
+
+L’angolo di raccordo è il parametro di forma. Rimane tra 10° e 85°, separato di almeno un grado dall’angolo finale. Il sistema deve fornire raggi orientati nel dominio della variante. L’estradosso usa q + t a centro invariato, mantenendo i raccordi tangenti. La chiave esterna è l’intersezione con l’asse di simmetria; la costruzione è valida solo se l’intersezione conserva l’ordine dei tratti e il segno delle curvature. Le imposte sono orizzontali. I vani usano l’intradosso con eventuali spalle verticali.
+
+M2 introduce il motore e le verifiche di geometria. M3 integra i riferimenti disciplinari, il confronto e le ricette. M4 copre catalogo, browser e progetti dimostrativi.
+
+### M2–M4 · Motore, rappresentazione e collaudo
+
+I tratti circolari conservano centro, raggio orientato, intervallo angolare, estremi e direzioni tangenti. Il campionamento per la mesh include tutti i raccordi e le chiavi. Il passo angolare è al più 2,5° con errore di corda al più t/8 per il corpo. I test confrontano quote, punti, raggi e tangenti con tolleranza assoluta 10⁻⁸ nelle unità del modello e verificano l’incidenza chiusa e il volume dell’estrusione. Il profilo di ogni ramo valido progredisce monotonamente verso la chiave e l’offset conserva il verso di curvatura; una chiave esterna impossibile rende la ricetta non valida.
+
+Il confronto nel tricentrico sovrappone semiellisse e ribassato circolare a luce e freccia identiche. Il prospetto mostra centri, raggi, punti di tangenza e tangenti comuni. «Inquadra i centri» include quelli lontani su richiesta. Raccordi, cuspide e curvatura sono consultabili nel Lessico. L’anteprima 3D distingue le superfici estruse e i riferimenti della sezione. Il valore dell’angolo di raccordo viene salvato nella ricetta SPJ.
+
+Il catalogo propone Puente de la Barquera come esempio di famiglia carpanel, Ca’ d’Oro per l’inflesso e la finestra occidentale della King’s College Chapel per il Tudor. Gli schemi mostrano le varianti ideali del laboratorio. I crediti CC BY-SA 4.0 e le fonti sono nelle singole schede. I tre progetti SPJ dimostrativi e le schermate si trovano in Engineering, `.test-driven/evidence/geometry-arches-polycentric`. Le modalità di collaudo Chrome sono `SCHAD_ARCH_POLYCENTRIC_ONLY=1` e `SCHAD_ARCH_POLYCENTRIC_CAD=1`.
+
+## Rifinitura didattica delle geometrie policentriche
+
+La selezione **Curvatura** evidenzia i tratti laterali con linea piena color terra e i tratti superiori con linea verde tratteggiata. Le due voci κ₁ e κ₂ possono evidenziare i gruppi separatamente. O₁ e O₃ individuano le circonferenze laterali. Nel tricentrico il tratto centrale appartiene interamente a O₂, mentre nell’inflesso e nel Tudor le due circonferenze superiori, O₂ e O₄, hanno lo stesso raggio. I tratti colorati della vista 3D sono le superfici estruse dagli stessi campioni dell’intradosso. κ si riferisce alla curva generatrice nel piano del prospetto.
+
+Sul ramo sinistro, percorso dall’imposta alla chiave, l’angolo θ è misurato dalla verticale verso destra. Il versore tangente è û = (sin θ, cos θ). Distinguere û dai punti T₁ e T₂, e r = |q| da q orientato. Nella convenzione del modello κ = 1/q e |κ| = 1/r. I tratti curvano nello stesso verso nel tricentrico e nel Tudor e in versi opposti nell’inflesso. I raccordi dell’inflesso condividono la tangente, ma la curvatura ha un salto di segno. La punta in chiave dell’inflesso e del Tudor è matematicamente un punto angoloso. La lunghezza si calcola usando gli angoli al centro in radianti e l’angolo in chiave usa le direzioni tangenti dei rami.
+
+**Punto di tangenza** mette in evidenza T₁ e T₂. **Raccordo e tangente comune** aggiunge i raggi, i centri e il segno di perpendicolarità. Nella tangenza interna i due centri si trovano dalla stessa parte del punto, nella tangenza esterna si trovano da parti opposte. In 3D il tratteggio lungo la profondità rappresenta la generatrice del raccordo. La superficie può occludere questo riferimento a seconda dell’inquadratura. La selezione lascia intatto lo zoom e **Inquadra i centri** rimane disponibile per i centri lontani.
+
+La raccolta include, oltre alle tre opere precedenti, Thames Street Bridge e Ickford Bridge, Kilfane e St Mary’s a Callan, il fronte occidentale di Gloucester e Anne Boleyn’s Gateway a Hampton Court. Le fotografie, le miniature e i ritagli locali riportano fonti e licenze nelle schede. Dove la fonte o la fotografia consente un confronto formale, la scheda descrive il profilo senza dedurre il tracciato metrico.
+
+Le prove comparative si eseguono in Chrome con `SCHAD_ARCH_POLISH_POLYCENTRIC=1` insieme a `SCHAD_ARCH_POLYCENTRIC_ONLY=1`. Le evidenze sono in Engineering, `.test-driven/evidence/geometry-arches-polycentric-rifinitura`.

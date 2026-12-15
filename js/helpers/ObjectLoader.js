@@ -474,7 +474,7 @@ Object.assign( THREE.ObjectLoader.prototype, {
 						break;
 
 					case 'ArchGeometry':
-						geometry = new THREE.ArchGeometry(data.version, data.family, data.span, data.rise, data.thickness, data.depth, data.mode, data.leg, data.count, data.sector);
+						geometry = new THREE.ArchGeometry(data.version, data.family, data.span, data.rise, data.thickness, data.depth, data.mode, data.leg, data.count, data.sector, data.junction);
 						if(data.archFrame !== undefined){
 							geometry.applyArchFrame(data.archFrame);
 							finalGeometry = true;

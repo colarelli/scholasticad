@@ -11,7 +11,13 @@
     const version = 1;
     const limits = {min: 0.1, max: 1000, envelope: 2000};
     const pointedPresets = {low: 0.65, equilateral: Math.sqrt(3) / 2, high: 1.15};
-    const defaults = {round: null, segmental: 0.30, pointed: pointedPresets.equilateral, horseshoe: 0.75, elliptic: 0.28};
+    const polycentric = {
+        tricentric: {rise: 0.30, junction: 45, crown: 90},
+        ogee: {rise: 0.34, junction: 80, crown: 40},
+        tudor: {rise: 0.325, junction: 50, crown: 78}
+    };
+    const defaults = {round: null, segmental: 0.30, pointed: pointedPresets.equilateral, horseshoe: 0.75, elliptic: 0.28,
+        ...Object.fromEntries(Object.entries(polycentric).map(([id, preset]) => [id, preset.rise]))};
     const families = Object.keys(defaults);
 
     function defaultRise(family, span) {
@@ -66,6 +72,60 @@
             outer: {...base, offset: t, foot: a + t, apex: b + t}, angle: null};
     }
 
+    function circularSegment(cx, cy, q, start, end) {
+        const at = theta => ({x: cx - q * Math.cos(theta), y: cy + q * Math.sin(theta)});
+        return {cx, cy, q, radius: Math.abs(q), start, end, at,
+            first: at(start), last: at(end), curvature: 1 / q,
+            tangentStart: {x: Math.sin(start), y: Math.cos(start)},
+            tangentEnd: {x: Math.sin(end), y: Math.cos(end)}};
+    }
+
+    function compound(family, a, f, thickness, junction) {
+        const turn = Math.PI / 180;
+        const u = junction * turn;
+        const v = polycentric[family].crown * turn;
+        const reversing = family === 'ogee';
+        if (!Number.isFinite(junction) || junction < 10 || junction > 85 ||
+            (reversing ? u - v < turn : v - u < turn)) return null;
+        const x1 = 1 - Math.cos(u), y1 = Math.sin(u);
+        const x2 = Math.cos(u) - Math.cos(v), y2 = Math.sin(v) - Math.sin(u);
+        const det = x1 * y2 - y1 * x2;
+        const q1 = (a * y2 - f * x2) / det;
+        const q2 = (x1 * f - y1 * a) / det;
+        const epsilon = 1e-8 * Math.max(a, f);
+        if (!(q1 > epsilon && (reversing ? q2 + thickness < -epsilon : q2 - q1 > epsilon))) return null;
+
+        const c1 = q1 - a;
+        // The two springing circles must remain distinct under reflection.
+        if (Math.abs(c1) <= epsilon) return null;
+        const c2 = family === 'tricentric' ? 0 : c1 + (q2 - q1) * Math.cos(u);
+        const y2c = f - q2 * Math.sin(v);
+        const outerQ = q2 + thickness;
+        const cosine = c2 / outerQ;
+        if (cosine < 0 || cosine >= 1) return null;
+        const w = Math.acos(cosine);
+        if (reversing ? w >= u : w <= u) return null;
+        function half(t, end) {
+            const segments = [circularSegment(c1, 0, q1 + t, 0, u),
+                circularSegment(c2, y2c, q2 + t, u, end)];
+            return {segments, cx: c2, cy: y2c, radius: Math.abs(q2 + t),
+                foot: a + t, apex: segments[1].last.y};
+        }
+        return {inner: half(0, v), outer: half(thickness, w), angle: null};
+    }
+
+    function sampleCompound(arc, thickness) {
+        const half = [{x: -arc.foot, y: 0}];
+        for (const segment of arc.segments) {
+            const sweep = segment.end - segment.start;
+            const step = Math.min(Math.PI / 72, Math.sqrt(thickness / segment.radius));
+            const count = Math.ceil(Math.abs(sweep) / step);
+            for (let i = 1; i <= count; i++) half.push(segment.at(segment.start + sweep * i / count));
+        }
+        half[half.length - 1] = {x: 0, y: arc.apex};
+        return half.concat(half.slice(0, -1).reverse().map(({x, y}) => ({x: -x, y})));
+    }
+
     const constructions = {round: circular, segmental: circular, pointed, horseshoe: circular, elliptic};
 
     function sample(arc, thickness) {
@@ -102,7 +162,7 @@
     }
 
     function resolve(input) {
-        if (!input || input.version !== version || !Object.hasOwn(constructions, input.family)) return {error: 'recipe'};
+        if (!input || input.version !== version || !families.includes(input.family)) return {error: 'recipe'};
         const {family, span, thickness, depth} = input;
         const opening = input.mode === 'opening';
         const leg = opening ? input.leg : 0;
@@ -126,7 +186,11 @@
         if (family === 'segmental' && f >= a) return {error: 'segmental'};
         if ((family === 'pointed' || family === 'horseshoe') && f <= a) return {error: family};
 
-        const {inner, outer, angle} = constructions[family](a, f, opening ? 0 : thickness);
+        const t = opening ? 0 : thickness;
+        const junction = polycentric[family] ? input.junction ?? polycentric[family].junction : undefined;
+        const construction = junction === undefined ? constructions[family](a, f, t) : compound(family, a, f, t, junction);
+        if (!construction) return {error: 'polycentric'};
+        const {inner, outer, angle} = construction;
         const outerWidth = 2 * (outer.start < -Math.PI / 2 ? outer.radius : outer.foot);
         const innerWidth = 2 * (inner.start < -Math.PI / 2 ? inner.radius : inner.foot);
         if (outerWidth > limits.envelope || outer.apex + leg > limits.envelope) return {error: 'envelope'};
@@ -143,15 +207,17 @@
                     y: i === 0 || i === total ? 0 : radius * Math.sin(angle)};
             });
         }
-        const intrados = count ? roundSamples(inner.radius) : sample(inner, opening ? 1 : thickness);
-        const extrados = opening ? [] : count ? roundSamples(outer.radius) : sample(outer, thickness);
+        const sampleProfile = junction === undefined ? sample : sampleCompound;
+        const intrados = count ? roundSamples(inner.radius) : sampleProfile(inner, opening ? 1 : thickness);
+        const extrados = opening ? [] : count ? roundSamples(outer.radius) : sampleProfile(outer, thickness);
         const profile = opening
             ? intrados.concat(leg > 0 ? [{x: a, y: -leg}, {x: -a, y: -leg}] : [])
             : intrados.concat(extrados.slice().reverse());
-        return {
-            recipe: opening ? {version, family, span, rise, depth, mode: 'opening', leg}
+        const recipe = opening ? {version, family, span, rise, depth, mode: 'opening', leg}
                 : {version, family, span, rise, thickness, depth, ...(count === undefined ? {} : {count}),
-                    ...(sector === undefined ? {} : {sector})},
+                    ...(sector === undefined ? {} : {sector})};
+        if (junction !== undefined) recipe.junction = junction;
+        return {recipe,
             intrados, extrados, profile, leg,
             inner, outer, angle, f, innerWidth, outerWidth
         };
@@ -184,8 +250,8 @@
         return geometry;
     }
 
-    function ArchGeometry(version, family, span, rise, thickness, depth, mode, leg, count, sector) {
-        const model = resolve({version, family, span, rise, thickness, depth, mode, leg, count, sector});
+    function ArchGeometry(version, family, span, rise, thickness, depth, mode, leg, count, sector, junction) {
+        const model = resolve({version, family, span, rise, thickness, depth, mode, leg, count, sector, junction});
         if (model.error) throw new RangeError('Invalid arch recipe: ' + model.error);
         THREE.Geometry.call(this);
         fillGeometry(this, model);
@@ -235,5 +301,5 @@
         return fillGeometry(geometry, model);
     }
 
-    return {version, limits, families, pointedPresets, defaultRise, resolve, geometryFromProfile, pointOnArc};
+    return {version, limits, families, polycentric, pointedPresets, defaultRise, resolve, geometryFromProfile, pointOnArc};
 });

@@ -34,8 +34,10 @@
         const ellipse = recipe.family === 'elliptic';
         const start = {x: -a, y: 0};
         const crown = {x: 0, y: f};
-        const radiusPoint = arch.pointOnArc(inner, (inner.start + inner.end) * 0.48);
-        const outerPoint = arch.pointOnArc(outer, (inner.start + inner.end) * 0.48);
+        const compound = inner.segments;
+        const junctionAngle = compound ? compound[0].end / 2 : null;
+        const radiusPoint = compound ? compound[0].at(junctionAngle) : arch.pointOnArc(inner, (inner.start + inner.end) * 0.48);
+        const outerPoint = compound ? outer.segments[0].at(junctionAngle) : arch.pointOnArc(outer, (inner.start + inner.end) * 0.48);
         const rightFoot = {x: a, y: 0};
         const leftCenter = {x: inner.cx, y: inner.cy};
         const rightCenter = {x: -inner.cx, y: inner.cy};
@@ -56,7 +58,7 @@
             : [screenPoint(leftCenter, 'O')];
         const circles = ellipse ? [] : centers.map(center => ({...center, radius: inner.radius * scale}));
         const radiusMark = Math.min(21, inner.radius * scale * 0.45);
-        const angleMarks = ellipse ? [] : centers.map((center, i) => {
+        const angleMarks = ellipse || compound ? [] : centers.map((center, i) => {
             const sign = i ? -1 : 1;
             const start = sign * inner.start;
             const end = sign * (pointed ? inner.end : -inner.start);
@@ -76,7 +78,66 @@
                 }
             }
         }
-        const comparison = ellipse && f < a ? path(arch.resolve({...recipe, family: 'segmental', mode: 'opening', leg: 0}).intrados) : null;
+        const tangentGuides = [];
+        const curvatureGroups = [];
+        const rightAngles = [];
+        const tangentPoints = [];
+        const crownGuides = [];
+        if (compound) {
+            centers.length = circles.length = 0;
+            guideLines.splice(2);
+            const reflect = (p, side) => ({x: p.x * side, y: p.y});
+            for (const side of [1, -1]) {
+                compound.forEach((segment, i) => {
+                    const center = {x: segment.cx * side, y: segment.cy};
+                    if (side === 1 || center.x !== 0) {
+                        const marker = {...screenPoint(center, 'O' + ['₁', '₂', '₃', '₄'][centers.length]),
+                            curvatureId: i ? 'curvatureUpper' : 'curvatureSide'};
+                        centers.push(marker);
+                        circles.push({...marker, radius: segment.radius * scale});
+                    }
+                    guideLines.push(line(center, reflect(i === 0 ? segment.last : segment.first, side), 'radius'));
+                });
+                const p = reflect(compound[0].last, side);
+                tangentPoints.push(screenPoint(p, side === 1 ? 'T₁' : 'T₂'));
+                if (recipe.family !== 'tricentric') {
+                    const d = compound[1].tangentEnd;
+                    crownGuides.push(line(crown, {x: -side * d.x * 17 / scale, y: f - d.y * 17 / scale}, 'cusp'));
+                }
+                const d = compound[0].tangentEnd;
+                const m = 16 / scale;
+                tangentGuides.push(line({x: p.x - side * m * d.x, y: p.y - m * d.y},
+                    {x: p.x + side * m * d.x, y: p.y + m * d.y}, 'tangency'));
+            }
+            const junction = compound[0].last;
+            const distanceToJoin = p => (p.x - junction.x) ** 2 + (p.y - junction.y) ** 2;
+            // The mesh includes the junction sample even for very short side arcs.
+            const index = model.intrados.reduce((closest, point, i, profile) =>
+                distanceToJoin(point) < distanceToJoin(profile[closest]) ? i : closest, 0);
+            const opposite = model.intrados.length - 1 - index;
+            for (const [id, pieces] of [
+                ['curvatureSide', [model.intrados.slice(0, index + 1), model.intrados.slice(opposite)]],
+                ['curvatureUpper', [model.intrados.slice(index, opposite + 1)]]
+            ]) curvatureGroups.push({id, pieces, path: pieces.map(path).join(' ')});
+            for (const side of [1, -1]) {
+                const {x: jx, y: jy} = junction;
+                const d = compound[0].tangentEnd;
+                const p = {x: jx * side, y: jy};
+                const v = {x: side * d.x * 9 / scale, y: d.y * 9 / scale};
+                const n = {x: side * d.y * 9 / scale, y: -d.x * 9 / scale};
+                rightAngles.push(path([{x: p.x + v.x, y: p.y + v.y},
+                    {x: p.x + v.x + n.x, y: p.y + v.y + n.y}, {x: p.x + n.x, y: p.y + n.y}]));
+            }
+            guideLines.push(...tangentGuides, ...crownGuides);
+        }
+        const comparisons = (f < a && ['elliptic', 'segmental', 'tricentric'].includes(recipe.family)
+            ? ['segmental', 'elliptic', 'tricentric'].filter(id => id !== recipe.family &&
+                (recipe.family !== 'elliptic' || id !== 'tricentric')) : [])
+            .map(family => {
+                const reference = arch.resolve({...recipe, family, mode: 'opening', leg: 0});
+                return reference.error ? null : {family, path: path(reference.intrados)};
+            }).filter(Boolean);
+        const comparison = comparisons.find(entry => entry.family === 'segmental')?.path;
         const centerOutside = centers.some(center => center.x < 14 || center.x > width - 14 ||
             center.y < 14 || center.y > height - 14);
         const spanY = -model.leg - 27 / scale;
@@ -153,17 +214,27 @@
             {id: 'rise', path: segmentPath(measureSegments.rise), sample: 'vertical'},
             {id: 'thickness', path: recipe.mode === 'opening' ? '' : segmentPath(thickness), sample: round ? 'measure' : 'oblique'},
             {id: 'leg', path: leg && segmentPath(leg), sample: 'vertical'},
+            {id: 'tangentPoint', path: tangentPoints.map(p =>
+                'M' + (p.x - 3) + ',' + p.y + 'a3,3 0 1,0 6,0a3,3 0 1,0 -6,0').join(' '), sample: 'joint'},
+            {id: 'cusp', path: crownGuides.map(segmentPath).join(' '), sample: 'joint'},
+            {id: 'curvature', path: compound ? intrados : null, sample: 'curve'},
+            ...curvatureGroups.map(group => ({id: group.id, path: group.path, sample: group.id})),
+            {id: 'tangency', path: tangentGuides.map(segmentPath).join(' '), sample: 'axis'},
             {id: 'voussoir', path: parts[exampleSector], sample: 'surface', surface: true},
             {id: 'joints', path: joints.map(segmentPath).join(' '), sample: 'joint'},
             {id: 'keySector', path: keyOutline, sample: 'key', surface: true},
             {id: 'crownJoint', path: keyJoint && segmentPath(keyJoint), sample: 'joint'}
         ].filter(entry => entry.path);
-        const symbols = ellipse
+        const symbols = compound
+            ? [{symbol: centers.map(center => center.label).join(', '), id: 'center'},
+                {symbol: 'r', id: 'radius', sample: 'radius'},
+                {symbol: 'T₁, T₂', id: 'tangency', sample: 'axis'}]
+            : ellipse
             ? [{symbol: 'O', id: 'center'}, ...(centers.length > 1 ? [{symbol: 'F₁, F₂', id: 'foci'}] : []),
                 {symbol: 'a, b', id: 'semiaxes', sample: 'axis'}]
             : [{symbol: pointed ? 'O₁, O₂' : 'O', id: 'center'}, {symbol: 'r', id: 'radius', sample: 'radius'}, {symbol: 'α', id: 'angle', sample: 'angle'}];
-        return {outline, joints, parts, exampleSector, keyPart, names, symbols, measureSegments, keyOutline, comparison, scale, x0: x(0), y0: y(0),
-            guideLines, centers, circles, angles, angleMarks, centerOutside, crown: screenPoint(crown),
+        return {outline, joints, parts, exampleSector, keyPart, names, symbols, measureSegments, keyOutline, comparison, comparisons, scale, x0: x(0), y0: y(0),
+            guideLines, centers, circles, angles, angleMarks, tangentPoints, curvatureGroups, rightAngles, centerOutside, crown: screenPoint(crown),
             feet: [screenPoint(start), screenPoint(rightFoot)], dimensions, extension};
 
     }
@@ -174,6 +245,46 @@
         const a = L / 2;
         const fmt = value => format(value === 0 ? 0 : value);
         const mm = value => fmt(value) + ' mm';
+        if (inner.segments) {
+            const [p, q] = inner.segments;
+            const degrees = value => fmt(value * 180 / Math.PI) + '°';
+            const coord = ({x, y}) => '(' + fmt(x) + '; ' + fmt(y) + ')';
+            const centers = [1, -1].flatMap(side => [p, q]
+                .filter(segment => side === 1 || segment.cx !== 0)
+                .map(segment => coord({x: side * segment.cx, y: segment.cy})));
+            const centerLabels = ['O₁', 'O₂', 'O₃', 'O₄'];
+            const arcLength = segment => segment.radius * Math.abs(segment.end - segment.start);
+            const values = [
+                {id: 'center', feature: 'center', value: centers.map((point, i) => centerLabels[i] + ' ' + point).join(' · ')},
+                {id: 'polyRadii', feature: 'radius', value: mm(p.radius) + ' / ' + mm(q.radius), formula: 'rᵢ = |qᵢ|'},
+                {id: 'tangency', feature: 'tangency', value: 'T₁ ' + coord(p.last) + ' · T₂ ' + coord({x: -p.last.x, y: p.last.y}),
+                    note: q.q < 0 ? 'tangencyExternal' : 'tangencyInternal',
+                    formula: 'û = (sin θ, cos θ), û ⟂ OᵢTⱼ', operand: 'θ = ' + degrees(p.end)},
+                {id: 'polySweeps', feature: 'radius',
+                    value: degrees(p.end) + ' / ' + degrees(Math.abs(q.end - q.start) * (family === 'tricentric' ? 2 : 1))},
+                {id: 'polyCurvature', feature: 'curvature', value: q.q < 0 ? '+ / −' : '+ / +',
+                    formula: 'κᵢ = 1 / qᵢ · |κᵢ| = 1 / rᵢ'},
+                ...[p, q].map((segment, i) => {
+                    const sub = i ? '₂' : '₁';
+                    const value = format(segment.curvature, 6);
+                    const k = Math.abs(segment.curvature) < 0.000001 ? segment.curvature.toExponential(3) : value;
+                    const id = i ? 'curvatureUpper' : 'curvatureSide';
+                    return {id, feature: id, value: (segment.curvature > 0 ? '+' : '') + k + ' mm⁻¹',
+                        formula: 'r' + sub + ' = ' + mm(segment.radius) + ' · ' +
+                            (i ? (family === 'tricentric' ? 'O₂' : 'O₂, O₄') : 'O₁, O₃'),
+                        operand: 'q' + sub + ' = ' + mm(segment.q)};
+                }),
+                {id: 'polyLength', feature: 'intrados', value: mm(2 * (arcLength(p) + arcLength(q))),
+                    formula: 's = 2 Σ rᵢ |Δθᵢ [rad]|'},
+                {id: 'polyRadiusRatio', feature: 'radius', value: fmt(q.radius / p.radius), formula: 'r₂ / r₁'},
+                {id: 'ratio', feature: 'span', value: fmt(f / L), formula: 'f / L'}
+            ];
+            if (family !== 'tricentric') values.push({id: 'polyCrown', feature: 'cusp',
+                value: degrees(2 * q.end), formula: 'β = 2φ'});
+            if (recipe.mode !== 'opening') values.push({id: 'thickness', feature: 'thickness',
+                value: mm(recipe.thickness), formula: 'qₑ = qᵢ + t'});
+            return values;
+        }
         if (family === 'elliptic') {
             const A = Math.max(a, f), B = Math.min(a, f);
             const c = Math.sqrt((A - B) * (A + B));

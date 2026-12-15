@@ -14,18 +14,24 @@ const ScholastiCADArchPreviewReference = (() => {
         });
         owned.add(material);
 
-        function line(points, section = false) {
+        function line(points, section = false, colorInk = ink, dashed = false) {
             const geometry = new THREE.LineGeometry();
             geometry.setPositions(points.flatMap(point => point.toArray()));
             owned.add(geometry);
-            for (const [color, linewidth] of [[0xffffff, 5], [ink, 3]]) {
+            for (const [color, linewidth] of [[0xffffff, 5], [colorInk, 3]]) {
                 const style = new THREE.LineMaterial({
                     color, linewidth, depthTest: !section, depthWrite: false,
                     polygonOffset: !section, polygonOffsetFactor: -3, polygonOffsetUnits: -3
                 });
                 owned.add(style);
                 const stroke = new THREE.Line2(geometry, style);
-                stroke.renderOrder = color === ink ? 4 : 3;
+                if (dashed) {
+                    style.defines.USE_DASH = '';
+                    style.dashSize = 3;
+                    style.gapSize = 2;
+                    stroke.computeLineDistances();
+                }
+                stroke.renderOrder = color === colorInk ? 4 : 3;
                 stroke.onBeforeRender = renderer => {
                     const canvas = renderer.domElement;
                     style.resolution.set(Math.max(1, canvas.clientWidth), Math.max(1, canvas.clientHeight));
@@ -59,10 +65,10 @@ const ScholastiCADArchPreviewReference = (() => {
             line(endpoints.map(p => point(p, 0)), true);
             if (markEnds) endpoints.forEach(dot);
         }
-        function rims(points) {
-            for (const z of [-halfDepth, halfDepth]) line(points.map(p => point(p, z)));
+        function rims(points, color, dashed) {
+            for (const z of [-halfDepth, halfDepth]) line(points.map(p => point(p, z)), false, color, dashed);
         }
-        function skin(points) {
+        function skin(points, tint = material, color, dashed) {
             const geometry = new THREE.Geometry();
             for (const z of [-halfDepth, halfDepth]) {
                 geometry.vertices.push(...points.map(p => point(p, z)));
@@ -73,8 +79,8 @@ const ScholastiCADArchPreviewReference = (() => {
             }
             geometry.computeFaceNormals();
             owned.add(geometry);
-            group.add(new THREE.Mesh(geometry, material));
-            rims(points);
+            group.add(new THREE.Mesh(geometry, tint));
+            rims(points, color, dashed);
         }
         const {count} = model.recipe;
         switch (feature) {
@@ -82,6 +88,22 @@ const ScholastiCADArchPreviewReference = (() => {
             case 'extrados':
                 skin(model[feature]);
                 break;
+            case 'curvature':
+            case 'curvatureSide':
+            case 'curvatureUpper': {
+                const upperInk = 0x156b69;
+                const upper = material.clone();
+                upper.color.setHex(upperInk);
+                upper.emissive.setHex(0x062828);
+                owned.add(upper);
+                for (const reference of drawing.curvatureGroups) {
+                    if (feature !== 'curvature' && feature !== reference.id) continue;
+                    const isUpper = reference.id === 'curvatureUpper';
+                    reference.pieces.forEach(points => skin(points, isUpper ? upper : material,
+                        isUpper ? upperInk : ink, isUpper));
+                }
+                break;
+            }
             case 'voussoir':
             case 'keySector': {
                 const index = feature === 'keySector' ? drawing.keyPart : sector ?? drawing.exampleSector;
@@ -109,8 +131,19 @@ const ScholastiCADArchPreviewReference = (() => {
             case 'outerSize':
                 rims([...model.profile, model.profile[0]]);
                 break;
+            case 'tangency':
+            case 'tangentPoint':
+                drawing.tangentPoints.forEach(({x, y}) => {
+                    const p = fromDrawing(x, y);
+                    if (feature === 'tangency') line([point(p, -halfDepth), point(p, halfDepth)], false, ink, true);
+                    dot(p);
+                });
+                if (feature === 'tangency') drawing.guideLines.filter(guide => guide.feature === 'tangency')
+                    .forEach(guide => sectionSegment(guide));
+                break;
             case 'radius':
             case 'axes':
+            case 'cusp':
                 drawing.guideLines.filter(guide => guide.feature === feature)
                     .forEach(guide => sectionSegment(guide, true));
                 break;

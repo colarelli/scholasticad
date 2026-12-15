@@ -232,3 +232,83 @@ test('ellipse axes, circular limit and outward normal offset share one profile',
         });
     }
 });
+
+test('polycentric joins preserve tangent and offset, with valid body and opening meshes', () => {
+    for (const [family, preset] of Object.entries(arch.polycentric)) {
+        const input = {...dims(family, 100 * preset.rise, 100, 8), junction: preset.junction + 0.1};
+        const body = arch.resolve(input);
+        assert.equal(body.error, undefined);
+        for (const curve of [body.inner, body.outer]) {
+            const [p, q] = curve.segments;
+            close(p.last.x, q.first.x);
+            close(p.last.y, q.first.y);
+            close(p.tangentEnd.x, q.tangentStart.x);
+            close(p.tangentEnd.y, q.tangentStart.y);
+            close(q.last.x, 0);
+            assert.equal(q.curvature < 0, family === 'ogee');
+            assert.equal(Math.abs(q.tangentEnd.y) < 1e-8, family === 'tricentric');
+            for (const segment of curve.segments) for (const point of [segment.first, segment.last]) {
+                close(Math.hypot(point.x - segment.cx, point.y - segment.cy), segment.radius);
+            }
+        }
+        close(body.inner.apex, input.rise);
+        body.outer.segments.forEach((segment, i) => close(segment.q - body.inner.segments[i].q, input.thickness));
+        assertSimple(body.profile);
+        assertMesh(body);
+        const opening = arch.resolve({...input, mode: 'opening', leg: 18});
+        assertSimple(opening.profile);
+        assertMesh(opening);
+        const restored = new THREE.ArchGeometry(input.version, family, input.span, input.rise, input.thickness,
+            input.depth, undefined, undefined, undefined, undefined, input.junction);
+        assert.equal(restored.parameters.junction, input.junction);
+        assert.equal(arch.resolve({...input, junction: 1}).error, 'polycentric');
+        assert.equal(arch.resolve({...input, count: 5}).error, 'profile');
+    }
+    assert.equal(arch.resolve(dims('ogee', 34, 100, 40)).error, 'polycentric');
+    const u = 80 * Math.PI / 180, v = 40 * Math.PI / 180;
+    const coincidentCenters = 50 * Math.sin(u) + 50 * Math.cos(u) /
+        (Math.cos(u) - Math.cos(v)) * (Math.sin(v) - Math.sin(u));
+    assert.equal(arch.resolve(dims('ogee', coincidentCenters, 100, 0.1)).error, 'polycentric');
+});
+
+test('valid variations stay simple near profile and offset limits', () => {
+    for (const [family, preset] of Object.entries(arch.polycentric)) {
+        let valid = 0, rejected = 0;
+        for (const riseFactor of [0.85, 1, 1.15]) {
+            for (const junction of [preset.junction - 4, preset.junction, preset.junction + 4]) {
+                for (const thickness of [0.1, 4, 17]) {
+                    const model = arch.resolve({...dims(family, 100 * preset.rise * riseFactor, 100, thickness), junction});
+                    if (model.error) {
+                        assert.equal(model.error, 'polycentric');
+                        rejected++;
+                        continue;
+                    }
+                    valid++;
+                    assertSimple(model.profile);
+                    assert.ok(model.outer.apex > model.inner.apex);
+                    assert.ok(model.intrados.every((point, i, points) => !i || point.x > points[i - 1].x));
+                    assert.ok(model.extrados.every((point, i, points) => !i || point.x > points[i - 1].x));
+                }
+            }
+        }
+        assert.ok(valid > 8, family);
+        if (family === 'ogee') assert.ok(rejected > 0);
+    }
+});
+
+test('curvature references share the meshed intrados vertices, including near a radius limit', () => {
+    const drawing = require('../../../js/helpers/ArchDrawing.js');
+    for (const [family, rise] of [['tricentric', 20.710679], ['ogee', 34], ['tudor', 32.5]]) {
+        const model = arch.resolve(dims(family, rise, 100, 8));
+        assert.equal(model.error, undefined);
+        const [side, upper] = drawing.references(model).curvatureGroups;
+        const [left, right] = side.pieces;
+        const [middle] = upper.pieces;
+        assert.ok(left.length >= 2 && right.length >= 2 && middle.length >= 2);
+        assert.equal(left.at(-1), middle[0]);
+        assert.equal(right[0], middle.at(-1));
+        assert.deepEqual([...left, ...middle.slice(1), ...right.slice(1)], model.intrados);
+        close(left.at(-1).x, model.inner.segments[0].last.x);
+        close(left.at(-1).y, model.inner.segments[0].last.y);
+    }
+});

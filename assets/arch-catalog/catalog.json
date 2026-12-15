@@ -483,5 +483,410 @@
       "studyWidth": 1200,
       "studyHeight": 753
     }
+  },
+  {
+    "id": "barquera",
+    "family": "tricentric",
+    "it": {
+      "name": "Puente de la Barquera",
+      "place": "San Vicente de la Barquera, Spagna",
+      "date": "1799, ampliato nel XX secolo",
+      "context": "Il ponte sulla ría fu inaugurato nel 1799. L’inventario della Universidad de Cantabria descrive sette arcate carpaneles nella struttura attuale.",
+      "observe": "Segui la volta a destra nell’immagine. Confronta la curvatura presso le pile con il tratto più piatto al centro."
+    },
+    "en": {
+      "name": "Puente de la Barquera",
+      "place": "San Vicente de la Barquera, Spain",
+      "date": "1799, widened in the 20th century",
+      "context": "The bridge over the estuary opened in 1799. The University of Cantabria inventory describes seven basket-handle arches in the present structure.",
+      "observe": "Follow the arch at the right of the photograph, comparing its shoulders with the flatter crown."
+    },
+    "links": [
+      {
+        "label": "Universidad de Cantabria, inventario dei ponti",
+        "url": "https://grupos.unican.es/gted/06_Publicaciones/04_Cuadernos%20T%C3%A9cnicos/Cuaderno_GTED_n%C2%BA3_Puentes_Arco_en%20Cantabria.pdf#page=24"
+      }
+    ],
+    "image": {
+      "author": "Falk2",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:J23_038_Puente_de_la_Barquera.jpg",
+      "file": "barquera.webp",
+      "width": 640,
+      "height": 427,
+      "studyFile": "barquera-study.webp",
+      "studyWidth": 1500,
+      "studyHeight": 1000
+    },
+    "detail": {
+      "x": 416,
+      "y": 115,
+      "width": 221,
+      "height": 145,
+      "file": "barquera-detail.webp",
+      "studyWidth": 1250,
+      "studyHeight": 821
+    }
+  },
+  {
+    "id": "ca-doro",
+    "family": "ogee",
+    "it": {
+      "name": "Ca’ d’Oro",
+      "place": "Venezia, Italia",
+      "date": "1421–1440",
+      "context": "Il palazzo affacciato sul Canal Grande fu commissionato da Marino Contarini. Il dettaglio mostra una finestra della facciata gotica.",
+      "observe": "Segui la modanatura superiore fino alla punta. Osserva il cambio di curvatura lungo ciascun ramo."
+    },
+    "en": {
+      "name": "Ca’ d’Oro",
+      "place": "Venice, Italy",
+      "date": "1421–1440",
+      "context": "Marino Contarini commissioned the palace overlooking the Grand Canal. The photograph shows a window on the Gothic façade.",
+      "observe": "Trace the upper moulding to the tip and look for the reversal of curvature on each side."
+    },
+    "links": [
+      {
+        "label": "Direzione regionale Musei nazionali Veneto",
+        "url": "https://museiveneto.cultura.gov.it/musei/galleria-giorgio-franchetti-alla-ca-doro/sede"
+      }
+    ],
+    "image": {
+      "author": "Abxbay",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Ca_doro_detail_01.jpg",
+      "file": "ca-doro.webp",
+      "width": 480,
+      "height": 640,
+      "studyFile": "ca-doro-study.webp",
+      "studyWidth": 1125,
+      "studyHeight": 1500
+    },
+    "detail": {
+      "x": 115,
+      "y": 6,
+      "width": 254,
+      "height": 218,
+      "file": "ca-doro-detail.webp",
+      "studyWidth": 1250,
+      "studyHeight": 1070
+    }
+  },
+  {
+    "id": "kings-college",
+    "family": "tudor",
+    "it": {
+      "name": "King’s College Chapel",
+      "place": "Cambridge, Regno Unito",
+      "date": "1446–1515, struttura",
+      "context": "La cappella fu iniziata da Enrico VI. Il traforo della grande finestra occidentale appartiene al repertorio del gotico perpendicolare.",
+      "observe": "Osserva il contorno della finestra: le spalle sono più curve dei due tratti che si incontrano alla sommità."
+    },
+    "en": {
+      "name": "King’s College Chapel",
+      "place": "Cambridge, United Kingdom",
+      "date": "1446–1515, structure",
+      "context": "Henry VI founded the chapel. The tracery of the great west window belongs to the Perpendicular Gothic tradition.",
+      "observe": "Follow the window outline: the shoulders bend more than the upper arcs meeting at the crown."
+    },
+    "links": [
+      {
+        "label": "King’s College, storia della cappella",
+        "url": "https://www.kings.cam.ac.uk/history-chapel"
+      }
+    ],
+    "image": {
+      "author": "Martinvl",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Kings_College_Chapel_Cambridge_west_window.jpg",
+      "file": "kings-college.webp",
+      "width": 465,
+      "height": 640,
+      "studyFile": "kings-college-study.webp",
+      "studyWidth": 1064,
+      "studyHeight": 1464
+    },
+    "detail": {
+      "x": 28,
+      "y": 32,
+      "width": 423,
+      "height": 230,
+      "file": "kings-college-detail.webp",
+      "studyWidth": 968,
+      "studyHeight": 527
+    }
+  },
+  {
+    "id": "oamaru",
+    "family": "tricentric",
+    "it": {
+      "name": "Thames Street Bridge",
+      "place": "Ōamaru, Nuova Zelanda",
+      "date": "1861, ampliato nel 1876",
+      "context": "Il ponte in calcare locale unì il nucleo commerciale e le nuove strade a nord del torrente. Heritage New Zealand classifica il vano come arco a tre centri.",
+      "observe": "Segui il bordo inferiore dei conci chiari. La spalla destra scende con una curva più stretta del tratto in sommità."
+    },
+    "en": {
+      "name": "Thames Street Bridge",
+      "place": "Ōamaru, New Zealand",
+      "date": "1861, widened in 1876",
+      "context": "The limestone bridge linked the original commercial centre to the streets north of the creek. Heritage New Zealand describes the opening as a three-centred arch.",
+      "observe": "Trace the underside of the pale voussoirs. The right shoulder bends more tightly than the crown."
+    },
+    "links": [
+      {
+        "label": "Heritage New Zealand",
+        "url": "https://www.heritage.org.nz/list-details/2305/Thames%20Street%20Bridge"
+      }
+    ],
+    "image": {
+      "author": "godhead22",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Oamaru_Bridge.jpg",
+      "file": "oamaru.webp",
+      "width": 640,
+      "height": 480,
+      "studyFile": "oamaru-study.webp",
+      "studyWidth": 1500,
+      "studyHeight": 1125
+    },
+    "detail": {
+      "x": 141,
+      "y": 130,
+      "width": 371,
+      "height": 197,
+      "file": "oamaru-detail.webp",
+      "studyWidth": 1250,
+      "studyHeight": 663
+    }
+  },
+  {
+    "id": "ickford",
+    "family": "tricentric",
+    "it": {
+      "name": "Ickford Bridge",
+      "place": "Ickford, Inghilterra",
+      "date": "1685",
+      "context": "Il ponte di pietra scavalca il Thame. La scheda archeologica di Buckinghamshire descrive tre arcate a tre centri.",
+      "observe": "Osserva l’arcata più vicina a destra e confronta l’andamento delle spalle con la sommità ribassata."
+    },
+    "en": {
+      "name": "Ickford Bridge",
+      "place": "Ickford, England",
+      "date": "1685",
+      "context": "The stone bridge crosses the Thame. The Buckinghamshire heritage record identifies three three-centred arches.",
+      "observe": "Look at the nearer arch on the right and compare the shoulders with the low crown."
+    },
+    "links": [
+      {
+        "label": "Historic England · Heritage Gateway",
+        "url": "https://historicengland.org.uk/listing/heritage-gateway/results/record/b3e6ec83-7c17-4bd4-a4c8-31a1532a2d58/MBC4842"
+      }
+    ],
+    "image": {
+      "author": "Steve Daniels",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Ickford_Bridge_over_the_River_Thame_-_geograph.org.uk_-_1727870.jpg",
+      "file": "ickford.webp",
+      "width": 640,
+      "height": 427,
+      "studyFile": "ickford-study.webp",
+      "studyWidth": 1500,
+      "studyHeight": 1000
+    },
+    "detail": {
+      "x": 211,
+      "y": 154,
+      "width": 288,
+      "height": 137,
+      "file": "ickford-detail.webp",
+      "studyWidth": 675,
+      "studyHeight": 320
+    }
+  },
+  {
+    "id": "kilfane",
+    "family": "ogee",
+    "it": {
+      "name": "Antica chiesa di Kilfane",
+      "place": "Contea di Kilkenny, Irlanda",
+      "date": "XIII secolo, chiesa medievale",
+      "context": "L’inventario archeologico documenta aperture a profilo inflesso. La fotografia mostra una porta scolpita nella pietra. La definizione riguarda il profilo osservabile.",
+      "observe": "Parti dal piedritto: la curva piega in un verso e poi si raddrizza verso la punta. Osserva il contorno della porta in primo piano."
+    },
+    "en": {
+      "name": "Antica chiesa di Kilfane",
+      "place": "County Kilkenny, Ireland",
+      "date": "13th century, medieval church",
+      "context": "The archaeological inventory records ogee-headed openings. The photograph shows a carved stone doorway. The identification concerns its visible outline.",
+      "observe": "Follow the foreground doorway from the jamb. The curve bends one way and then straightens towards the tip."
+    },
+    "links": [
+      {
+        "label": "Kilkenny Archaeological Society",
+        "url": "https://kilkennyarchaeologicalsociety.ie/wp-content/uploads/2021/03/OKR1974-07-Maureen-Hegarty-Kilfane.pdf"
+      }
+    ],
+    "image": {
+      "author": "Andrea Doyle McCabe",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Kilfane_Church%2C_13th_Century_Door_Thomastown%2C_Co._Kilkenny.jpg",
+      "file": "kilfane.webp",
+      "width": 480,
+      "height": 640,
+      "studyFile": "kilfane-study.webp",
+      "studyWidth": 720,
+      "studyHeight": 960
+    },
+    "detail": {
+      "x": 62,
+      "y": 90,
+      "width": 355,
+      "height": 218,
+      "file": "kilfane-detail.webp",
+      "studyWidth": 532,
+      "studyHeight": 327
+    }
+  },
+  {
+    "id": "callan",
+    "family": "ogee",
+    "it": {
+      "name": "St Mary’s Church",
+      "place": "Callan, Irlanda",
+      "date": "Tardo Medioevo",
+      "context": "La chiesa parrocchiale conserva trafori tardomedievali. Nella fotografia due aperture affiancate mostrano il profilo inflesso. Il confronto riguarda la forma visibile.",
+      "observe": "Confronta le due punte sopra il montante centrale. Segui una sola apertura dal piedritto alla punta per vedere il cambio di curvatura."
+    },
+    "en": {
+      "name": "St Mary’s Church",
+      "place": "Callan, Ireland",
+      "date": "Late Middle Ages",
+      "context": "The parish church retains late medieval tracery. The photograph shows a pair of openings with ogee heads. The comparison concerns their visible shape.",
+      "observe": "Compare the two points above the central mullion. Follow one opening from jamb to tip to see the reversal of curvature."
+    },
+    "links": [
+      {
+        "label": "Heritage Ireland",
+        "url": "https://heritageireland.ie/unguided-sites/st-marys-church-callan/"
+      }
+    ],
+    "image": {
+      "author": "A.-K. D.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Callan_St_Mary%27s_church_window_4.jpg",
+      "file": "callan.webp",
+      "width": 430,
+      "height": 640,
+      "studyFile": "callan-study.webp",
+      "studyWidth": 1008,
+      "studyHeight": 1500
+    },
+    "detail": {
+      "x": 56,
+      "y": 64,
+      "width": 318,
+      "height": 192,
+      "file": "callan-detail.webp",
+      "studyWidth": 1250,
+      "studyHeight": 754
+    }
+  },
+  {
+    "id": "gloucester",
+    "family": "tudor",
+    "it": {
+      "name": "Cattedrale di Gloucester",
+      "place": "Gloucester, Inghilterra",
+      "date": "Fronte occidentale, circa 1420",
+      "context": "La ricostruzione del fronte occidentale risale al primo Quattrocento. Il grande vano occidentale appartiene al repertorio quattrocentrico del gotico perpendicolare.",
+      "observe": "Nel dettaglio isola il contorno esterno della finestra centrale: le spalle sono più strette, i due tratti in alto convergono in una punta bassa."
+    },
+    "en": {
+      "name": "Cattedrale di Gloucester",
+      "place": "Gloucester, England",
+      "date": "West front, c. 1420",
+      "context": "The west front was rebuilt in the early fifteenth century. Its great west opening belongs to the four-centred repertoire of Perpendicular Gothic.",
+      "observe": "In the detail, follow the outer edge of the central window. Its shoulders bend more tightly than the two arcs meeting at the low point."
+    },
+    "links": [
+      {
+        "label": "Historic England",
+        "url": "https://historicengland.org.uk/listing/the-list/list-entry/1245952"
+      }
+    ],
+    "image": {
+      "author": "Saffron Blaze",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Gloucester_Cathedral_exterior_front.jpg",
+      "file": "gloucester.webp",
+      "width": 640,
+      "height": 472,
+      "studyFile": "gloucester-study.webp",
+      "studyWidth": 1500,
+      "studyHeight": 1106
+    },
+    "detail": {
+      "x": 358,
+      "y": 160,
+      "width": 154,
+      "height": 208,
+      "file": "gloucester-detail.webp",
+      "studyWidth": 461,
+      "studyHeight": 623
+    }
+  },
+  {
+    "id": "hampton",
+    "family": "tudor",
+    "it": {
+      "name": "Hampton Court · Anne Boleyn’s Gateway",
+      "place": "Richmond upon Thames, Inghilterra",
+      "date": "Primo XVI secolo, orologio del 1540",
+      "context": "Il portale collega Base Court e Clock Court nel palazzo Tudor. L’orologio astronomico sovrasta il passaggio. La scheda usa il portale come confronto morfologico.",
+      "observe": "Guarda il passaggio alla base della torre. Confronta la punta bassa e gli attacchi più curvi con la grande finestra di Cambridge."
+    },
+    "en": {
+      "name": "Hampton Court · Anne Boleyn’s Gateway",
+      "place": "Richmond upon Thames, England",
+      "date": "Early 16th century, clock dated 1540",
+      "context": "The gate links Base Court and Clock Court in the Tudor palace. The astronomical clock stands above the passage. The comparison concerns the outline.",
+      "observe": "Look at the passage at the base of the tower. Compare its low point and tighter shoulders with the large Cambridge window."
+    },
+    "links": [
+      {
+        "label": "Historic England",
+        "url": "https://historicengland.org.uk/listing/the-list/list-entry/1002009"
+      }
+    ],
+    "image": {
+      "author": "Poliphilo",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Anne_Boleyn%27s_gateway_and_astronomical_clock.JPG",
+      "file": "hampton.webp",
+      "width": 474,
+      "height": 640,
+      "studyFile": "hampton-study.webp",
+      "studyWidth": 960,
+      "studyHeight": 1295
+    },
+    "detail": {
+      "x": 114,
+      "y": 403,
+      "width": 246,
+      "height": 224,
+      "file": "hampton-detail.webp",
+      "studyWidth": 500,
+      "studyHeight": 453
+    }
   }
 ]

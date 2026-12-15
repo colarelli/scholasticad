@@ -27,6 +27,10 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
 
     function number(field) {
         const text = $scope.inputs[field];
+        if (field === 'junction') {
+            return numeric.evaluate(text, null, numeric.parse,
+                value => numeric.length(value, 10, 85));
+        }
         if (seeds[field]?.text === text && seeds[field].value !== null) {
             return {state: 'ready', value: seeds[field].value};
         }
@@ -35,9 +39,10 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
             : numeric.length(value, arch.limits.min, arch.limits.max));
     }
 
-    const fields = ['span', 'rise', 'thickness', 'depth', 'leg', 'count'];
+    const fields = ['span', 'rise', 'thickness', 'depth', 'leg', 'count', 'junction'];
     $scope.fields = fields;
     $scope.showArchField = field => (field !== 'rise' || $scope.family !== 'round') &&
+        (field !== 'junction' || !!arch.polycentric[$scope.family]) &&
         (field !== 'thickness' || $scope.generationMode !== 'opening') &&
         (field !== 'leg' || $scope.generationMode === 'opening') &&
         (field !== 'count' || ($scope.generationMode === 'sectors' && !$scope.editingSector));
@@ -245,7 +250,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     };
     $scope.families = arch.families.map(id => {
         const model = arch.resolve({version: arch.version, family: id, span: 100,
-            rise: arch.defaultRise(id, 100), thickness: 16, depth: 20});
+            rise: arch.defaultRise(id, 100), thickness: arch.polycentric[id] ? 8 : 16, depth: 20});
         return {id, icon: drawing.projection(model, 76, 48, 4).outline, construction: drawing.references(model)};
     });
     $scope.idealOutline = family => $scope.families.find(entry => entry.id === family)?.icon;
@@ -270,9 +275,16 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         $scope.reference === feature && $scope.activeReference() === feature && !$scope.hoveredReference;
     $scope.activeName = function () {
         const id = $scope.activeReference();
-        if (!id || $scope.isMathReference(id) || !$scope.layers?.names) return null;
+        if (!id || (!$scope.isMathReference(id) && !$scope.layers?.names)) return null;
+        if ($scope.isMathReference(id) && !['intrados', 'curvature', 'curvatureSide', 'curvatureUpper', 'cusp'].includes(id)) return null;
         return $scope.drawing?.names.find(item => item.id === id);
     };
+    $scope.curvatureGroups = () => {
+        const feature = $scope.activeReference();
+        const groups = $scope.drawing?.curvatureGroups ?? [];
+        return feature === 'curvature' ? groups : groups.filter(group => group.id === feature);
+    };
+    $scope.isPolycentricRelation = () => $scope.drawing?.rightAngles.length && $scope.activeReference() === 'tangency';
     $scope.isActiveContour = function () {
         const sample = $scope.activeName()?.sample;
         return sample === 'inner' || sample === 'outer';
@@ -287,7 +299,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         $scope.referencePart = same ? null : part;
         $scope.referenceOrigin = same ? null : origin;
         if (same && $scope.hoveredReference?.id === feature) $scope.hoveredReference = null;
-        if (!$scope.reference || keepView) return;
+        if (!$scope.reference || keepView || $scope.drawing.curvatureGroups.length) return;
         const construction = ['center', 'foci', 'radius', 'angle'].includes(feature);
         if (construction && $scope.drawing.centerOutside) {
             $scope.fitFrontConstruction();
@@ -314,7 +326,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     $scope.isActiveMeasure = feature => $scope.isMathReference(feature) ||
         $scope.activeName()?.id === feature;
     $scope.isNameMeasure = feature => $scope.drawing.dimensions.some(dimension => dimension.feature === feature);
-    $scope.hasConstructionReference = () => ['center', 'foci', 'radius', 'axes', 'angle'].includes($scope.activeReference());
+    $scope.hasConstructionReference = () => ['center', 'foci', 'radius', 'axes', 'angle', 'tangency'].includes($scope.activeReference()) || $scope.isPolycentricRelation();
     function startArchitectureWork() {
         if ($scope.catalogWork?.family === $scope.family) return;
         $scope.selectArchitectureWork($scope.catalog?.find(work => work.family === $scope.family));
@@ -566,6 +578,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         if (family === $scope.family || $scope.editingSector) return;
         if ($scope.family !== 'round') riseDrafts[$scope.family] = {text: $scope.inputs.rise, seed: seeds.rise};
         $scope.family = family;
+        seed('junction', arch.polycentric[family]?.junction ?? null);
         if (family !== 'round' && $scope.generationMode === 'sectors') $scope.generationMode = 'body';
         $scope.reference = null;
         $scope.hoveredReference = null;
@@ -666,7 +679,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         $scope.catalogOpen = false;
         $scope.catalogWork = null;
         $scope.sliders = {};
-        $scope.sliderMaxima = Object.fromEntries(fields.map(field => [field, field === 'count' ? 25 : 200]));
+        $scope.sliderMaxima = Object.fromEntries(fields.map(field => [field, field === 'count' ? 25 : field === 'junction' ? 85 : 200]));
         $scope.resetFront();
         $scope.closing = false;
         $scope.backgroundHeld = false;
@@ -679,7 +692,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         $scope.referencePart = null;
         $scope.referenceOrigin = null;
         panel.querySelectorAll('details[open]').forEach(details => { details.open = false; });
-        $scope.fields.forEach(field => seed(field, recipe[field] ?? ({thickness: 14, leg: 0, count: 5}[field] ?? null)));
+        $scope.fields.forEach(field => seed(field, recipe[field] ?? ({thickness: 14, leg: 0, count: 5, junction: arch.polycentric[recipe.family]?.junction}[field] ?? null)));
         main.showArchPanelFlag = true;
         main.disableRender = true;
         main.stopAnimation();
