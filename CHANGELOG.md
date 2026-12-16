@@ -1,5 +1,9 @@
 # Changelog
 
+## In sviluppo
+
+- [Linea](docs/linea.md). Costruzione punto-punto di solidi rettangolari nei piani XY, XZ e YZ, con proiezione della scena, aggancio alla griglia e vincolo ortogonale.
+
 ## 2.5.0
 
 - Beta. Download 3MF del progetto o della selezione, con colori e componenti
