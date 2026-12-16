@@ -101,6 +101,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php css_link('css/style.css'); ?>
 <?php css_link('css/shared-controls.css'); ?>
 <?php css_link('css/arch-workspace.css'); ?>
+<?php css_link('css/line-workspace.css'); ?>
 <?php css_link('css/vector-relief-beta.css'); ?>
 <?php css_link('css/project-collaboration.css'); ?>
 <?php css_link('css/diagnostics.css'); ?>
@@ -240,6 +241,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php script_tag('js/helpers/PyramidGeometry.js'); ?>
 <?php script_tag('js/helpers/LessonDimensionDraft.js'); ?>
 <?php script_tag('js/helpers/ArchGeometry.js'); ?>
+<?php script_tag('js/helpers/LineSolidGeometry.js'); ?>
 <?php script_tag('js/helpers/ArchDrawing.js'); ?>
 <?php script_tag('js/helpers/ArchPreviewReference.js'); ?>
 <?php script_tag('js/helpers/PyramidLesson.js'); ?>
@@ -325,6 +327,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php script_tag('js/freehand-controllers.js'); ?>
 <?php script_tag('js/lathe-controllers.js'); ?>
 <?php script_tag('js/arch-controllers.js'); ?>
+<?php script_tag('js/line-controllers.js'); ?>
 <?php script_tag('js/spline-controllers.js'); ?>
 <!--<?php script_tag('./js/rotation-controllers.js?51319415'); ?>-->
 <?php script_tag('js/blockly-controllers.js'); ?>
@@ -1961,6 +1964,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 </div>
 </div>
 <?php require __DIR__ . '/includes/arch-workspace.php'; ?>
+<?php require __DIR__ . '/includes/line-workspace.php'; ?>
 <div class="overlay-panel" id="lathe-geometry-panel" ng-controller="latheGeometryController">
 <div ng-if=":mainBurp:showLathePanelFlag">
 <div class="complex-description">
@@ -2807,6 +2811,11 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 	<span data-sch-i18n-text="sidebar.item.freehand">[[i18n.t('sidebar.item.freehand')]]</span>
 	</div>
 </a>
+<a class="but plain" href="#" ng-click="addLine(null, $event)" data-open-line>
+	<div class="mesh-button-image line-solid" aria-hidden="true"></div><div class="mesh-button-label">
+	<span data-sch-i18n-text="line.title">[[i18n.t('line.title')]]</span>
+	</div>
+</a>
 <div class="divider"></div>
 <h4 class="title-sidebar" data-sch-i18n-text="sidebar.section.text">[[i18n.t('sidebar.section.text')]]</h4>
 <a class="but" href="javascript:void(0);" ng-addgeometry-on-click="text">
@@ -3065,6 +3074,20 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
     </dl>
     <button class="btn drawing-source-button" type="button" data-edit-arch
         ng-click="openArchSourceEditor($event)" ng-disabled="!canEditArch(actualObject)">[[i18n.t('arch.edit')]]</button>
+</section>
+<section class="pyramid-inspector-v1-section pyramid-inspector-v1-primary" aria-labelledby="line-inspector-shape"
+    ng-if="meshProperties.drawingFamily === 'line'">
+    <h4 id="line-inspector-shape">[[i18n.t('meshProperties.section.shape')]]</h4>
+    <p>[[i18n.t('arch.nominal')]]</p>
+    <dl class="arch-inspector-dimensions">
+        <div><dt>[[i18n.t('line.workPlane')]]</dt><dd>[[actualObject.geometry.parameters.plane]]</dd></div>
+        <div><dt>[[i18n.t('line.elevation')]]</dt><dd>[[actualObject.geometry.parameters.elevation | number:3]] mm</dd></div>
+        <div><dt>[[i18n.t('line.length')]]</dt><dd>[[lineSourceLength(actualObject) | number:3]] mm</dd></div>
+        <div><dt>[[i18n.t('line.width')]]</dt><dd>[[actualObject.geometry.parameters.width | number:3]] mm</dd></div>
+        <div><dt>[[i18n.t('line.height')]]</dt><dd>[[actualObject.geometry.parameters.height | number:3]] mm</dd></div>
+    </dl>
+    <button class="btn drawing-source-button" type="button" data-edit-line
+        ng-click="openLineSourceEditor($event)" ng-disabled="!canEditLine(actualObject)">[[i18n.t('line.edit')]]</button>
 </section>
 <section class="pyramid-inspector-v1-section pyramid-inspector-v1-primary" aria-labelledby="drawing-inspector-shape" ng-if="meshProperties.drawingEditable || meshProperties.drawingFamily === 'spline' || meshProperties.drawingFamily === 'freehand' || meshProperties.drawingFamily === 'lathe'">
 <h4 id="drawing-inspector-shape">[[i18n.t('meshProperties.section.shape')]]</h4>

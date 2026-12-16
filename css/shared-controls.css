@@ -1,5 +1,6 @@
 /* Opt-in controls for the CAD. Native form semantics stay in the templates. */
 #vector-relief-panel,
+#line-workspace,
 .cad-select,
 .cad-field,
 .cad-choice,
