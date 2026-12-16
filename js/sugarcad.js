@@ -429,6 +429,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		if(geometry.type === "FreehandGeometry" || geometry.curvePoints) return "freehand";
 		if(geometry.type === "LatheGeometry" || geometry.latheRecipe || geometry._handDrawnLathe) return "lathe";
 		if(geometry.type === "ArchGeometry") return "arch";
+		if(geometry.type === "LineSolidGeometry") return "line";
 		return null;
 	};
 	// Final-mesh Inspector routing is based on editable construction capability,
@@ -984,6 +985,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	$scope.showRotationPanelFlag = false;
 	$scope.showLathePanelFlag = false;
 	$scope.showArchPanelFlag = false;
+	$scope.showLinePanelFlag = false;
 	$scope.showSplinePanelFlag = false;
 	$scope.showUserdefinedPanelFlag = false;
 	$scope.showIsometriePanelFlag = false;
@@ -1318,6 +1320,18 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		event?.preventDefault();
 		if($scope.showArchPanelFlag || $scope.disableRender || $scope.insertMode || (mesh && !$scope.canEditArch(mesh))) return;
 		$scope.$broadcast("openArch", mesh, event?.currentTarget || document.activeElement);
+	};
+
+	$scope.canEditLine = function(mesh){
+		return !!(mesh && mesh.geometry?.type === "LineSolidGeometry" && $scope.sceneObjects.includes(mesh) &&
+			!$scope.isChildOfBooled(mesh) && !mesh.children.length && !mesh.replicaMaster && !mesh.replicaCoords &&
+			!mesh.geometry.twist && !mesh.geometry.bend && !mesh.geometry.taper);
+	};
+
+	$scope.addLine = function(mesh, event){
+		event?.preventDefault();
+		if($scope.showLinePanelFlag || $scope.disableRender || $scope.insertMode || (mesh && !$scope.canEditLine(mesh))) return;
+		$scope.$broadcast("openLine", mesh, event?.currentTarget || document.activeElement);
 	};
 
 	//aggiungi solido di rotazione
@@ -5832,6 +5846,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			//mesh da clonare
 			var oldObject = obj;
 			if(!oldObject.children.length && (oldObject.geometry.type === "ArchGeometry" ||
+				oldObject.geometry.type === "LineSolidGeometry" ||
 				THREE.ScholafabraLogoGeometry?.isCAD?.(oldObject.geometry) ||
 				THREE.MeasurementCalibration.state(oldObject) === "unverified" ||
 				(oldObject.userData && oldObject.userData.freeMeasurementSolid))){
@@ -8119,6 +8134,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			$scope.showRotationPanelFlag ||
 			$scope.showLathePanelFlag ||
 			$scope.showArchPanelFlag ||
+			$scope.showLinePanelFlag ||
 			$scope.showSplinePanelFlag ||
 			$scope.showUserdefinedPanelFlag ||
 			$scope.showIsometriePanelFlag ||
@@ -11226,7 +11242,8 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			!obj.roundSize && !!(simpleRulerParams || simpleSetSquareParams) &&
 			!(simpleSetSquareParams && (simpleSetSquareParams.canonicalDirectBeta || simpleSetSquareParams.setSquareGenerator === "csg-v1"));
 		var preserveArchFrame = rootGeometryType === "ArchGeometry" && rootGeometry.archFrame !== undefined;
-		var preserveLoadedMesh = preserveDrawingMesh || keepToolSnapshot || preserveArchFrame ||
+		var preserveLineFrame = rootGeometryType === "LineSolidGeometry" && rootGeometry.lineFrame !== undefined;
+		var preserveLoadedMesh = preserveDrawingMesh || keepToolSnapshot || preserveArchFrame || preserveLineFrame ||
 			!!(obj.object && obj.object.userData && obj.object.userData.freeMeasurementSolid && THREE.MeasurementCalibration.hasSnapshot(rootGeometry));
 
 		var geometryLocalFrameRestoreSerializedEntry = obj;
@@ -11660,7 +11677,8 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 					);
 					if(!preserveChildDrawingSnapshot && !child.geometry._measurementSnapshot &&
 						!THREE.ObjectLoader.isFinalLoadedDrawingMesh(child.geometry) &&
-						!(child.geometry.type === "ArchGeometry" && THREE.ObjectLoader.isFinalLoadedGeometry(child.geometry))){
+						!((child.geometry.type === "ArchGeometry" || child.geometry.type === "LineSolidGeometry") &&
+							THREE.ObjectLoader.isFinalLoadedGeometry(child.geometry))){
 						child.position.copy(serializedPos);
 						child.rotation.set(0, 0, 0);
 						child.scale.set(1, 1, 1);
@@ -14102,7 +14120,8 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			restoreBooledChildTransformations(child, serializedChild);
 			if(!preserveChildDrawingSnapshot && !child.geometry._measurementSnapshot &&
 				!THREE.ObjectLoader.isFinalLoadedDrawingMesh(child.geometry) &&
-				!(child.geometry.type === "ArchGeometry" && THREE.ObjectLoader.isFinalLoadedGeometry(child.geometry))){
+				!((child.geometry.type === "ArchGeometry" || child.geometry.type === "LineSolidGeometry") &&
+					THREE.ObjectLoader.isFinalLoadedGeometry(child.geometry))){
 				child.position.copy(child.rawTransform.translation);
 				child.rotation.set(0, 0, 0);
 				child.scale.set(1, 1, 1);
@@ -15880,7 +15899,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	}
 
 	$scope.onKeyDown = function(event){
-		if($scope.showArchPanelFlag) return;
+		if($scope.showArchPanelFlag || $scope.showLinePanelFlag) return;
 		if($("#align-panel").hasClass("on") || $("#replica-panel").hasClass("on")){
 			return;
 		}
@@ -16076,6 +16095,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	}
 	//rilascio tasto
 	$scope.onKeyUp = function(event){
+		if($scope.showLinePanelFlag) return;
 		var key = event.key || event.keyIdentifier;
 		
 		if(key.toLowerCase() == "alt"){
@@ -17106,7 +17126,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 	//pressione del tasto sinistro del mouse / inizio tocco
 	$scope.onWindowMouseDown = function(event){
-		if($scope.showArchPanelFlag || $(event.target).closest("[data-open-arch]").length) return;
+		if($scope.showArchPanelFlag || $scope.showLinePanelFlag || $(event.target).closest("[data-open-arch], [data-open-line]").length) return;
 		if($scope.rendererCube && event.target === $scope.rendererCube.domElement) return;
         if($scope.insertMode && !$scope.newMesh && window.ScholastiCADSetSquareWorker?.csgEnabled) return;
 		if(
@@ -17249,7 +17269,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 	//movimento del mouse / tocco
 	$scope.onWindowMouseMove = function(event){
-		if($scope.showArchPanelFlag) return;
+		if($scope.showArchPanelFlag || $scope.showLinePanelFlag) return;
         if($scope.insertMode && !$scope.newMesh && window.ScholastiCADSetSquareWorker?.csgEnabled) return;
 
 		if($scope.isKidsFreehand()){
@@ -17572,7 +17592,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	
 	//rilascio del tasto sinistro del mouse / fine tocco
 	$scope.onWindowMouseUp = function(event){
-		if($scope.showArchPanelFlag || $(event.target).closest("[data-open-arch]").length) return;
+		if($scope.showArchPanelFlag || $scope.showLinePanelFlag || $(event.target).closest("[data-open-arch], [data-open-line]").length) return;
 		if($scope.rendererCube && event.target === $scope.rendererCube.domElement) return;
         if($scope.insertMode && !$scope.newMesh && window.ScholastiCADSetSquareWorker?.csgEnabled) return;
 		if($scope.isKidsFreehand()){
@@ -19377,6 +19397,7 @@ sugarcadApp.controller('contextualToolsController',function($scope, $rootScope,l
 		"BlocklyGeometry": "sidebar.item.generateWithCode",
 		"LatheGeometry": "sidebar.item.solidOfRevolution",
 		"ArchGeometry": "arch.title",
+		"LineSolidGeometry": "line.title",
 		"FreehandGeometry": "sidebar.item.freehand",
 		"TextGeometry": "meshProperties.parameter.text",
 		"HeartGeometry": "sidebar.item.heart",

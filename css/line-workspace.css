@@ -1,0 +1,153 @@
+#sidebar .mesh-button-image.line-solid {
+    background-image: url(../img/line-solid.svg);
+}
+
+#line-workspace {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    flex-direction: column;
+    background: var(--cad-paper);
+    color: var(--cad-ink);
+}
+
+.line-body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(220px, 24vw, 292px);
+}
+
+.line-board {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding: 12px 16px 0;
+}
+
+.line-heading {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    padding-bottom: 8px;
+}
+
+.line-heading h2 {
+    font-size: 20px;
+    margin: 0;
+}
+
+.line-viewport {
+    --line-major: 50px;
+    --line-minor: 5px;
+    --line-grid-position: center;
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid var(--cad-divider);
+    background-color: #fbfdfe;
+    background-image: linear-gradient(to right, #d0e0e5 1px, transparent 1px), linear-gradient(#d0e0e5 1px, transparent 1px);
+    background-size: var(--line-major) var(--line-major);
+    background-position: var(--line-grid-position);
+    touch-action: none;
+    user-select: none;
+    cursor: crosshair;
+}
+
+.line-viewport.line-grid-detailed {
+    background-image: linear-gradient(to right, #d0e0e5 1px, transparent 1px), linear-gradient(#d0e0e5 1px, transparent 1px),
+        linear-gradient(to right, #eaf0f3 1px, transparent 1px), linear-gradient(#eaf0f3 1px, transparent 1px);
+    background-size: var(--line-major) var(--line-major), var(--line-major) var(--line-major),
+        var(--line-minor) var(--line-minor), var(--line-minor) var(--line-minor);
+}
+
+.line-viewport.line-panning { cursor: grab; }
+.line-viewport.line-panning:active { cursor: grabbing; }
+
+.line-projection, .line-viewport canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.line-plane-label {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    margin: 0;
+    padding: 3px 8px;
+    border: 1px solid var(--cad-divider);
+    border-radius: 4px;
+    background: var(--cad-surface);
+    pointer-events: none;
+}
+
+.line-status {
+    margin: 0;
+    padding: 8px 0;
+    font-size: 13px;
+}
+
+.line-controls {
+    overflow-y: auto;
+    background: var(--cad-surface);
+    border-left: 1px solid var(--cad-divider);
+    padding: 12px 14px;
+    font-size: 13px;
+}
+
+.line-controls fieldset { margin-bottom: 13px; }
+.line-controls legend {
+    margin: 0 0 6px;
+    border-color: var(--cad-divider);
+    color: inherit;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.line-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(94px, 50%);
+    gap: 8px;
+    align-items: center;
+    min-height: 32px;
+}
+
+.line-controls label { margin: 0; color: inherit; }
+.line-controls output { display: block; color: inherit; padding: 0; }
+.line-number { display: flex; align-items: center; gap: 4px; }
+.line-number input { width: 100%; min-width: 0; }
+.line-number input.ng-invalid.ng-touched { border-color: #a63c36; }
+.line-options label { display: flex; align-items: center; gap: 7px; min-height: 27px; }
+.line-options p { margin: 0 0 4px 22px; }
+.line-controls details { margin-top: 4px; }
+
+#line-workspace .line-footer {
+    position: static;
+    flex: 0 0 auto;
+    min-height: 49px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px 12px;
+}
+
+.line-actions { display: flex; gap: 4px; align-items: center; }
+.line-actions .btn { margin: 0; }
+.line-actions .tools-button { font-size: 17px; }
+.line-actions button[aria-pressed="true"] { background: var(--cad-active); }
+
+@media (max-width: 680px) {
+    .line-body { grid-template-columns: minmax(0, 1fr) 168px; }
+    .line-board, .line-controls { padding-inline: 8px; }
+    .line-field { gap: 4px; grid-template-columns: minmax(0, 1fr) 76px; }
+    #line-workspace .line-footer { padding-inline: 4px; }
+}

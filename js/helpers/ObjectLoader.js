@@ -481,6 +481,12 @@ Object.assign( THREE.ObjectLoader.prototype, {
 						}
 						break;
 
+					case 'LineSolidGeometry':
+						geometry = new THREE.LineSolidGeometry(data, data.linePivot);
+						geometry.applyLineFrame(data.lineFrame);
+						finalGeometry = true;
+						break;
+
 					case 'PyramidGeometry':
 						geometry = new THREE.PyramidGeometry(
 							data.width,

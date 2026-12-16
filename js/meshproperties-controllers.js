@@ -463,7 +463,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 	
 	var drawingSettings = null;
 	var drawingLabels = {spline: "sidebar.item.pointPath", freehand: "sidebar.item.freehand",
-		lathe: "sidebar.item.solidOfRevolution", arch: "arch.title"};
+		lathe: "sidebar.item.solidOfRevolution", arch: "arch.title", line: "line.title"};
 	var drawingGeometryControls = ["manualWidth","manualHeight","junctorWidth","junctorHeight","smoothness",
 		"twisted","twistAngle","twistAxis","taped","taperForce","taperPower","taperNormal","taperDimensions",
 		"bended","bendAngle","bendForce","bendOffset"];
@@ -1917,6 +1917,18 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		if(!$scope.$parent.canEditArch(target)) return;
 		finishDrawingSettings(true);
 		$scope.$parent.addArch(target, opener);
+	};
+
+	$scope.lineSourceLength = function(mesh){
+		var recipe = mesh?.geometry?.parameters;
+		return recipe ? THREE.LineSolidGeometry.lengthOf(recipe.a, recipe.b) : 0;
+	};
+
+	$scope.openLineSourceEditor = function(opener){
+		var target = $scope.actualObject;
+		if(!$scope.$parent.canEditLine(target)) return;
+		finishDrawingSettings(true);
+		$scope.$parent.addLine(target, opener);
 	};
 
 	$scope.$on("archSourceChanged", function(event, mesh){
