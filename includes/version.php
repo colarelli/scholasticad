@@ -13,10 +13,10 @@
  */
 
 // Versione leggibile (mostrata all'utente)
-define('APP_VERSION', '2.5.0');
+define('APP_VERSION', '2.6.0');
 
 // Data di rilascio (usata per generare hash unico)
-define('VERSION_DATE', '20261204');
+define('VERSION_DATE', '20261216');
 
 // Contatore build intra-day (cache-busting senza alterare la data di release)
 define('VERSION_BUILD', '1');

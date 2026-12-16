@@ -1,8 +1,9 @@
 # Changelog
 
-## In sviluppo
+## 2.6.0
 
 - [Linea](docs/linea.md). Costruzione punto-punto di solidi rettangolari nei piani XY, XZ e YZ, con proiezione della scena, aggancio alla griglia e vincolo ortogonale.
+- [Archi](docs/archi.md). Aggiunti i profili tricentrico, inflesso e Tudor, con esempi nel catalogo e riferimenti geometrici nell’anteprima.
 
 ## 2.5.0
 
