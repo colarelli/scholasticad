@@ -20620,9 +20620,10 @@ window.applyTextureToHorizontalPlane = function(planeMesh, imageData, gridSize, 
 			texture.wrapS = THREE.ClampToEdgeWrapping;
 			texture.wrapT = THREE.ClampToEdgeWrapping;
 			
-			// Le dimensioni del piano di lavoro sono in gridSize (in mm)
-			var planeWidth = gridSize ? gridSize.w : 250;
-			var planeHeight = gridSize ? gridSize.h : 200;
+			// Conserva la scala del riferimento in millimetri quando cambia il piano.
+			var referenceSize = parentScope.imageSettings?.horizontal?.originalGridSize || gridSize || {w: 250, h: 200};
+			var planeWidth = referenceSize.w;
+			var planeHeight = referenceSize.h;
 			
 			// Dimensioni dell'immagine (in pixel)
 			var imgWidth = texture.image ? texture.image.width : planeWidth;
@@ -20780,9 +20781,10 @@ window.applyTextureToVerticalPlane = function(maxHeightPlane, imageData, parentS
 			texture.wrapS = THREE.ClampToEdgeWrapping;
 			texture.wrapT = THREE.ClampToEdgeWrapping;
 			
-			// Le dimensioni del piano verticale sono in maxHeightPlane.size
-			var planeWidth = maxHeightPlane.size ? maxHeightPlane.size.w : 250;
-			var planeHeight = maxHeightPlane.size ? maxHeightPlane.size.h : 200;
+			var referenceSize = settings.originalGridSize || maxHeightPlane.size || {w: 250, h: 200};
+			if(!settings.originalGridSize) settings.originalGridSize = {w: referenceSize.w, h: referenceSize.h};
+			var planeWidth = referenceSize.w;
+			var planeHeight = referenceSize.h;
 			
 			// Dimensioni dell'immagine (in pixel)
 			var imgWidth = texture.image ? texture.image.width : planeWidth;
@@ -20935,13 +20937,13 @@ sugarcadApp.controller('backgroundImageModalController', function ($scope, $uibM
 	
 	// Carica le immagini esistenti se presenti
 	if($scope.$parent.backgroundImages){
-		$scope.backgroundImages = $scope.$parent.backgroundImages;
-		$scope.imagePreviews = $scope.$parent.imagePreviews || {horizontal: null, vertical: null};
+		$scope.backgroundImages = angular.copy($scope.$parent.backgroundImages);
+		$scope.imagePreviews = angular.copy($scope.$parent.imagePreviews) || {horizontal: null, vertical: null};
 	}
 	
 	// Carica le impostazioni esistenti se presenti
 	if($scope.$parent.imageSettings){
-		$scope.imageSettings = $scope.$parent.imageSettings;
+		$scope.imageSettings = angular.copy($scope.$parent.imageSettings);
 		// Assicurati che le impostazioni di default siano presenti
 		if(!$scope.imageSettings.horizontal){
 			$scope.imageSettings.horizontal = {maintainAspectRatio: true, anchor: 'center', opacity: 50, scale: 100};
@@ -20956,7 +20958,7 @@ sugarcadApp.controller('backgroundImageModalController', function ($scope, $uibM
 		if(!$scope.imageSettings.horizontal.anchor){
 			$scope.imageSettings.horizontal.anchor = 'center';
 		}
-		if(!$scope.imageSettings.horizontal.opacity){
+		if($scope.imageSettings.horizontal.opacity == null){
 			$scope.imageSettings.horizontal.opacity = 50;
 		}
 		if($scope.imageSettings.horizontal.scale === undefined || $scope.imageSettings.horizontal.scale === null){
@@ -20968,7 +20970,7 @@ sugarcadApp.controller('backgroundImageModalController', function ($scope, $uibM
 		if(!$scope.imageSettings.vertical.anchor){
 			$scope.imageSettings.vertical.anchor = 'center';
 		}
-		if(!$scope.imageSettings.vertical.opacity){
+		if($scope.imageSettings.vertical.opacity == null){
 			$scope.imageSettings.vertical.opacity = 50;
 		}
 		if($scope.imageSettings.vertical.scale === undefined || $scope.imageSettings.vertical.scale === null){
@@ -20980,11 +20982,48 @@ sugarcadApp.controller('backgroundImageModalController', function ($scope, $uibM
 		if(!$scope.imageSettings.vertical.anchor){
 			$scope.imageSettings.vertical.anchor = 'center';
 		}
-		if(!$scope.imageSettings.vertical.opacity){
-			$scope.imageSettings.vertical.opacity = 50;
-		}
 	}
 	
+	function setupBackgroundScale(plane, current) {
+		var control = {};
+		var scaleFactor = 1;
+		$scope.$watchGroup(['backgroundImages.' + plane, 'imageSettings.' + plane + '.maintainAspectRatio'], function(values) {
+			var source = values[0];
+			var settings = $scope.imageSettings[plane];
+			var reference = source === parentScope.backgroundImages?.[plane] && settings.originalGridSize;
+			function setFactor(factor) {
+				scaleFactor = factor;
+				control.value = Number((Number(settings.scale ?? 100) * factor).toFixed(2));
+				control.min = Math.min(10, control.value);
+				control.max = Math.max(200, control.value);
+				control.ready = true;
+			}
+			control.ready = false;
+			if(!reference || !current || (reference.w === current.w && reference.h === current.h)){
+				setFactor(1);
+			}else if(!values[1]){
+				setFactor(Math.max(reference.w / current.w, reference.h / current.h));
+			}else{
+				var image = new Image();
+				image.onload = function(){
+					if(source !== $scope.backgroundImages[plane] || !$scope.imageSettings[plane].maintainAspectRatio) return;
+					var aspect = image.naturalWidth / image.naturalHeight;
+					$scope.$evalAsync(function(){
+						setFactor(Math.min(reference.w / aspect, reference.h) / Math.min(current.w / aspect, current.h));
+					});
+				};
+				image.src = source;
+			}
+		});
+		control.update = function(){
+			if(Number.isFinite(control.value) && control.value > 0) $scope.imageSettings[plane].scale = control.value / scaleFactor;
+		};
+		return control;
+	}
+	$scope.horizontalScaleControl = setupBackgroundScale('horizontal', parentScope.gridSize);
+	var verticalSize = parentScope.maxHeightPlane?.size || {w: $scope.currentWidth, h: $scope.currentHeight};
+	$scope.verticalScaleControl = setupBackgroundScale('vertical', verticalSize);
+
 	// Gestisce la selezione del file
 	$scope.handleFileSelect = function(event, plane) {
 		// Assicurati che backgroundImages e imagePreviews siano inizializzati
@@ -21180,6 +21219,12 @@ sugarcadApp.controller('backgroundImageModalController', function ($scope, $uibM
 		var parentScope = $scope.$parent;
 		
 		// Salva le immagini e le impostazioni nel parent scope
+		if($scope.backgroundImages.horizontal && $scope.backgroundImages.horizontal !== parentScope.backgroundImages?.horizontal) {
+			delete $scope.imageSettings.horizontal.originalGridSize;
+		}
+		if($scope.backgroundImages.vertical && $scope.backgroundImages.vertical !== parentScope.backgroundImages?.vertical) {
+			$scope.imageSettings.vertical.originalGridSize = {w: verticalSize.w, h: verticalSize.h};
+		}
 		parentScope.backgroundImages = $scope.backgroundImages;
 		parentScope.imagePreviews = $scope.imagePreviews;
 		parentScope.imageSettings = $scope.imageSettings;
@@ -21311,32 +21356,6 @@ window.applyBackgroundImagesToPreview = function(scope, gridHelper, maxHeightPla
 	var backgroundImages = parentScope.backgroundImages;
 	var imageSettings = parentScope.imageSettings || {};
 	
-	// Ottieni le dimensioni corrette del piano orizzontale
-	// IMPORTANTE: per l'immagine orizzontale, usa sempre le dimensioni originali salvate nelle impostazioni
-	// Se non sono salvate, salva quelle correnti dal root scope
-	var rootScope = parentScope.$root || parentScope;
-	var currentGridSize = rootScope.gridSize || parentScope.gridSize;
-	
-	// Salva le dimensioni originali se non sono già salvate (solo per la prima applicazione)
-	if(!imageSettings.horizontal || !imageSettings.horizontal.originalGridSize) {
-		if(!imageSettings.horizontal) {
-			imageSettings.horizontal = {};
-		}
-		// Salva le dimensioni originali del piano orizzontale
-		imageSettings.horizontal.originalGridSize = {
-			w: currentGridSize ? currentGridSize.w : 250,
-			h: currentGridSize ? currentGridSize.h : 200
-		};
-		// Salva anche nel parent scope per persistenza
-		if(parentScope.imageSettings) {
-			parentScope.imageSettings.horizontal = imageSettings.horizontal;
-		}
-	}
-	
-	// Usa sempre le dimensioni originali per l'immagine orizzontale
-	// Se non sono salvate, usa quelle correnti dal root scope (ma questo non dovrebbe succedere)
-	var horizontalPlaneGridSize = imageSettings.horizontal.originalGridSize || currentGridSize;
-	
 	// Rimuovi eventuali piani immagine esistenti
 	if(scope.horizontalImagePlane) {
 		scope.scene.remove(scope.horizontalImagePlane);
@@ -21369,13 +21388,9 @@ window.applyBackgroundImagesToPreview = function(scope, gridHelper, maxHeightPla
 	// Applica immagine di sfondo orizzontale
 	if(backgroundImages.horizontal) {
 		var horizontalSettings = imageSettings.horizontal || {maintainAspectRatio: true};
-		// Per il piano orizzontale ruotato di 270°:
-		// - Larghezza (X): gridSize.w
-		// - Profondità/Altezza quando ruotato (Z -> Y): gridSize.h
-		// IMPORTANTE: usa sempre le dimensioni originali salvate per evitare che cambi quando modifichi Z
-		// Le dimensioni originali vengono salvate quando viene applicata l'immagine nella scena principale
-		var planeWidth = horizontalPlaneGridSize ? horizontalPlaneGridSize.w : 250;
-		var planeHeight = horizontalPlaneGridSize ? horizontalPlaneGridSize.h : 200;
+		var horizontalPlaneSize = horizontalSettings.originalGridSize || parentScope.gridSize || gridSize || {w: 250, h: 200};
+		var planeWidth = horizontalPlaneSize.w;
+		var planeHeight = horizontalPlaneSize.h;
 		
 		var loader = new THREE.TextureLoader();
 		loader.load(
@@ -21502,8 +21517,9 @@ window.applyBackgroundImagesToPreview = function(scope, gridHelper, maxHeightPla
 		}
 		
 		if(planeMesh) {
-			var planeWidth = maxHeightPlane.size ? maxHeightPlane.size.w : 250;
-			var planeHeight = maxHeightPlane.size ? maxHeightPlane.size.h : 200;
+			var referenceSize = verticalSettings.originalGridSize || maxHeightPlane.size || {w: 250, h: 200};
+			var planeWidth = referenceSize.w;
+			var planeHeight = referenceSize.h;
 		
 		var loader = new THREE.TextureLoader();
 		loader.load(
@@ -21637,8 +21653,9 @@ window.drawBackgroundImageOnCanvas2D = function(context, helpers, parentScope, g
 	
 	var imageSettings = parentScope.imageSettings || {};
 	var horizontalSettings = imageSettings.horizontal || {maintainAspectRatio: true};
-	var planeWidth = gridSize ? gridSize.w : 250; // mm
-	var planeHeight = gridSize ? gridSize.h : 200; // mm
+	var referenceSize = horizontalSettings.originalGridSize || gridSize || {w: 250, h: 200};
+	var planeWidth = referenceSize.w;
+	var planeHeight = referenceSize.h;
 	
 	// Converti da mm a cm per le coordinate mondo
 	var planeWidth_cm = planeWidth / 10;
@@ -21765,8 +21782,9 @@ window.drawVerticalBackgroundImageOnCanvas2D = function(context, helpers, parent
 	var imageSettings = parentScope.imageSettings || {};
 	var verticalSettings = imageSettings.vertical || {maintainAspectRatio: true};
 	// Per il piano verticale: w = larghezza (X), h = altezza verticale (Z)
-	var planeWidth = gridSize ? gridSize.w : 250; // mm (larghezza)
-	var planeHeight = gridSize ? gridSize.h : 200; // mm (altezza verticale)
+	var referenceSize = verticalSettings.originalGridSize || gridSize || {w: 250, h: 200};
+	var planeWidth = referenceSize.w;
+	var planeHeight = referenceSize.h;
 	
 	// Converti da mm a cm per le coordinate mondo
 	var planeWidth_cm = planeWidth / 10;

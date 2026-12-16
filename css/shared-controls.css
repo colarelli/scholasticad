@@ -198,6 +198,36 @@ label.control-label:has(> .cad-choice) {
     min-height: 24px;
 }
 
+.background-plane-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+}
+
+.background-plane-icon {
+    flex: 0 0 24px;
+    display: grid;
+    place-items: center;
+    height: 24px;
+}
+
+.background-plane-icon::before {
+    content: "";
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--cad-edge);
+    background: var(--cad-context);
+}
+
+.background-plane-icon--horizontal::before {
+    transform: translateY(3px) rotate(45deg) skew(-15deg, -15deg) scale(.8);
+}
+
+.background-plane-icon--vertical::before {
+    transform: skewY(-20deg) scaleX(.85);
+}
+
 :is(#isometrie-panel, #split-panel) .cad-thumb {
     margin-block: 4px;
 }
