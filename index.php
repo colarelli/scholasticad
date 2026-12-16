@@ -4711,7 +4711,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 			            </div>
 			            <form class="form-horizontal">
 			                <div class="form-group">
-			                    <label class="col-sm-4 control-label" data-sch-i18n-text="background.horizontal.image">[[i18n.t('background.horizontal.image')]]</label>
+			                    <label class="col-sm-4 control-label background-plane-label"><span class="background-plane-icon background-plane-icon--horizontal" aria-hidden="true"></span><span data-sch-i18n-text="background.horizontal.image">[[i18n.t('background.horizontal.image')]]</span></label>
 			                    <div class="col-sm-8">
 			                        <input type="file" accept="image/*" id="background-image-horizontal" onchange="(function(e) { var input = e.target || e.currentTarget || document.getElementById('background-image-horizontal'); if(!input || !input.files || input.files.length === 0) return; var scope = angular.element(document.querySelector('#background-image-horizontal')).scope() || angular.element(document.querySelector('#background-image-horizontal')).isolateScope(); if(scope && scope.handleFileSelect) { scope.handleFileSelect(e, 'horizontal'); } else { console.error('Scope non trovato o handleFileSelect non disponibile'); } })(event || window.event);" style="display: none;">
 			                        <button type="button" class="btn btn-default" onclick="document.getElementById('background-image-horizontal').click()" data-sch-i18n-text="background.horizontal.choose">[[i18n.t('background.horizontal.choose')]]</button>
@@ -4737,22 +4737,20 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 			                                </div>
 			                            </div>
 			                            <div class="form-group" style="margin-bottom: 10px;">
-			                                <label class="col-sm-4 control-label" style="padding-top: 5px;" data-sch-i18n-text="background.horizontal.opacity">[[i18n.t('background.horizontal.opacity')]]</label>
+			                                <label id="cad-background-horizontal-opacity-label" for="cad-background-horizontal-opacity" class="col-sm-4 control-label" style="padding-top: 5px;" data-sch-i18n-text="background.horizontal.opacity">[[i18n.t('background.horizontal.opacity')]]</label>
 			                                <div class="col-sm-8">
-			                                    <div class="range-slider">
-			                                        <input class="range-slider__range" type="range" min="0" max="100" step="1" ng-model="imageSettings.horizontal.opacity" ng-init="imageSettings.horizontal.opacity = imageSettings.horizontal.opacity || 50" string-to-number="">
-			                                        <input class="meshproperty-value" type="number" min="0" max="100" step="1" ng-model="imageSettings.horizontal.opacity" string-to-number="">
-			                                        <span>%</span>
+			                                    <div class="inspector-thumb-value cad-thumb" inspector-thumb-value inspector-use-range-model>
+			                                        <input class="range-slider__range" type="range" aria-labelledby="cad-background-horizontal-opacity-label" ng-model="imageSettings.horizontal.opacity" min="0" max="100" step="1" numeric-range-model>
+			                                        <span class="inspector-thumb-value-box"><input id="cad-background-horizontal-opacity" class="inspector-thumb-value-number" type="number" min="0" max="100" step="1"><span class="pyramid-inspector-v1-unit">%</span></span>
 			                                    </div>
 			                                </div>
 			                            </div>
 			                            <div class="form-group" style="margin-bottom: 10px;">
-			                                <label class="col-sm-4 control-label" style="padding-top: 5px;" data-sch-i18n-text="background.horizontal.scale">[[i18n.t('background.horizontal.scale')]]</label>
+			                                <label id="cad-background-horizontal-scale-label" for="cad-background-horizontal-scale" class="col-sm-4 control-label" style="padding-top: 5px;" data-sch-i18n-text="background.horizontal.scale">[[i18n.t('background.horizontal.scale')]]</label>
 			                                <div class="col-sm-8">
-			                                    <div class="range-slider">
-			                                        <input class="range-slider__range" type="range" min="10" max="200" step="1" ng-model="imageSettings.horizontal.scale" ng-init="imageSettings.horizontal.scale = imageSettings.horizontal.scale || 100" string-to-number="">
-			                                        <input class="meshproperty-value" type="number" min="10" max="200" step="1" ng-model="imageSettings.horizontal.scale" string-to-number="">
-			                                        <span>%</span>
+			                                    <div class="inspector-thumb-value cad-thumb" inspector-thumb-value inspector-use-range-model>
+			                                        <input class="range-slider__range" type="range" aria-labelledby="cad-background-horizontal-scale-label" ng-model="horizontalScaleControl.value" ng-change="horizontalScaleControl.update()" ng-attr-min="[[horizontalScaleControl.min]]" ng-attr-max="[[horizontalScaleControl.max]]" step="any" ng-disabled="!horizontalScaleControl.ready" numeric-range-model>
+			                                        <span class="inspector-thumb-value-box"><input id="cad-background-horizontal-scale" class="inspector-thumb-value-number" type="number" ng-attr-min="[[horizontalScaleControl.min]]" ng-attr-max="[[horizontalScaleControl.max]]" step="any" ng-disabled="!horizontalScaleControl.ready"><span class="pyramid-inspector-v1-unit">%</span></span>
 			                                    </div>
 			                                </div>
 			                            </div>
@@ -4769,7 +4767,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 			                    </div>
 			                </div>
 			                <div class="form-group">
-			                    <label class="col-sm-4 control-label" data-sch-i18n-text="background.vertical.image">[[i18n.t('background.vertical.image')]]</label>
+			                    <label class="col-sm-4 control-label background-plane-label"><span class="background-plane-icon background-plane-icon--vertical" aria-hidden="true"></span><span data-sch-i18n-text="background.vertical.image">[[i18n.t('background.vertical.image')]]</span></label>
 			                    <div class="col-sm-8">
 			                        <input type="file" accept="image/*" id="background-image-vertical" onchange="(function(e) { var input = e.target || e.currentTarget || document.getElementById('background-image-vertical'); if(!input || !input.files || input.files.length === 0) return; var scope = angular.element(document.querySelector('#background-image-vertical')).scope() || angular.element(document.querySelector('#background-image-vertical')).isolateScope(); if(scope && scope.handleFileSelect) { scope.handleFileSelect(e, 'vertical'); } else { console.error('Scope non trovato o handleFileSelect non disponibile'); } })(event || window.event);" style="display: none;">
 			                        <button type="button" class="btn btn-default" onclick="document.getElementById('background-image-vertical').click()" data-sch-i18n-text="background.vertical.choose">[[i18n.t('background.vertical.choose')]]</button>
@@ -4795,22 +4793,20 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 			                                </div>
 			                            </div>
 			                            <div class="form-group" style="margin-bottom: 10px;">
-			                                <label class="col-sm-4 control-label" style="padding-top: 5px;" data-sch-i18n-text="background.vertical.opacity">[[i18n.t('background.vertical.opacity')]]</label>
+			                                <label id="cad-background-vertical-opacity-label" for="cad-background-vertical-opacity" class="col-sm-4 control-label" style="padding-top: 5px;" data-sch-i18n-text="background.vertical.opacity">[[i18n.t('background.vertical.opacity')]]</label>
 			                                <div class="col-sm-8">
-			                                    <div class="range-slider">
-			                                        <input class="range-slider__range" type="range" min="0" max="100" step="1" ng-model="imageSettings.vertical.opacity" ng-init="imageSettings.vertical.opacity = imageSettings.vertical.opacity || 50" string-to-number="">
-			                                        <input class="meshproperty-value" type="number" min="0" max="100" step="1" ng-model="imageSettings.vertical.opacity" string-to-number="">
-			                                        <span>%</span>
+			                                    <div class="inspector-thumb-value cad-thumb" inspector-thumb-value inspector-use-range-model>
+			                                        <input class="range-slider__range" type="range" aria-labelledby="cad-background-vertical-opacity-label" ng-model="imageSettings.vertical.opacity" min="0" max="100" step="1" numeric-range-model>
+			                                        <span class="inspector-thumb-value-box"><input id="cad-background-vertical-opacity" class="inspector-thumb-value-number" type="number" min="0" max="100" step="1"><span class="pyramid-inspector-v1-unit">%</span></span>
 			                                    </div>
 			                                </div>
 			                            </div>
 			                            <div class="form-group" style="margin-bottom: 10px;">
-			                                <label class="col-sm-4 control-label" style="padding-top: 5px;" data-sch-i18n-text="background.vertical.scale">[[i18n.t('background.vertical.scale')]]</label>
+			                                <label id="cad-background-vertical-scale-label" for="cad-background-vertical-scale" class="col-sm-4 control-label" style="padding-top: 5px;" data-sch-i18n-text="background.vertical.scale">[[i18n.t('background.vertical.scale')]]</label>
 			                                <div class="col-sm-8">
-			                                    <div class="range-slider">
-			                                        <input class="range-slider__range" type="range" min="10" max="200" step="1" ng-model="imageSettings.vertical.scale" ng-init="imageSettings.vertical.scale = imageSettings.vertical.scale || 100" string-to-number="">
-			                                        <input class="meshproperty-value" type="number" min="10" max="200" step="1" ng-model="imageSettings.vertical.scale" string-to-number="">
-			                                        <span>%</span>
+			                                    <div class="inspector-thumb-value cad-thumb" inspector-thumb-value inspector-use-range-model>
+			                                        <input class="range-slider__range" type="range" aria-labelledby="cad-background-vertical-scale-label" ng-model="verticalScaleControl.value" ng-change="verticalScaleControl.update()" ng-attr-min="[[verticalScaleControl.min]]" ng-attr-max="[[verticalScaleControl.max]]" step="any" ng-disabled="!verticalScaleControl.ready" numeric-range-model>
+			                                        <span class="inspector-thumb-value-box"><input id="cad-background-vertical-scale" class="inspector-thumb-value-number" type="number" ng-attr-min="[[verticalScaleControl.min]]" ng-attr-max="[[verticalScaleControl.max]]" step="any" ng-disabled="!verticalScaleControl.ready"><span class="pyramid-inspector-v1-unit">%</span></span>
 			                                    </div>
 			                                </div>
 			                            </div>
