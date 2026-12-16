@@ -18142,7 +18142,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		}
 
 		if(select){
-			$scope.applyTransformation($scope.selectionGroup);
+			// Flush commits the selection transform once and keeps Boolean operands in their parent's frame.
 			$scope.selectionGroup.flush();
 			$scope.selectionGroup.addObjects($scope.selectedObjects);
 			$scope.transformer.attach($scope.selectionGroup);
