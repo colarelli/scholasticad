@@ -416,7 +416,10 @@ sugarcadApp.controller('isometrieController',function($scope, $rootScope,localSt
 				delete partJson.object.hole;
 				attachNestedIsometrieMetadata(partJson.object);
 				if(Array.isArray(partJson.object.children) && $scope.$parent && typeof $scope.$parent.scanChildrenForSave === "function"){
-					partJson.object.children = $scope.$parent.scanChildrenForSave(partJson.object.children, partJson, obj.name);
+					// toJSON keeps the live UUIDs, including those of nested Boolean operands.
+					var originals = new Map();
+					obj.traverse(function(child){ originals.set(child.uuid, child); });
+					partJson.object.children = $scope.$parent.scanChildrenForSave(partJson.object.children, partJson, obj.name, originals);
 				}
 			}
 		}
