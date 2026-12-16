@@ -304,10 +304,13 @@ THREE.SelectionGroup.prototype.propagateTransformation = function(object,scale,r
 				rotationMatrix.compose(translation,quaternion,scale);
 				child.updateMatrix();
 				child.geometry.applyMatrix( rotationMatrix );
-				
-				//aggiorno il centro della mesh figlia
-				child.position.copy(child.position.clone().applyQuaternion(quaternion)); //applico la rotazione
-				child.position.multiply(scale);	//applico la scalatura
+
+				// Parametric operands are rebuilt from their recipe and these baked transforms.
+				if(!Array.isArray(child.transformations)) child.transformations = [];
+				child.transformations.push(rotationMatrix);
+
+				// Transform the child offset in the same order as its vertices.
+				child.position.applyMatrix4(rotationMatrix);
 				
 				child.rawTransform.translation.copy(child.position.clone());
 				
