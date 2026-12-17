@@ -3078,7 +3078,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <section class="pyramid-inspector-v1-section pyramid-inspector-v1-primary" aria-labelledby="line-inspector-shape"
     ng-if="meshProperties.drawingFamily === 'line'">
     <h4 id="line-inspector-shape">[[i18n.t('meshProperties.section.shape')]]</h4>
-    <p>[[i18n.t('arch.nominal')]]</p>
+    <p>[[i18n.t('line.nominal')]]</p>
     <dl class="arch-inspector-dimensions">
         <div><dt>[[i18n.t('line.workPlane')]]</dt><dd>[[actualObject.geometry.parameters.plane]]</dd></div>
         <div><dt>[[i18n.t('line.elevation')]]</dt><dd>[[actualObject.geometry.parameters.elevation | number:3]] mm</dd></div>

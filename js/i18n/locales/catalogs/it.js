@@ -1,5 +1,6 @@
 window.ScholastiCADBootstrapLocales.it = {
   translation: {
+    "line.nominal": "Misure della ricetta in origine",
     "line.title": "Linea",
     "line.edit": "Modifica Linea",
     "line.view.XY": "Vista dall’alto",

@@ -1,5 +1,6 @@
 window.ScholastiCADBootstrapLocales.en = {
   translation: {
+    "line.nominal": "Untransformed recipe dimensions",
     "line.title": "Line",
     "line.edit": "Edit Line",
     "line.view.XY": "Top view",
