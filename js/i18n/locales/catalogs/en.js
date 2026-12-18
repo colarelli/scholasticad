@@ -162,7 +162,7 @@ window.ScholastiCADBootstrapLocales.en = {
     "arch.sectorModeNew": "Voussoir arch (at creation)",
     "arch.definition.normalThickness": "Distance measured along the normal to the elliptical intrados.",
     "arch.definition.openingIntrados": "Upper curved boundary of the opening. The straight legs, if present, extend below the springing line.",
-    "arch.singleSector": "Voussoir {index} of {total}",
+    "arch.singleSector": "Voussoir {{index}} of {{total}}",
     "arch.glossaryShort": "Glossary",
     "arch.sectorAngle": "Nominal voussoir angle",
     "arch.keySector": "Keystone",

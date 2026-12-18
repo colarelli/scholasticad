@@ -105,6 +105,55 @@ async function chooseFamily(section, family) {
     await section.locator(`[data-arch-family=${family}]`).click();
 }
 
+async function localization(page) {
+    const works = JSON.parse(await fs.readFile(path.join(root, 'assets/arch-catalog/catalog.json'), 'utf8'));
+    const registry = JSON.parse(await fs.readFile(path.join(root, 'js/i18n/locales/registry.json'), 'utf8'));
+    await open(page);
+    const section = page.locator('#arch-workspace');
+    await chooseFamily(section, 'segmental');
+    await section.locator('[data-arch-open-catalog]').click();
+    const card = section.locator('[data-arch-work="ponte-vecchio"]');
+    await card.waitFor();
+    for (const {code} of registry) {
+        const actual = await page.evaluate(async ({code, works}) => {
+            const api = ScholastiCADI18n;
+            await api.setLocale(code);
+            const scope = angular.element(document.querySelector('#arch-workspace')).scope();
+            const reference = Object.keys(ScholastiCADBootstrapLocales.it.translation).filter(key => key.startsWith('arch.'));
+            const dictionary = ScholastiCADBootstrapLocales[code].translation;
+            return {
+                missing: reference.filter(key => !dictionary[key]?.trim()),
+                sector: api.t('arch.singleSector', {index: 2, total: 5}),
+                title: api.t('arch.catalog.title'),
+                works: works.map(work => scope.archWorkText(work)),
+                links: works.flatMap(work => work.links.map(link => scope.archLinkText(link)))
+            };
+        }, {code, works});
+        assert.deepEqual(actual.missing, [], code);
+        assert.match(actual.sector, /2/);
+        assert.match(actual.sector, /5/);
+        assert.doesNotMatch(actual.sector, /[{}]/);
+        assert.deepEqual(actual.works, works.map(work => work[code]), code);
+        for (const work of works) for (const field of ['name', 'place', 'date', 'context', 'observe']) {
+            assert.ok(work[code][field]?.trim(), `${code}: ${work.id}.${field}`);
+        }
+        assert.deepEqual(actual.links, works.flatMap(work => work.links.map(link => link.labels?.[code] || link.label)), code);
+        const work = works.find(work => work.id === 'ponte-vecchio');
+        const info = card.locator('.arch-architecture-info');
+        await info.locator('h3').filter({hasText: work[code].name}).waitFor();
+        assert.equal(await info.locator('.arch-work-date').innerText(), `${work[code].place} · ${work[code].date}`);
+        assert.equal(await info.locator('p').nth(1).innerText(), work[code].context);
+        assert.equal(await info.locator('.arch-observe').innerText(), work[code].observe);
+        assert.equal(await info.locator('li a').first().innerText(), work.links[0].labels?.[code] || work.links[0].label);
+        assert.equal(await section.locator('#arch-architecture-title').innerText(), actual.title);
+    }
+    await page.evaluate(() => ScholastiCADI18n.setLocale('it'));
+    await section.locator('[data-arch-close-catalog]').click();
+    await section.locator('[data-arch-cancel]').click();
+    await waitWorkspaceClosed(page);
+    console.log('Archi: localizzazione di tutte le lingue e delle 21 opere verificata');
+}
+
 async function catalog(page, section, size) {
     for (const [family, expected] of [['horseshoe', 3], ['round', 3], ['segmental', 2], ['pointed', 3], ['elliptic', 1]]) {
         await chooseFamily(section, family);
@@ -1649,6 +1698,11 @@ async function run() {
             const page = await boot(browser, width, height);
             try {
                 const size = `${width}x${height}`;
+                if (process.env.SCHAD_ARCH_LOCALIZATION_ONLY) {
+                    await localization(page);
+                    assert.deepEqual(page.errors, []);
+                    break;
+                }
                 if (process.env.SCHAD_ARCH_LAYOUT_ONLY) {
                     await open(page);
                     await capture(page, size + '-iniziale');
@@ -1710,6 +1764,7 @@ async function run() {
                     console.log('Rifinitura', size, 'PASS');
                     continue;
                 }
+                if (width === 1366) await localization(page);
                 await basic(page, size);
                 await semanticLegend(page, size);
                 await polishViews(page, size);

@@ -25,6 +25,69 @@
       "context": "The Flavian amphitheatre repeats the arches across three storeys of its façade.",
       "observe": "Trace one semicircular opening in the lower storeys and find the corresponding arch higher up."
     },
+    "fr": {
+      "name": "Colisée",
+      "place": "Rome, Italie",
+      "date": "Ier siècle apr. J.-C.",
+      "context": "L’amphithéâtre des Flaviens répète ses arcades sur trois niveaux de façade.",
+      "observe": "Suivez le demi-cercle d’une baie des niveaux inférieurs et retrouvez l’arc correspondant plus haut."
+    },
+    "es": {
+      "name": "Coliseo",
+      "place": "Roma, Italia",
+      "date": "Siglo I d. C.",
+      "context": "El anfiteatro de los Flavios repite las arcadas en tres niveles de la fachada.",
+      "observe": "Sigue el semicírculo de un vano inferior y localiza el arco correspondiente más arriba."
+    },
+    "pt": {
+      "name": "Coliseu",
+      "place": "Roma, Itália",
+      "date": "Século I d.C.",
+      "context": "O anfiteatro da dinastia Flávia repete as arcadas em três níveis da fachada.",
+      "observe": "Siga a semicircunferência de uma abertura dos níveis inferiores e encontre a correspondente no nível superior."
+    },
+    "tr": {
+      "name": "Kolezyum",
+      "place": "Roma, İtalya",
+      "date": "MS 1. yüzyıl",
+      "context": "Flavius hanedanının amfitiyatrosunda kemerler cephenin üç katında tekrarlanır.",
+      "observe": "Alt katlardaki yarım daire açıklıklardan birini izleyin ve üst kattaki karşılığını bulun."
+    },
+    "sq": {
+      "name": "Koloseu",
+      "place": "Romë, Itali",
+      "date": "Shekulli I e.s.",
+      "context": "Amfiteatri i dinastisë Flaviane përsërit harqet në tri kate të fasadës.",
+      "observe": "Ndiqni gjysmërrethin e një hapjeje në katet e poshtme dhe gjeni harkun përkatës më lart."
+    },
+    "hr": {
+      "name": "Kolosej",
+      "place": "Rim, Italija",
+      "date": "1. stoljeće",
+      "context": "Amfiteatar dinastije Flavijevaca ponavlja arkade na tri kata pročelja.",
+      "observe": "Pratite polukružni otvor na nižim katovima i pronađite odgovarajući luk više."
+    },
+    "sl": {
+      "name": "Kolosej",
+      "place": "Rim, Italija",
+      "date": "1. stoletje",
+      "context": "Amfiteater flavijske dinastije ponavlja arkade v treh nadstropjih pročelja.",
+      "observe": "Sledite polkrožni odprtini v spodnjih nadstropjih in poiščite ustrezni lok više."
+    },
+    "el": {
+      "name": "Κολοσσαίο",
+      "place": "Ρώμη, Ιταλία",
+      "date": "1ος αιώνας μ.Χ.",
+      "context": "Το αμφιθέατρο των Φλαβίων επαναλαμβάνει τα τόξα σε τρεις ορόφους της πρόσοψης.",
+      "observe": "Ακολουθήστε το ημικύκλιο ενός ανοίγματος των χαμηλότερων ορόφων και βρείτε το αντίστοιχο τόξο ψηλότερα."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "El Colosseum",
+      "place": "Roma, Italia",
+      "date": "El 2arn el awal mel meelad",
+      "context": "El masra7 el dayri bta3 3eilet Flavius feeh a2was motakarrera 3ala 3 adwar fel wagha.",
+      "observe": "Etba3 nos dayra le fat7a fel adwar el ta7teyya w la2i el 2aws el mo2abel fo2."
+    },
     "links": [
       {
         "label": "Parco archeologico del Colosseo",
@@ -64,6 +127,69 @@
       "date": "Mid-1st century CE",
       "context": "A three-tier Roman aqueduct bridge. The upper channel carried water to Nîmes.",
       "observe": "Compare the large arches crossing the Gardon with the smaller openings in the top tier."
+    },
+    "fr": {
+      "name": "Pont du Gard",
+      "place": "Vers-Pont-du-Gard, France",
+      "date": "Milieu du Ier siècle apr. J.-C.",
+      "context": "Pont-aqueduc romain à trois niveaux. Le canal supérieur alimentait Nîmes en eau.",
+      "observe": "Comparez les grandes arches franchissant le Gardon aux petites ouvertures du dernier niveau."
+    },
+    "es": {
+      "name": "Pont du Gard",
+      "place": "Vers-Pont-du-Gard, Francia",
+      "date": "Mediados del siglo I d. C.",
+      "context": "Puente-acueducto romano de tres niveles. El canal superior llevaba agua a Nimes.",
+      "observe": "Compara los grandes arcos sobre el Gardon con los vanos menores del nivel superior."
+    },
+    "pt": {
+      "name": "Pont du Gard",
+      "place": "Vers-Pont-du-Gard, França",
+      "date": "Meados do século I d.C.",
+      "context": "Ponte-aqueduto romana com três níveis. O canal superior transportava água para Nîmes.",
+      "observe": "Compare os grandes arcos sobre o Gardon com as aberturas menores do nível superior."
+    },
+    "tr": {
+      "name": "Pont du Gard",
+      "place": "Vers-Pont-du-Gard, Fransa",
+      "date": "MS 1. yüzyıl ortaları",
+      "context": "Üç katlı Roma su kemeri köprüsü. Üst kanal Nîmes’e su taşıyordu.",
+      "observe": "Gardon’u geçen büyük kemerleri üst kattaki küçük açıklıklarla karşılaştırın."
+    },
+    "sq": {
+      "name": "Pont du Gard",
+      "place": "Vers-Pont-du-Gard, Francë",
+      "date": "Mesi i shekullit I e.s.",
+      "context": "Urë ujësjellësi romake me tri nivele. Kanali i sipërm çonte ujë në Nîmes.",
+      "observe": "Krahasoni harqet e mëdha mbi Gardon me hapjet më të vogla të nivelit të sipërm."
+    },
+    "hr": {
+      "name": "Pont du Gard",
+      "place": "Vers-Pont-du-Gard, Francuska",
+      "date": "Sredina 1. stoljeća",
+      "context": "Rimski most-akvedukt na tri razine. Gornji kanal dovodio je vodu u Nîmes.",
+      "observe": "Usporedite velike lukove preko Gardona s manjim otvorima na gornjoj razini."
+    },
+    "sl": {
+      "name": "Pont du Gard",
+      "place": "Vers-Pont-du-Gard, Francija",
+      "date": "Sredina 1. stoletja",
+      "context": "Rimski most-akvadukt v treh ravneh. Zgornji kanal je dovajal vodo v Nîmes.",
+      "observe": "Primerjajte velike loke čez Gardon z manjšimi odprtinami na vrhnji ravni."
+    },
+    "el": {
+      "name": "Πον ντυ Γκαρ (Pont du Gard)",
+      "place": "Vers-Pont-du-Gard, Γαλλία",
+      "date": "Μέσα 1ου αιώνα μ.Χ.",
+      "context": "Ρωμαϊκή γέφυρα-υδραγωγείο τριών επιπέδων. Ο άνω αγωγός μετέφερε νερό στη Νιμ.",
+      "observe": "Συγκρίνετε τα μεγάλα τόξα πάνω από τον Γκαρντόν με τα μικρότερα ανοίγματα του ανώτερου επιπέδου."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "Pont du Gard",
+      "place": "Vers-Pont-du-Gard, Faransa",
+      "date": "Nos el 2arn el awal mel meelad",
+      "context": "Kobri Romani beywaSSal el mayya 3ala 3 mostawayat. El 2anah el 3olweyya kanet betwaSSal el mayya le Nîmes.",
+      "observe": "2aren el a2was el kbeera fo2 nahr Gardon bel fata7at el so8ayyara fel mostawa el 3olwi."
     },
     "links": [
       {
@@ -105,6 +231,69 @@
       "context": "Filippo Brunelleschi designed the foundling hospital with an arcaded loggia facing the square.",
       "observe": "Isolate one opening between two columns and trace the repeated semicircles along the portico."
     },
+    "fr": {
+      "name": "Hôpital des Innocents",
+      "place": "Florence, Italie",
+      "date": "Construction commencée en 1419",
+      "context": "Filippo Brunelleschi conçut cet hospice pour enfants trouvés avec une loggia à arcades donnant sur la place.",
+      "observe": "Isolez une baie entre deux colonnes et suivez les demi-cercles répétés du portique."
+    },
+    "es": {
+      "name": "Hospital de los Inocentes",
+      "place": "Florencia, Italia",
+      "date": "Construcción iniciada en 1419",
+      "context": "Filippo Brunelleschi diseñó el hospital de expósitos con una logia de arcadas frente a la plaza.",
+      "observe": "Aísla un vano entre dos columnas y sigue los semicírculos repetidos del pórtico."
+    },
+    "pt": {
+      "name": "Hospital dos Inocentes",
+      "place": "Florença, Itália",
+      "date": "Construção iniciada em 1419",
+      "context": "Filippo Brunelleschi projetou o hospital de crianças abandonadas com uma loggia em arcadas voltada para a praça.",
+      "observe": "Isole um vão entre duas colunas e siga as semicircunferências repetidas do pórtico."
+    },
+    "tr": {
+      "name": "Masumlar Hastanesi",
+      "place": "Floransa, İtalya",
+      "date": "Yapım 1419’da başladı",
+      "context": "Filippo Brunelleschi, kimsesiz çocuklar hastanesini meydana bakan kemerli bir revakla tasarladı.",
+      "observe": "İki sütun arasındaki bir açıklığı seçin ve revaktaki yarım dairelerin tekrarını izleyin."
+    },
+    "sq": {
+      "name": "Spitali i të Pafajshmëve",
+      "place": "Firence, Itali",
+      "date": "Ndërtimi nisi më 1419",
+      "context": "Filippo Brunelleschi projektoi strehën e fëmijëve të braktisur me një lozhë me harqe nga sheshi.",
+      "observe": "Veçoni një hapje midis dy kolonave dhe ndiqni gjysmërrethet e përsëritura të portikut."
+    },
+    "hr": {
+      "name": "Bolnica nevine djece",
+      "place": "Firenca, Italija",
+      "date": "Gradnja započela 1419.",
+      "context": "Filippo Brunelleschi projektirao je nahodište s arkadnom lođom okrenutom trgu.",
+      "observe": "Izdvojite otvor između dvaju stupova i pratite niz polukružnica trijema."
+    },
+    "sl": {
+      "name": "Bolnišnica nedolžnih",
+      "place": "Firence, Italija",
+      "date": "Gradnja se je začela leta 1419",
+      "context": "Filippo Brunelleschi je zasnoval zavetišče za najdenčke z arkadno ložo, obrnjeno proti trgu.",
+      "observe": "Izberite odprtino med stebroma in sledite ponavljajočim se polkrogom vzdolž stebrišča."
+    },
+    "el": {
+      "name": "Νοσοκομείο των Αθώων",
+      "place": "Φλωρεντία, Ιταλία",
+      "date": "Η κατασκευή άρχισε το 1419",
+      "context": "Ο Φιλίππο Μπρουνελέσκι σχεδίασε το βρεφοκομείο με τοξωτή στοά προς την πλατεία.",
+      "observe": "Απομονώστε ένα άνοιγμα ανάμεσα σε δύο κίονες και ακολουθήστε τα επαναλαμβανόμενα ημικύκλια της στοάς."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "Mostashfa el Innocenti",
+      "place": "Florence, Italia",
+      "date": "El bena2 beda2 sana 1419",
+      "context": "Filippo Brunelleschi Sammem mostashfa lel a6fal el metsaabeen, be rewa2 mo2awwas 3ala el maydan.",
+      "observe": "Ekhtar fat7a mabayn 3amoodayn w etba3 ansaaf el dawaayer el motakarrera fel rewa2."
+    },
     "links": [
       {
         "label": "Museo degli Innocenti",
@@ -141,9 +330,84 @@
       "context": "The masonry bridge over the Arno has three segmental circular arches with different spans.",
       "observe": "Compare the rise with half the span in the central arch. Look at its relationship with the bridge deck."
     },
+    "fr": {
+      "name": "Ponte Vecchio",
+      "place": "Florence, Italie",
+      "date": "XIVe siècle, reconstruit après 1333",
+      "context": "Le pont en maçonnerie sur l’Arno comporte trois arcs surbaissés circulaires de portées différentes.",
+      "observe": "Comparez la flèche à la moitié de la portée de l’arc central. Observez sa relation avec le tablier."
+    },
+    "es": {
+      "name": "Ponte Vecchio",
+      "place": "Florencia, Italia",
+      "date": "Siglo XIV, reconstruido después de 1333",
+      "context": "El puente de fábrica sobre el Arno tiene tres arcos rebajados circulares de luces distintas.",
+      "observe": "Compara la flecha con la mitad de la luz del arco central. Observa su relación con el tablero."
+    },
+    "pt": {
+      "name": "Ponte Vecchio",
+      "place": "Florença, Itália",
+      "date": "Século XIV, reconstruída após 1333",
+      "context": "A ponte de alvenaria sobre o Arno tem três arcos abatidos circulares de vãos diferentes.",
+      "observe": "Compare a flecha com metade do vão do arco central. Observe a relação com o tabuleiro."
+    },
+    "tr": {
+      "name": "Ponte Vecchio",
+      "place": "Floransa, İtalya",
+      "date": "14. yüzyıl, 1333’ten sonra yeniden yapıldı",
+      "context": "Arno üzerindeki yığma köprü farklı açıklıklara sahip üç basık dairesel kemerden oluşur.",
+      "observe": "Orta kemerin ok yüksekliğini açıklığının yarısıyla karşılaştırın. Köprü tabliyesiyle ilişkisine bakın."
+    },
+    "sq": {
+      "name": "Ponte Vecchio",
+      "place": "Firence, Itali",
+      "date": "Shekulli XIV, rindërtuar pas 1333",
+      "context": "Ura me muraturë mbi Arno ka tri harqe rrethore të ulëta me hapësira të ndryshme.",
+      "observe": "Krahasoni shigjetën me gjysmën e hapësirës së harkut qendror. Shihni lidhjen me platformën e urës."
+    },
+    "hr": {
+      "name": "Ponte Vecchio",
+      "place": "Firenca, Italija",
+      "date": "14. stoljeće, obnovljen nakon 1333.",
+      "context": "Zidani most preko Arna ima tri segmentna kružna luka različitih raspona.",
+      "observe": "Usporedite visinu srednjeg luka s polovicom raspona. Pogledajte odnos prema kolniku mosta."
+    },
+    "sl": {
+      "name": "Ponte Vecchio",
+      "place": "Firence, Italija",
+      "date": "14. stoletje, obnovljen po letu 1333",
+      "context": "Zidani most čez Arno ima tri segmentne krožne loke različnih razponov.",
+      "observe": "Primerjajte višino s polovico razpona srednjega loka. Opazujte razmerje do vozišča."
+    },
+    "el": {
+      "name": "Πόντε Βέκιο",
+      "place": "Φλωρεντία, Ιταλία",
+      "date": "14ος αιώνας, ανοικοδόμηση μετά το 1333",
+      "context": "Η λιθόκτιστη γέφυρα του Άρνου έχει τρία χαμηλωμένα κυκλικά τόξα διαφορετικών ανοιγμάτων.",
+      "observe": "Συγκρίνετε το βέλος του κεντρικού τόξου με το μισό άνοιγμά του. Παρατηρήστε τη σχέση του με το κατάστρωμα."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "Ponte Vecchio",
+      "place": "Florence, Italia",
+      "date": "El 2arn 14, etbana tany ba3d 1333",
+      "context": "El kobri el mabni 3ala nahr Arno feeh 3 a2was dayreyya monkhafda be a3raad mokhtalefa.",
+      "observe": "2aren irtifa3 el 2aws el was6ani be nos 3ardo. Bos 3ala 3ela2to be sa6 el kobri."
+    },
     "links": [
       {
         "label": "Art Bonus · Comune di Firenze",
+        "labels": {
+          "en": "Art Bonus · City of Florence",
+          "fr": "Art Bonus · Ville de Florence",
+          "es": "Art Bonus · Ayuntamiento de Florencia",
+          "pt": "Art Bonus · Município de Florença",
+          "tr": "Art Bonus · Floransa Belediyesi",
+          "sq": "Art Bonus · Bashkia e Firences",
+          "hr": "Art Bonus · Grad Firenca",
+          "sl": "Art Bonus · Mestna občina Firence",
+          "el": "Art Bonus · Δήμος Φλωρεντίας",
+          "ar-Latn-x-3arabizi": "Art Bonus · Baladeyyet Florence"
+        },
         "url": "https://artbonus.gov.it/174-ponte-vecchio-firenze.html"
       }
     ],
@@ -176,6 +440,69 @@
       "date": "Early 7th century, Sui dynasty",
       "context": "A single-span stone bridge. Four smaller openings lighten the spandrels over the main arch.",
       "observe": "Trace the large arch under the deck and compare its curve with the Ponte Vecchio."
+    },
+    "fr": {
+      "name": "Pont d’Anji (Zhaozhou)",
+      "place": "District de Zhao, Hebei, Chine",
+      "date": "Début du VIIe siècle, dynastie Sui",
+      "context": "Pont de pierre à une travée. Quatre petites baies allègent les tympans de l’arche principale.",
+      "observe": "Suivez la grande arche sous le tablier et comparez sa courbe à celle du Ponte Vecchio."
+    },
+    "es": {
+      "name": "Puente de Anji (Zhaozhou)",
+      "place": "Condado de Zhao, Hebei, China",
+      "date": "Principios del siglo VII, dinastía Sui",
+      "context": "Puente de piedra de un solo tramo. Cuatro vanos menores aligeran las enjutas del arco principal.",
+      "observe": "Sigue el gran arco bajo el tablero y compara su curva con la del Ponte Vecchio."
+    },
+    "pt": {
+      "name": "Ponte de Anji (Zhaozhou)",
+      "place": "Condado de Zhao, Hebei, China",
+      "date": "Início do século VII, dinastia Sui",
+      "context": "Ponte de pedra de um só vão. Quatro aberturas menores aliviam os tímpanos sobre o arco principal.",
+      "observe": "Siga o arco principal sob o tabuleiro e compare a curva com a da Ponte Vecchio."
+    },
+    "tr": {
+      "name": "Anji (Zhaozhou) Köprüsü",
+      "place": "Zhao ilçesi, Hebei, Çin",
+      "date": "7. yüzyıl başı, Sui hanedanı",
+      "context": "Tek açıklıklı taş köprü. Dört küçük açıklık ana kemerin üzerindeki dolgu yükünü azaltır.",
+      "observe": "Tabliyenin altındaki büyük kemeri izleyin ve eğrisini Ponte Vecchio ile karşılaştırın."
+    },
+    "sq": {
+      "name": "Ura Anji (Zhaozhou)",
+      "place": "Rrethi Zhao, Hebei, Kinë",
+      "date": "Fillimi i shekullit VII, dinastia Sui",
+      "context": "Urë guri me një hapësirë. Katër hapje më të vogla lehtësojnë mbushjen mbi harkun kryesor.",
+      "observe": "Ndiqni harkun e madh nën platformë dhe krahasoni kurbën me Ponte Vecchio."
+    },
+    "hr": {
+      "name": "Most Anji (Zhaozhou)",
+      "place": "Okrug Zhao, Hebei, Kina",
+      "date": "Početak 7. stoljeća, dinastija Sui",
+      "context": "Kameni most s jednim rasponom. Četiri manja otvora rasterećuju dijelove iznad glavnog luka.",
+      "observe": "Pratite veliki luk ispod kolnika i usporedite njegovu krivulju s mostom Ponte Vecchio."
+    },
+    "sl": {
+      "name": "Most Anji (Zhaozhou)",
+      "place": "Okrožje Zhao, Hebei, Kitajska",
+      "date": "Začetek 7. stoletja, dinastija Sui",
+      "context": "Kamniti most z enim razponom. Štiri manjše odprtine razbremenjujejo polnilo nad glavnim lokom.",
+      "observe": "Sledite velikemu loku pod voziščem in primerjajte njegovo krivuljo z mostom Ponte Vecchio."
+    },
+    "el": {
+      "name": "Γέφυρα Αντζί (Τζαοτζόου)",
+      "place": "Επαρχία Τζάο, Χεμπέι, Κίνα",
+      "date": "Αρχές 7ου αιώνα, δυναστεία Σουέι",
+      "context": "Λίθινη γέφυρα ενός ανοίγματος. Τέσσερα μικρότερα ανοίγματα ελαφρύνουν την κατασκευή πάνω από το κύριο τόξο.",
+      "observe": "Ακολουθήστε το μεγάλο τόξο κάτω από το κατάστρωμα και συγκρίνετε την καμπύλη του με εκείνη της Πόντε Βέκιο."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "Kobri Anji (Zhaozhou)",
+      "place": "Zhao, Hebei, El Seen",
+      "date": "Bedayet el 2arn 7, 3eilet Sui",
+      "context": "Kobri 7agar be fat7a wa7da. 4 fata7at as8ar betkhaffef el bena fo2 el 2aws el ra2eesi.",
+      "observe": "Etba3 el 2aws el kbeer ta7t el kobri w 2aren mon7anah be Ponte Vecchio."
     },
     "links": [
       {
@@ -217,6 +544,69 @@
       "context": "Abbot Suger’s choir was consecrated in 1144. The nave in the photograph belongs to the 13th-century campaigns.",
       "observe": "Look at the pointed meeting of the two curves in the nave arcades."
     },
+    "fr": {
+      "name": "Basilique de Saint-Denis",
+      "place": "Saint-Denis, France",
+      "date": "XIIe–XIIIe siècles",
+      "context": "Le chœur de l’abbé Suger fut consacré en 1144. La nef photographiée relève des campagnes du XIIIe siècle.",
+      "observe": "Observez la rencontre pointue des deux courbes dans les grandes arcades de la nef."
+    },
+    "es": {
+      "name": "Basílica de Saint-Denis",
+      "place": "Saint-Denis, Francia",
+      "date": "Siglos XII–XIII",
+      "context": "El coro del abad Suger fue consagrado en 1144. La nave de la fotografía pertenece a las obras del siglo XIII.",
+      "observe": "Observa la unión apuntada de las dos curvas de las arcadas de la nave."
+    },
+    "pt": {
+      "name": "Basílica de Saint-Denis",
+      "place": "Saint-Denis, França",
+      "date": "Séculos XII–XIII",
+      "context": "A capela-mor do abade Suger foi consagrada em 1144. A nave fotografada pertence às campanhas do século XIII.",
+      "observe": "Observe o encontro pontiagudo das duas curvas nas arcadas da nave."
+    },
+    "tr": {
+      "name": "Saint-Denis Bazilikası",
+      "place": "Saint-Denis, Fransa",
+      "date": "12–13. yüzyıllar",
+      "context": "Başrahip Suger’in koro bölümü 1144’te kutsandı. Fotoğraftaki nef 13. yüzyıl çalışmalarına aittir.",
+      "observe": "Nef kemerlerindeki iki eğrinin sivri birleşimine bakın."
+    },
+    "sq": {
+      "name": "Bazilika e Saint-Denis",
+      "place": "Saint-Denis, Francë",
+      "date": "Shekujt XII–XIII",
+      "context": "Kori i abatit Suger u shugurua më 1144. Neosi në fotografi i përket punimeve të shekullit XIII.",
+      "observe": "Vëzhgoni bashkimin me majë të dy kurbave në harqet e neosit."
+    },
+    "hr": {
+      "name": "Bazilika Saint-Denis",
+      "place": "Saint-Denis, Francuska",
+      "date": "12.–13. stoljeće",
+      "context": "Kor opata Sugera posvećen je 1144. Lađa na fotografiji potječe iz gradnje 13. stoljeća.",
+      "observe": "Pogledajte šiljasti spoj dviju krivulja u arkadama lađe."
+    },
+    "sl": {
+      "name": "Bazilika Saint-Denis",
+      "place": "Saint-Denis, Francija",
+      "date": "12.–13. stoletje",
+      "context": "Kor opata Sugerja je bil posvečen leta 1144. Ladja na fotografiji pripada gradnji iz 13. stoletja.",
+      "observe": "Opazujte šilasti stik dveh krivulj v arkadah ladje."
+    },
+    "el": {
+      "name": "Βασιλική του Σαιν-Ντενί",
+      "place": "Σαιν-Ντενί, Γαλλία",
+      "date": "12ος–13ος αιώνας",
+      "context": "Το χοροστάσιο του αβά Συζέρ καθαγιάστηκε το 1144. Το κλίτος της φωτογραφίας ανήκει στις εργασίες του 13ου αιώνα.",
+      "observe": "Παρατηρήστε την οξυκόρυφη συνάντηση των δύο καμπυλών στις τοξοστοιχίες του κλίτους."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "Basilica Saint-Denis",
+      "place": "Saint-Denis, Faransa",
+      "date": "El 2arn 12–13",
+      "context": "El choir bta3 ra2ees el dayr Suger etkarres sana 1144. El nave fel soora men shoghl el 2arn 13.",
+      "observe": "Bos 3ala 2emmet el mon7anayayen fel a2was 3ala ganbay el nave."
+    },
     "links": [
       {
         "label": "Centre des monuments nationaux",
@@ -256,6 +646,69 @@
       "date": "Medieval construction began in 1163",
       "context": "The great arcades divide the central nave from the aisles. Further levels and ribbed vaults rise above them.",
       "observe": "Follow the arches along the sides of the nave and look for the meeting of the two curves."
+    },
+    "fr": {
+      "name": "Notre-Dame de Paris",
+      "place": "Paris, France",
+      "date": "Construction médiévale commencée en 1163",
+      "context": "Les grandes arcades séparent la nef centrale des collatéraux. D’autres niveaux et des voûtes d’ogives s’élèvent au-dessus.",
+      "observe": "Suivez les arcs le long de la nef et repérez la rencontre des deux courbes."
+    },
+    "es": {
+      "name": "Notre-Dame de París",
+      "place": "París, Francia",
+      "date": "Construcción medieval iniciada en 1163",
+      "context": "Las grandes arcadas separan la nave central de las laterales. Sobre ellas se elevan otros niveles y bóvedas de crucería.",
+      "observe": "Sigue los arcos a ambos lados de la nave y busca la unión de las dos curvas."
+    },
+    "pt": {
+      "name": "Notre-Dame de Paris",
+      "place": "Paris, França",
+      "date": "Construção medieval iniciada em 1163",
+      "context": "As grandes arcadas separam a nave central das laterais. Sobre elas elevam-se outros níveis e abóbadas de nervuras.",
+      "observe": "Siga os arcos ao longo da nave e procure a união das duas curvas."
+    },
+    "tr": {
+      "name": "Notre-Dame de Paris",
+      "place": "Paris, Fransa",
+      "date": "Orta Çağ yapımı 1163’te başladı",
+      "context": "Büyük kemerler orta nefi yan neflerden ayırır. Üstlerinde başka katlar ve kaburgalı tonozlar yükselir.",
+      "observe": "Nef yanlarındaki kemerleri izleyin ve iki eğrinin birleşimini bulun."
+    },
+    "sq": {
+      "name": "Notre-Dame e Parisit",
+      "place": "Paris, Francë",
+      "date": "Ndërtimi mesjetar nisi më 1163",
+      "context": "Harqet e mëdha ndajnë neosin qendror nga ato anësore. Mbi to ngrihen nivele të tjera dhe qemere me brinjë.",
+      "observe": "Ndiqni harqet anash neosit dhe kërkoni bashkimin e dy kurbave."
+    },
+    "hr": {
+      "name": "Notre-Dame u Parizu",
+      "place": "Pariz, Francuska",
+      "date": "Srednjovjekovna gradnja započela 1163.",
+      "context": "Velike arkade odvajaju središnju lađu od bočnih. Iznad se uzdižu dodatne razine i rebrasti svodovi.",
+      "observe": "Pratite lukove uz lađu i pronađite spoj dviju krivulja."
+    },
+    "sl": {
+      "name": "Notre-Dame v Parizu",
+      "place": "Pariz, Francija",
+      "date": "Srednjeveška gradnja se je začela leta 1163",
+      "context": "Velike arkade ločujejo srednjo ladjo od stranskih. Nad njimi se dvigajo druge ravni in rebrasti oboki.",
+      "observe": "Sledite lokom ob ladji in poiščite spoj obeh krivulj."
+    },
+    "el": {
+      "name": "Παναγία των Παρισίων",
+      "place": "Παρίσι, Γαλλία",
+      "date": "Η μεσαιωνική κατασκευή άρχισε το 1163",
+      "context": "Οι μεγάλες τοξοστοιχίες χωρίζουν το κεντρικό κλίτος από τα πλάγια. Πάνω τους υψώνονται άλλα επίπεδα και νευρωτοί θόλοι.",
+      "observe": "Ακολουθήστε τα τόξα κατά μήκος του κλίτους και εντοπίστε τη συνάντηση των δύο καμπυλών."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "Notre-Dame de Paris",
+      "place": "Paris, Faransa",
+      "date": "El bena2 fel 3osoor el wos6a beda2 sana 1163",
+      "context": "El a2was el kbeera betefSel el nave el was6ani 3an el ganbeyyen. Adwar tanya w so2oof mo2awwasa be doloo3 fo2hom.",
+      "observe": "Etba3 el a2was 3ala ganbay el nave w la2i makan ma el mon7anayayen byet2ablo."
     },
     "links": [
       {
@@ -297,9 +750,84 @@
       "context": "A Mamluk madrasa and mosque. Large vaulted halls called iwans open onto the courtyard.",
       "observe": "Find the great pointed outline of the qibla iwan and compare it with the arcades of the French churches."
     },
+    "fr": {
+      "name": "Mosquée et madrasa du sultan Hassan",
+      "place": "Le Caire, Égypte",
+      "date": "1356–1363",
+      "context": "Madrasa et mosquée mameloukes. De grandes salles voûtées appelées iwans s’ouvrent sur la cour.",
+      "observe": "Repérez le grand contour brisé de l’iwan de la qibla et comparez-le aux arcades des églises françaises."
+    },
+    "es": {
+      "name": "Mezquita y madrasa del sultán Hasán",
+      "place": "El Cairo, Egipto",
+      "date": "1356–1363",
+      "context": "Madrasa y mezquita mamelucas. Grandes salas abovedadas llamadas iwanes se abren al patio.",
+      "observe": "Localiza el gran contorno apuntado del iwan de la alquibla y compáralo con las arcadas de las iglesias francesas."
+    },
+    "pt": {
+      "name": "Mesquita e madrassa do sultão Hassan",
+      "place": "Cairo, Egito",
+      "date": "1356–1363",
+      "context": "Madrassa e mesquita mamelucas. Grandes salas abobadadas chamadas iwans abrem para o pátio.",
+      "observe": "Localize o grande contorno ogival do iwan da quibla e compare-o com as arcadas das igrejas francesas."
+    },
+    "tr": {
+      "name": "Sultan Hasan Camii ve Medresesi",
+      "place": "Kahire, Mısır",
+      "date": "1356–1363",
+      "context": "Memlûk medresesi ve camisi. Eyvan denen büyük tonozlu salonlar avluya açılır.",
+      "observe": "Kıble eyvanının büyük sivri konturunu bulun ve Fransız kiliselerindeki kemerlerle karşılaştırın."
+    },
+    "sq": {
+      "name": "Xhamia dhe medreseja e Sulltan Hasanit",
+      "place": "Kajro, Egjipt",
+      "date": "1356–1363",
+      "context": "Medrese dhe xhami mamluke. Salla të mëdha me qemer, të quajtura ivane, hapen nga oborri.",
+      "observe": "Gjeni konturin e madh me majë të ivanit të kibles dhe krahasojeni me harqet e kishave franceze."
+    },
+    "hr": {
+      "name": "Džamija i medresa sultana Hasana",
+      "place": "Kairo, Egipat",
+      "date": "1356.–1363.",
+      "context": "Mamelučka medresa i džamija. Velike zasvođene dvorane, ivani, otvaraju se prema dvorištu.",
+      "observe": "Pronađite veliki šiljasti obris ivana kible i usporedite ga s arkadama francuskih crkava."
+    },
+    "sl": {
+      "name": "Mošeja in medresa sultana Hasana",
+      "place": "Kairo, Egipt",
+      "date": "1356–1363",
+      "context": "Mameluška medresa in mošeja. Velike obokane dvorane, imenovane ivani, se odpirajo na dvorišče.",
+      "observe": "Poiščite velik šilast obris ivana kible in ga primerjajte z arkadami francoskih cerkva."
+    },
+    "el": {
+      "name": "Τζαμί και μεντρεσές του σουλτάνου Χασάν",
+      "place": "Κάιρο, Αίγυπτος",
+      "date": "1356–1363",
+      "context": "Μαμελουκικό τζαμί και μεντρεσές. Μεγάλες θολωτές αίθουσες, τα ιβάν, ανοίγονται στην αυλή.",
+      "observe": "Εντοπίστε το μεγάλο οξυκόρυφο περίγραμμα του ιβάν της κίμπλα και συγκρίνετέ το με τις τοξοστοιχίες των γαλλικών εκκλησιών."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "Gam3 w madraset el Sol6an 7asan",
+      "place": "El 2ahera, Masr",
+      "date": "1356–1363",
+      "context": "Madrasa w gam3 Mamlouki. Salat mo2awwasa kbeera esmaha iwans maftoo7a 3ala el se7n.",
+      "observe": "La2i el 7add el modabbab el kbeer bta3 iwan el 2ebla w 2arno be a2was el kanayes el Faransaweyya."
+    },
     "links": [
       {
         "label": "Ministero egiziano del Turismo e delle Antichità",
+        "labels": {
+          "en": "Egyptian Ministry of Tourism and Antiquities",
+          "fr": "Ministère égyptien du Tourisme et des Antiquités",
+          "es": "Ministerio egipcio de Turismo y Antigüedades",
+          "pt": "Ministério egípcio do Turismo e Antiguidades",
+          "tr": "Mısır Turizm ve Eski Eserler Bakanlığı",
+          "sq": "Ministria egjiptiane e Turizmit dhe Antikiteteve",
+          "hr": "Egipatsko ministarstvo turizma i starina",
+          "sl": "Egiptovsko ministrstvo za turizem in starine",
+          "el": "Υπουργείο Τουρισμού και Αρχαιοτήτων της Αιγύπτου",
+          "ar-Latn-x-3arabizi": "Wezaret el seya7a wel athar el Masreyya"
+        },
         "url": "https://egymonuments.gov.eg/monuments/mosque-and-madrasa-of-sultan-hasan/"
       },
       {
@@ -336,6 +864,69 @@
       "date": "Umayyad mosque, 8th–10th centuries",
       "context": "The prayer hall uses double tiers of arches on rows of columns, with alternating light and red voussoirs.",
       "observe": "Look at the lower arches. The opening widens above the springing then narrows toward the columns."
+    },
+    "fr": {
+      "name": "Mosquée-cathédrale de Cordoue",
+      "place": "Cordoue, Espagne",
+      "date": "Mosquée omeyyade, VIIIe–Xe siècles",
+      "context": "La salle de prière comporte deux niveaux d’arcs sur des rangées de colonnes, avec alternance de voussoirs clairs et rouges.",
+      "observe": "Observez les arcs inférieurs. La baie s’élargit au-dessus de la naissance, puis se resserre vers les colonnes."
+    },
+    "es": {
+      "name": "Mezquita-catedral de Córdoba",
+      "place": "Córdoba, España",
+      "date": "Mezquita omeya, siglos VIII–X",
+      "context": "La sala de oración emplea dos niveles de arcos sobre filas de columnas, con dovelas claras y rojas alternadas.",
+      "observe": "Observa los arcos inferiores. El vano se ensancha sobre el arranque y se estrecha hacia las columnas."
+    },
+    "pt": {
+      "name": "Mesquita-catedral de Córdova",
+      "place": "Córdova, Espanha",
+      "date": "Mesquita omíada, séculos VIII–X",
+      "context": "A sala de oração usa dois níveis de arcos sobre filas de colunas, com aduelas claras e vermelhas alternadas.",
+      "observe": "Observe os arcos inferiores. A abertura alarga-se acima da nascença e estreita junto às colunas."
+    },
+    "tr": {
+      "name": "Kurtuba Camii-Katedrali",
+      "place": "Kurtuba, İspanya",
+      "date": "Emevî camisi, 8–10. yüzyıllar",
+      "context": "İbadet salonunda sütun sıraları üzerinde açık renkli ve kırmızı taşlarla dönüşümlü iki kat kemer vardır.",
+      "observe": "Alt kemerlere bakın. Açıklık üzenginin üzerinde genişler, sütunlara doğru daralır."
+    },
+    "sq": {
+      "name": "Xhamia-katedrale e Kordobës",
+      "place": "Kordobë, Spanjë",
+      "date": "Xhami umajade, shekujt VIII–X",
+      "context": "Salla e lutjeve ka dy nivele harqesh mbi rreshta kolonash, me gurë të çelët dhe të kuq të alternuar.",
+      "observe": "Shihni harqet e poshtme. Hapja zgjerohet mbi nisjen dhe ngushtohet drejt kolonave."
+    },
+    "hr": {
+      "name": "Džamija-katedrala u Córdobi",
+      "place": "Córdoba, Španjolska",
+      "date": "Omejidska džamija, 8.–10. stoljeće",
+      "context": "Molitvena dvorana ima dvostruke redove lukova na stupovima, s naizmjeničnim svijetlim i crvenim svodnim kamenovima.",
+      "observe": "Pogledajte donje lukove. Otvor se širi iznad oslonaca pa sužava prema stupovima."
+    },
+    "sl": {
+      "name": "Mošeja-katedrala v Córdobi",
+      "place": "Córdoba, Španija",
+      "date": "Omajadska mošeja, 8.–10. stoletje",
+      "context": "Molitvena dvorana ima dve ravni lokov na vrstah stebrov z izmeničnimi svetlimi in rdečimi obočnimi kamni.",
+      "observe": "Opazujte spodnje loke. Odprtina se nad začetkom razširi, nato zoži proti stebrom."
+    },
+    "el": {
+      "name": "Τζαμί-καθεδρικός της Κόρδοβας",
+      "place": "Κόρδοβα, Ισπανία",
+      "date": "Τζαμί Ομεϋαδών, 8ος–10ος αιώνας",
+      "context": "Η αίθουσα προσευχής έχει διπλές σειρές τόξων πάνω σε κίονες, με εναλλασσόμενους ανοιχτόχρωμους και κόκκινους θολίτες.",
+      "observe": "Παρατηρήστε τα κάτω τόξα. Το άνοιγμα διευρύνεται πάνω από τη γραμμή γένεσης και στενεύει προς τους κίονες."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "Gam3-katedra2eyyet Qortoba",
+      "place": "Qortoba, Espania",
+      "date": "Gam3 Omawi, el 2arn 8–10",
+      "context": "Sa7et el sala feeha mostawayayn a2was fo2 Sofoof a3meda, be a7gar fat7a w 7amra bel tabadol.",
+      "observe": "Bos 3ala el a2was el ta7teyya. El fat7a betewsa3 fo2 khatt el bedaya w betdeye2 na7yet el a3meda."
     },
     "links": [
       {
@@ -377,6 +968,69 @@
       "context": "The basilica is associated with a foundation by King Recceswinth. The entrance shows the horseshoe form in 7th-century Iberia.",
       "observe": "Trace the inner curve of the doorway and compare the width at the springing with the widest part of the opening."
     },
+    "fr": {
+      "name": "Église San Juan de Baños",
+      "place": "Baños de Cerrato, Palencia, Espagne",
+      "date": "661, époque wisigothique",
+      "context": "La basilique est associée à une fondation du roi Réceswinthe. L’entrée montre la forme outrepassée dans l’Ibérie du VIIe siècle.",
+      "observe": "Suivez la courbe intérieure du portail et comparez la largeur aux naissances à la largeur maximale."
+    },
+    "es": {
+      "name": "Iglesia de San Juan de Baños",
+      "place": "Baños de Cerrato, Palencia, España",
+      "date": "661, época visigoda",
+      "context": "La basílica se vincula a una fundación del rey Recesvinto. La entrada muestra la herradura en la Iberia del siglo VII.",
+      "observe": "Sigue la curva interior de la puerta y compara la anchura en el arranque con la parte más ancha del vano."
+    },
+    "pt": {
+      "name": "Igreja de San Juan de Baños",
+      "place": "Baños de Cerrato, Palência, Espanha",
+      "date": "661, época visigótica",
+      "context": "A basílica está associada a uma fundação do rei Recesvinto. A entrada mostra a forma de ferradura na Ibéria do século VII.",
+      "observe": "Siga a curva interior da porta e compare a largura na nascença com a maior largura da abertura."
+    },
+    "tr": {
+      "name": "San Juan de Baños Kilisesi",
+      "place": "Baños de Cerrato, Palencia, İspanya",
+      "date": "661, Vizigot dönemi",
+      "context": "Bazilika Kral Recceswinth’in vakfıyla ilişkilidir. Giriş 7. yüzyıl İberya’sındaki at nalı biçimini gösterir.",
+      "observe": "Kapı iç eğrisini izleyin ve üzengi genişliğiyle açıklığın en geniş kısmını karşılaştırın."
+    },
+    "sq": {
+      "name": "Kisha e San Juan de Baños",
+      "place": "Baños de Cerrato, Palencia, Spanjë",
+      "date": "661, periudha vizigote",
+      "context": "Bazilika lidhet me themelimin nga mbreti Recesvint. Hyrja tregon formën e patkoit në Iberinë e shekullit VII.",
+      "observe": "Ndiqni kurbën e brendshme të portës dhe krahasoni gjerësinë te nisja me pjesën më të gjerë."
+    },
+    "hr": {
+      "name": "Crkva San Juan de Baños",
+      "place": "Baños de Cerrato, Palencia, Španjolska",
+      "date": "661., vizigotsko razdoblje",
+      "context": "Bazilika se povezuje sa zakladom kralja Rekesvinta. Ulaz prikazuje potkovasti oblik u Iberiji 7. stoljeća.",
+      "observe": "Pratite unutarnju krivulju portala i usporedite širinu na osloncima s najvećom širinom otvora."
+    },
+    "sl": {
+      "name": "Cerkev San Juan de Baños",
+      "place": "Baños de Cerrato, Palencia, Španija",
+      "date": "661, vizigotsko obdobje",
+      "context": "Bazilika je povezana z ustanovitvijo kralja Rekesvinta. Vhod kaže podkvasto obliko v Iberiji 7. stoletja.",
+      "observe": "Sledite notranji krivulji portala in primerjajte širino na začetkih loka z najširšim delom odprtine."
+    },
+    "el": {
+      "name": "Ναός του Σαν Χουάν δε Μπάνιος",
+      "place": "Baños de Cerrato, Παλένθια, Ισπανία",
+      "date": "661, βησιγοτθική περίοδος",
+      "context": "Η βασιλική συνδέεται με ίδρυση από τον βασιλιά Ρεκεσβίνθο. Η είσοδος παρουσιάζει το πεταλόμορφο τόξο στην Ιβηρία του 7ου αιώνα.",
+      "observe": "Ακολουθήστε την εσωτερική καμπύλη της θύρας και συγκρίνετε το πλάτος στη γένεση με το μέγιστο πλάτος."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "Keneeset San Juan de Baños",
+      "place": "Baños de Cerrato, Palencia, Espania",
+      "date": "661, 3asr el Visigoths",
+      "context": "El basilica mortab6a be ta2sees el malek Recceswinth. El madkhal beywarri shakl 7edwet el 7osan fi Iberia fel 2arn 7.",
+      "observe": "Etba3 el mon7ana el dakhli lel bab w 2aren el 3ard 3and el bedaya be akbar 3ard lel fat7a."
+    },
     "links": [
       {
         "label": "Junta de Castilla y León",
@@ -417,6 +1071,69 @@
       "context": "Abd al-Rahman III’s reception hall in the palace city of the Caliphate of Córdoba.",
       "observe": "Compare the row of arches at the hall entrance with the mosque’s arches and the doorway at San Juan."
     },
+    "fr": {
+      "name": "Salón Rico de Medina Azahara",
+      "place": "Près de Cordoue, Espagne",
+      "date": "Xe siècle",
+      "context": "Salle de réception d’Abd al-Rahman III dans la cité palatiale du califat de Cordoue.",
+      "observe": "Comparez les arcs de l’entrée de la salle à ceux de la mosquée et au portail de San Juan."
+    },
+    "es": {
+      "name": "Salón Rico de Medina Azahara",
+      "place": "Cerca de Córdoba, España",
+      "date": "Siglo X",
+      "context": "Sala de recepción de Abderramán III en la ciudad palatina del califato de Córdoba.",
+      "observe": "Compara los arcos de entrada a la sala con los de la mezquita y la puerta de San Juan."
+    },
+    "pt": {
+      "name": "Salón Rico de Medina Azahara",
+      "place": "Perto de Córdova, Espanha",
+      "date": "Século X",
+      "context": "Sala de receção de Abderramão III na cidade palaciana do Califado de Córdova.",
+      "observe": "Compare os arcos à entrada da sala com os da mesquita e a porta de San Juan."
+    },
+    "tr": {
+      "name": "Medinetü’z-Zehrâ Salón Rico",
+      "place": "Kurtuba yakınları, İspanya",
+      "date": "10. yüzyıl",
+      "context": "Kurtuba Halifeliği’nin saray şehrindeki III. Abdurrahman’ın kabul salonu.",
+      "observe": "Salon girişindeki kemerleri caminin kemerleri ve San Juan’ın kapısıyla karşılaştırın."
+    },
+    "sq": {
+      "name": "Salón Rico i Medina Azahara",
+      "place": "Pranë Kordobës, Spanjë",
+      "date": "Shekulli X",
+      "context": "Salla e pritjes së Abd al-Rahmanit III në qytetin pallator të Kalifatit të Kordobës.",
+      "observe": "Krahasoni rreshtin e harqeve në hyrje me harqet e xhamisë dhe portën e San Juan."
+    },
+    "hr": {
+      "name": "Salón Rico u Medini Azahari",
+      "place": "Blizu Córdobe, Španjolska",
+      "date": "10. stoljeće",
+      "context": "Prijamna dvorana Abd al-Rahmana III. u dvorskom gradu Kordopskog Kalifata.",
+      "observe": "Usporedite arkade na ulazu u dvoranu s lukovima džamije i portalom crkve San Juan."
+    },
+    "sl": {
+      "name": "Salón Rico v Medini Azahari",
+      "place": "Blizu Córdobe, Španija",
+      "date": "10. stoletje",
+      "context": "Sprejemna dvorana Abd al-Rahmana III. v palačnem mestu kordovskega kalifata.",
+      "observe": "Primerjajte vrsto lokov pri vhodu v dvorano z loki mošeje in portalom v San Juanu."
+    },
+    "el": {
+      "name": "Salón Rico της Μεδίνα Αθάρα",
+      "place": "Κοντά στην Κόρδοβα, Ισπανία",
+      "date": "10ος αιώνας",
+      "context": "Η αίθουσα υποδοχής του Αμπντ αλ-Ραχμάν Γ΄ στην ανακτορική πόλη του Χαλιφάτου της Κόρδοβας.",
+      "observe": "Συγκρίνετε τα τόξα της εισόδου της αίθουσας με τα τόξα του τζαμιού και τη θύρα του Σαν Χουάν."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "Salón Rico fi Madinet el Zahra",
+      "place": "2orayeb men Qortoba, Espania",
+      "date": "El 2arn 10",
+      "context": "Salet este2bal 3abd el Ra7man el talet fi madinet el 2osoor bta3et khelafet Qortoba.",
+      "observe": "2aren Saff el a2was 3and madkhal el sala be a2was el gam3 w bab San Juan."
+    },
     "links": [
       {
         "label": "UNESCO",
@@ -424,6 +1141,18 @@
       },
       {
         "label": "Dossier UNESCO",
+        "labels": {
+          "en": "UNESCO dossier",
+          "fr": "Dossier UNESCO",
+          "es": "Expediente UNESCO",
+          "pt": "Dossiê UNESCO",
+          "tr": "UNESCO dosyası",
+          "sq": "Dosja e UNESCO-s",
+          "hr": "Dosje UNESCO-a",
+          "sl": "Dosje UNESCO",
+          "el": "Φάκελος UNESCO",
+          "ar-Latn-x-3arabizi": "Malaf UNESCO"
+        },
         "url": "https://whc.unesco.org/document/165696#page=22"
       }
     ],
@@ -456,6 +1185,69 @@
       "date": "1811–1817",
       "context": "The first Waterloo Bridge crossed the Thames on nine elliptical granite arches. The 1907 postcard records Rennie’s bridge before its replacement.",
       "observe": "Follow the inner edge of a span. The London Museum’s historic section shows the arch and its centring in elevation."
+    },
+    "fr": {
+      "name": "Pont de Waterloo de John Rennie",
+      "place": "Londres, Royaume-Uni",
+      "date": "1811–1817",
+      "context": "Le premier pont de Waterloo franchissait la Tamise sur neuf arches elliptiques en granit. La carte postale de 1907 montre le pont de Rennie avant son remplacement.",
+      "observe": "Suivez le bord intérieur d’une travée. La coupe historique du London Museum montre l’arche et son cintre en élévation."
+    },
+    "es": {
+      "name": "Puente de Waterloo de John Rennie",
+      "place": "Londres, Reino Unido",
+      "date": "1811–1817",
+      "context": "El primer puente de Waterloo cruzaba el Támesis con nueve arcos elípticos de granito. La postal de 1907 documenta el puente de Rennie antes de su sustitución.",
+      "observe": "Sigue el borde interior de un vano. La sección histórica del London Museum muestra el arco y su cimbra en alzado."
+    },
+    "pt": {
+      "name": "Ponte de Waterloo de John Rennie",
+      "place": "Londres, Reino Unido",
+      "date": "1811–1817",
+      "context": "A primeira ponte de Waterloo atravessava o Tamisa sobre nove arcos elípticos de granito. O postal de 1907 mostra a ponte de Rennie antes da sua substituição.",
+      "observe": "Siga o bordo interior de um vão. A secção histórica do London Museum mostra o arco e o seu cimbre em alçado."
+    },
+    "tr": {
+      "name": "John Rennie’nin Waterloo Köprüsü",
+      "place": "Londra, Birleşik Krallık",
+      "date": "1811–1817",
+      "context": "İlk Waterloo Köprüsü Thames’i dokuz eliptik granit kemerle geçiyordu. 1907 kartpostalı Rennie’nin köprüsünü değiştirilmeden önce gösterir.",
+      "observe": "Bir açıklığın iç kenarını izleyin. London Museum’daki tarihî kesit kemeri ve kalıbını ön görünüşte gösterir."
+    },
+    "sq": {
+      "name": "Ura Waterloo e John Rennie",
+      "place": "Londër, Mbretëria e Bashkuar",
+      "date": "1811–1817",
+      "context": "Ura e parë Waterloo kalonte Tamizin mbi nëntë harqe eliptike graniti. Kartolina e vitit 1907 tregon urën para zëvendësimit.",
+      "observe": "Ndiqni skajin e brendshëm të një hapësire. Prerja historike e London Museum tregon harkun dhe kallëpin e tij në pamje ballore."
+    },
+    "hr": {
+      "name": "Waterloo most Johna Rennieja",
+      "place": "London, Ujedinjeno Kraljevstvo",
+      "date": "1811.–1817.",
+      "context": "Prvi Waterloo most prelazio je Temzu na devet eliptičnih granitnih lukova. Razglednica iz 1907. prikazuje Renniejev most prije zamjene.",
+      "observe": "Pratite unutarnji rub jednog raspona. Povijesni presjek London Museum prikazuje luk i oplatu u nacrtu."
+    },
+    "sl": {
+      "name": "Waterloojski most Johna Rennieja",
+      "place": "London, Združeno kraljestvo",
+      "date": "1811–1817",
+      "context": "Prvi waterloojski most je prečkal Temzo z devetimi eliptičnimi granitnimi loki. Razglednica iz leta 1907 prikazuje most pred zamenjavo.",
+      "observe": "Sledite notranjemu robu razpona. Zgodovinski prerez London Museum prikazuje lok in njegov opaž v narisu."
+    },
+    "el": {
+      "name": "Γέφυρα Γουότερλου του Τζον Ρένι",
+      "place": "Λονδίνο, Ηνωμένο Βασίλειο",
+      "date": "1811–1817",
+      "context": "Η πρώτη γέφυρα Γουότερλου περνούσε τον Τάμεση με εννέα ελλειπτικά τόξα από γρανίτη. Η καρτ ποστάλ του 1907 δείχνει τη γέφυρα του Ρένι πριν αντικατασταθεί.",
+      "observe": "Ακολουθήστε την εσωτερική ακμή ενός ανοίγματος. Η ιστορική τομή του London Museum δείχνει το τόξο και την υποστήριξη του καλουπιού στην πρόσοψη."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "Kobri Waterloo bta3 John Rennie",
+      "place": "London, El Mamlaka el Motta7eda",
+      "date": "1811–1817",
+      "context": "Awal kobri Waterloo kan bey3addi nahr Thames 3ala 9 a2was beeDaweyya men granite. El postcard men 1907 betwarri kobri Rennie abl ma yetbadal.",
+      "observe": "Etba3 el 7add el dakhli le fat7a. El 2a63 el tareekhi fi London Museum beywarri el 2aws wel shadda beta3to men el amam."
     },
     "links": [
       {
@@ -501,9 +1293,84 @@
       "context": "The bridge over the estuary opened in 1799. The University of Cantabria inventory describes seven basket-handle arches in the present structure.",
       "observe": "Follow the arch at the right of the photograph, comparing its shoulders with the flatter crown."
     },
+    "fr": {
+      "name": "Puente de la Barquera",
+      "place": "San Vicente de la Barquera, Espagne",
+      "date": "1799, élargi au XXe siècle",
+      "context": "Le pont sur l’estuaire ouvrit en 1799. L’inventaire de l’université de Cantabrie décrit sept arches en anse de panier dans la structure actuelle.",
+      "observe": "Suivez l’arche à droite de la photo et comparez ses épaules à son sommet plus plat."
+    },
+    "es": {
+      "name": "Puente de la Barquera",
+      "place": "San Vicente de la Barquera, España",
+      "date": "1799, ensanchado en el siglo XX",
+      "context": "El puente sobre la ría se inauguró en 1799. El inventario de la Universidad de Cantabria describe siete arcos carpaneles en la estructura actual.",
+      "observe": "Sigue el arco situado a la derecha de la foto y compara los hombros con la clave más plana."
+    },
+    "pt": {
+      "name": "Puente de la Barquera",
+      "place": "San Vicente de la Barquera, Espanha",
+      "date": "1799, alargada no século XX",
+      "context": "A ponte sobre o estuário abriu em 1799. O inventário da Universidade da Cantábria descreve sete arcos de asa de cesto na estrutura atual.",
+      "observe": "Siga o arco à direita da fotografia e compare os flancos com o vértice mais plano."
+    },
+    "tr": {
+      "name": "Puente de la Barquera",
+      "place": "San Vicente de la Barquera, İspanya",
+      "date": "1799, 20. yüzyılda genişletildi",
+      "context": "Haliç üzerindeki köprü 1799’da açıldı. Cantabria Üniversitesi envanteri mevcut yapıda yedi sepet kulpu biçimli kemer tanımlar.",
+      "observe": "Fotoğrafın sağındaki kemeri izleyin; yan kısımlarını daha düz tepesiyle karşılaştırın."
+    },
+    "sq": {
+      "name": "Puente de la Barquera",
+      "place": "San Vicente de la Barquera, Spanjë",
+      "date": "1799, zgjeruar në shekullin XX",
+      "context": "Ura mbi grykëderdhje u hap më 1799. Inventari i Universitetit të Kantabrisë përshkruan shtatë harqe të rrafshuara në strukturën aktuale.",
+      "observe": "Ndiqni harkun në të djathtë të fotografisë dhe krahasoni anët me majën më të rrafshët."
+    },
+    "hr": {
+      "name": "Puente de la Barquera",
+      "place": "San Vicente de la Barquera, Španjolska",
+      "date": "1799., proširen u 20. stoljeću",
+      "context": "Most preko estuarija otvoren je 1799. Inventar Sveučilišta u Kantabriji navodi sedam plosnatih ovalnih lukova u današnjoj građevini.",
+      "observe": "Pratite luk desno na fotografiji i usporedite bočne dijelove s plosnatijim tjemenom."
+    },
+    "sl": {
+      "name": "Puente de la Barquera",
+      "place": "San Vicente de la Barquera, Španija",
+      "date": "1799, razširjen v 20. stoletju",
+      "context": "Most čez estuarij je bil odprt leta 1799. Inventar Univerze v Kantabriji opisuje sedem sploščenih košarastih lokov v sedanji konstrukciji.",
+      "observe": "Sledite loku na desni strani fotografije in primerjajte bočna dela s položnejšim temenom."
+    },
+    "el": {
+      "name": "Γέφυρα της Μπαρκέρα",
+      "place": "San Vicente de la Barquera, Ισπανία",
+      "date": "1799, διαπλάτυνση τον 20ό αιώνα",
+      "context": "Η γέφυρα πάνω από τις εκβολές άνοιξε το 1799. Η απογραφή του Πανεπιστημίου της Κανταβρίας περιγράφει επτά πεπλατυσμένα τόξα στην τωρινή κατασκευή.",
+      "observe": "Ακολουθήστε το τόξο δεξιά στη φωτογραφία και συγκρίνετε τα πλευρικά τμήματα με την πιο επίπεδη κορυφή."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "Puente de la Barquera",
+      "place": "San Vicente de la Barquera, Espania",
+      "date": "1799, etwassa3 fel 2arn 20",
+      "context": "El kobri fo2 maSabb el nahr etfata7 sana 1799. Segell gam3et Cantabria beywaSSaf 7 a2was monkhafda zay eed el sabt fel bena el 7ali.",
+      "observe": "Etba3 el 2aws 3ala yemeen el soora w 2aren el ganbayn bel 2emma el a2all en7ena2."
+    },
     "links": [
       {
         "label": "Universidad de Cantabria, inventario dei ponti",
+        "labels": {
+          "en": "University of Cantabria, bridge inventory",
+          "fr": "Université de Cantabrie, inventaire des ponts",
+          "es": "Universidad de Cantabria, inventario de puentes",
+          "pt": "Universidade da Cantábria, inventário de pontes",
+          "tr": "Cantabria Üniversitesi, köprü envanteri",
+          "sq": "Universiteti i Kantabrisë, inventari i urave",
+          "hr": "Sveučilište u Kantabriji, inventar mostova",
+          "sl": "Univerza v Kantabriji, inventar mostov",
+          "el": "Πανεπιστήμιο Κανταβρίας, απογραφή γεφυρών",
+          "ar-Latn-x-3arabizi": "Gam3et Cantabria, segell el kabari"
+        },
         "url": "https://grupos.unican.es/gted/06_Publicaciones/04_Cuadernos%20T%C3%A9cnicos/Cuaderno_GTED_n%C2%BA3_Puentes_Arco_en%20Cantabria.pdf#page=24"
       }
     ],
@@ -545,6 +1412,69 @@
       "date": "1421–1440",
       "context": "Marino Contarini commissioned the palace overlooking the Grand Canal. The photograph shows a window on the Gothic façade.",
       "observe": "Trace the upper moulding to the tip and look for the reversal of curvature on each side."
+    },
+    "fr": {
+      "name": "Ca’ d’Oro",
+      "place": "Venise, Italie",
+      "date": "1421–1440",
+      "context": "Marino Contarini commanda ce palais sur le Grand Canal. La photo montre une fenêtre de la façade gothique.",
+      "observe": "Suivez la moulure supérieure jusqu’à la pointe et repérez l’inversion de courbure de chaque côté."
+    },
+    "es": {
+      "name": "Ca’ d’Oro",
+      "place": "Venecia, Italia",
+      "date": "1421–1440",
+      "context": "Marino Contarini encargó el palacio que da al Gran Canal. La fotografía muestra una ventana de la fachada gótica.",
+      "observe": "Sigue la moldura superior hasta la punta y busca la inversión de curvatura a cada lado."
+    },
+    "pt": {
+      "name": "Ca’ d’Oro",
+      "place": "Veneza, Itália",
+      "date": "1421–1440",
+      "context": "Marino Contarini encomendou o palácio sobre o Grande Canal. A fotografia mostra uma janela na fachada gótica.",
+      "observe": "Siga a moldura superior até à ponta e procure a inversão de curvatura em ambos os lados."
+    },
+    "tr": {
+      "name": "Ca’ d’Oro",
+      "place": "Venedik, İtalya",
+      "date": "1421–1440",
+      "context": "Marino Contarini Büyük Kanal’a bakan sarayı yaptırdı. Fotoğraf Gotik cephedeki bir pencereyi gösterir.",
+      "observe": "Üst silmeyi sivri uca kadar izleyin ve iki yandaki eğrilik değişimini bulun."
+    },
+    "sq": {
+      "name": "Ca’ d’Oro",
+      "place": "Venecie, Itali",
+      "date": "1421–1440",
+      "context": "Marino Contarini porositi pallatin me pamje nga Kanali i Madh. Fotografia tregon një dritare të fasadës gotike.",
+      "observe": "Ndiqni kornizën e sipërme deri në majë dhe kërkoni përmbysjen e lakimit në secilën anë."
+    },
+    "hr": {
+      "name": "Ca’ d’Oro",
+      "place": "Venecija, Italija",
+      "date": "1421.–1440.",
+      "context": "Marino Contarini naručio je palaču s pogledom na Canal Grande. Fotografija prikazuje prozor gotičkog pročelja.",
+      "observe": "Pratite gornji profil do šiljka i pronađite promjenu zakrivljenosti s obje strane."
+    },
+    "sl": {
+      "name": "Ca’ d’Oro",
+      "place": "Benetke, Italija",
+      "date": "1421–1440",
+      "context": "Marino Contarini je naročil palačo ob Velikem kanalu. Fotografija prikazuje okno gotskega pročelja.",
+      "observe": "Sledite zgornji profilaciji do konice in poiščite obrat ukrivljenosti na vsaki strani."
+    },
+    "el": {
+      "name": "Κα ντ’ Όρο",
+      "place": "Βενετία, Ιταλία",
+      "date": "1421–1440",
+      "context": "Ο Μαρίνο Κονταρίνι παρήγγειλε το ανάκτορο με θέα στο Μεγάλο Κανάλι. Η φωτογραφία δείχνει παράθυρο της γοτθικής πρόσοψης.",
+      "observe": "Ακολουθήστε το άνω διακοσμητικό πλαίσιο έως την αιχμή και εντοπίστε την αντιστροφή της καμπυλότητας σε κάθε πλευρά."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "Ca’ d’Oro",
+      "place": "Venice, Italia",
+      "date": "1421–1440",
+      "context": "Marino Contarini talab bena2 el 2asr 3ala el Grand Canal. El soora betwarri shebbak fel wagha el Gothic.",
+      "observe": "Etba3 el e6ar el 3olwi le7add el 2emma w la2i el en3ekas fi ettegaah el en7ena2 3ala kol ganb."
     },
     "links": [
       {
@@ -591,9 +1521,84 @@
       "context": "Henry VI founded the chapel. The tracery of the great west window belongs to the Perpendicular Gothic tradition.",
       "observe": "Follow the window outline: the shoulders bend more than the upper arcs meeting at the crown."
     },
+    "fr": {
+      "name": "Chapelle du King's College",
+      "place": "Cambridge, Royaume-Uni",
+      "date": "1446–1515, structure",
+      "context": "Henri VI fonda la chapelle. Le remplage de la grande fenêtre occidentale relève du gothique perpendiculaire.",
+      "observe": "Suivez le contour de la fenêtre : les épaules sont plus courbées que les arcs supérieurs qui se rejoignent au sommet."
+    },
+    "es": {
+      "name": "Capilla del King's College",
+      "place": "Cambridge, Reino Unido",
+      "date": "1446–1515, estructura",
+      "context": "Enrique VI fundó la capilla. La tracería de la gran ventana occidental pertenece al gótico perpendicular.",
+      "observe": "Sigue el contorno de la ventana: los hombros son más curvos que los arcos superiores que se unen en la clave."
+    },
+    "pt": {
+      "name": "Capela do King's College",
+      "place": "Cambridge, Reino Unido",
+      "date": "1446–1515, estrutura",
+      "context": "Henrique VI fundou a capela. O rendilhado da grande janela ocidental pertence ao gótico perpendicular.",
+      "observe": "Siga o contorno da janela: os flancos curvam-se mais do que os arcos superiores que se encontram no vértice."
+    },
+    "tr": {
+      "name": "King’s College Şapeli",
+      "place": "Cambridge, Birleşik Krallık",
+      "date": "1446–1515, yapı",
+      "context": "VI. Henry şapeli kurdu. Büyük batı penceresinin taş şebekesi Dikey Gotik geleneğine aittir.",
+      "observe": "Pencere konturunu izleyin: yanlar, tepede birleşen üst yaylardan daha fazla kıvrılır."
+    },
+    "sq": {
+      "name": "Kapela e King's College",
+      "place": "Kembrixh, Mbretëria e Bashkuar",
+      "date": "1446–1515, struktura",
+      "context": "Henriku VI themeloi kapelën. Gdhendjet e dritares së madhe perëndimore i përkasin gotikut pingul.",
+      "observe": "Ndiqni konturin e dritares: anët lakohen më shumë se harqet e sipërme që takohen në majë."
+    },
+    "hr": {
+      "name": "Kapela King's Collegea",
+      "place": "Cambridge, Ujedinjeno Kraljevstvo",
+      "date": "1446.–1515., konstrukcija",
+      "context": "Henrik VI. osnovao je kapelu. Kamena mreža velikog zapadnog prozora pripada okomitoj gotici.",
+      "observe": "Pratite obris prozora: bočni dijelovi jače su zakrivljeni od gornjih lukova u tjemenu."
+    },
+    "sl": {
+      "name": "Kapela King's College",
+      "place": "Cambridge, Združeno kraljestvo",
+      "date": "1446–1515, konstrukcija",
+      "context": "Henrik VI. je ustanovil kapelo. Krogovičje velikega zahodnega okna pripada pravokotni gotiki.",
+      "observe": "Sledite obrisu okna: bočna dela se ukrivljata bolj kot zgornja loka, ki se stikata v temenu."
+    },
+    "el": {
+      "name": "Παρεκκλήσι του King's College",
+      "place": "Κέιμπριτζ, Ηνωμένο Βασίλειο",
+      "date": "1446–1515, κατασκευή",
+      "context": "Ο Ερρίκος ΣΤ΄ ίδρυσε το παρεκκλήσι. Το λίθινο περίτεχνο πλέγμα του μεγάλου δυτικού παραθύρου ανήκει στον κατακόρυφο γοτθικό ρυθμό.",
+      "observe": "Ακολουθήστε το περίγραμμα του παραθύρου: τα πλευρικά τμήματα καμπυλώνονται περισσότερο από τα άνω τόξα που συναντώνται στην κορυφή."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "Keneeset King's College",
+      "place": "Cambridge, El Mamlaka el Motta7eda",
+      "date": "1446–1515, el bena",
+      "context": "Henry el sadis assas el keneesa. El shabaka el 7agareyya lel shebbak el gharbi el kbeer men el Gothic el 3amoodi.",
+      "observe": "Etba3 7add el shebbak: el ganbayn mon7aneyyen aktar men el a2was el 3olweyya elli byet2ablo fel 2emma."
+    },
     "links": [
       {
         "label": "King’s College, storia della cappella",
+        "labels": {
+          "en": "King’s College, history of the chapel",
+          "fr": "King’s College, histoire de la chapelle",
+          "es": "King’s College, historia de la capilla",
+          "pt": "King’s College, história da capela",
+          "tr": "King’s College, şapelin tarihi",
+          "sq": "King’s College, historia e kapelës",
+          "hr": "King’s College, povijest kapele",
+          "sl": "King’s College, zgodovina kapele",
+          "el": "King’s College, ιστορία του παρεκκλησίου",
+          "ar-Latn-x-3arabizi": "King’s College, tareekh el keneesa"
+        },
         "url": "https://www.kings.cam.ac.uk/history-chapel"
       }
     ],
@@ -635,6 +1640,69 @@
       "date": "1861, widened in 1876",
       "context": "The limestone bridge linked the original commercial centre to the streets north of the creek. Heritage New Zealand describes the opening as a three-centred arch.",
       "observe": "Trace the underside of the pale voussoirs. The right shoulder bends more tightly than the crown."
+    },
+    "fr": {
+      "name": "Pont de Thames Street",
+      "place": "Ōamaru, Nouvelle-Zélande",
+      "date": "1861, élargi en 1876",
+      "context": "Le pont de calcaire reliait le centre commercial initial aux rues au nord du ruisseau. Heritage New Zealand décrit un arc à trois centres.",
+      "observe": "Suivez l’intrados des voussoirs clairs. L’épaule droite est plus courbée que le sommet."
+    },
+    "es": {
+      "name": "Puente de Thames Street",
+      "place": "Ōamaru, Nueva Zelanda",
+      "date": "1861, ensanchado en 1876",
+      "context": "El puente de caliza unía el centro comercial original con las calles al norte del arroyo. Heritage New Zealand describe el vano como un arco de tres centros.",
+      "observe": "Sigue el intradós de las dovelas claras. El hombro derecho tiene mayor curvatura que la clave."
+    },
+    "pt": {
+      "name": "Ponte de Thames Street",
+      "place": "Ōamaru, Nova Zelândia",
+      "date": "1861, alargada em 1876",
+      "context": "A ponte de calcário ligava o centro comercial original às ruas a norte do ribeiro. Heritage New Zealand descreve a abertura como um arco de três centros.",
+      "observe": "Siga o intradorso das aduelas claras. O flanco direito tem maior curvatura que o vértice."
+    },
+    "tr": {
+      "name": "Thames Street Köprüsü",
+      "place": "Ōamaru, Yeni Zelanda",
+      "date": "1861, 1876’da genişletildi",
+      "context": "Kireç taşı köprü ilk ticaret merkezini derenin kuzeyindeki sokaklara bağlıyordu. Heritage New Zealand açıklığı üç merkezli kemer olarak tanımlar.",
+      "observe": "Açık renkli kemer taşlarının alt kenarını izleyin. Sağ yan kısım tepeden daha fazla kıvrılır."
+    },
+    "sq": {
+      "name": "Ura e Thames Street",
+      "place": "Ōamaru, Zelandë e Re",
+      "date": "1861, zgjeruar më 1876",
+      "context": "Ura prej gëlqerori lidhte qendrën e parë tregtare me rrugët në veri të përroit. Heritage New Zealand e përshkruan hapjen si hark me tri qendra.",
+      "observe": "Ndiqni pjesën e poshtme të gurëve të çelët. Ana e djathtë ka lakim më të madh se maja."
+    },
+    "hr": {
+      "name": "Most Thames Street",
+      "place": "Ōamaru, Novi Zeland",
+      "date": "1861., proširen 1876.",
+      "context": "Vapnenački most povezivao je prvotno trgovačko središte s ulicama sjeverno od potoka. Heritage New Zealand opisuje otvor kao trocentrični luk.",
+      "observe": "Pratite donji rub svijetlih svodnih kamenova. Desna strana jače je zakrivljena od tjemena."
+    },
+    "sl": {
+      "name": "Most Thames Street",
+      "place": "Ōamaru, Nova Zelandija",
+      "date": "1861, razširjen leta 1876",
+      "context": "Apnenčasti most je povezoval prvotno trgovsko središče z ulicami severno od potoka. Heritage New Zealand opisuje odprtino kot trisrediščni lok.",
+      "observe": "Sledite spodnjemu robu svetlih obočnih kamnov. Desni bočni del je bolj ukrivljen kot teme."
+    },
+    "el": {
+      "name": "Γέφυρα Thames Street",
+      "place": "Ōamaru, Νέα Ζηλανδία",
+      "date": "1861, διαπλάτυνση το 1876",
+      "context": "Η ασβεστολιθική γέφυρα συνέδεε το αρχικό εμπορικό κέντρο με τους δρόμους βόρεια του ρέματος. Ο Heritage New Zealand περιγράφει το άνοιγμα ως τρικεντρικό τόξο.",
+      "observe": "Ακολουθήστε την κάτω ακμή των ανοιχτόχρωμων θολιτών. Το δεξί πλευρικό τμήμα καμπυλώνεται εντονότερα από την κορυφή."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "Kobri Thames Street",
+      "place": "Ōamaru, New Zealand",
+      "date": "1861, etwassa3 sana 1876",
+      "context": "El kobri men 7agar geeri kan beywaSSal el markaz el togari el asly bel shaware3 shamal el tar3a. Heritage New Zealand beywaSSaf el fat7a ka 2aws be 3 marakez.",
+      "observe": "Etba3 ta7t el a7gar el fat7a. El ganb el yemeen en7ena2o akbar men el 2emma."
     },
     "links": [
       {
@@ -681,6 +1749,69 @@
       "context": "The stone bridge crosses the Thame. The Buckinghamshire heritage record identifies three three-centred arches.",
       "observe": "Look at the nearer arch on the right and compare the shoulders with the low crown."
     },
+    "fr": {
+      "name": "Pont d’Ickford",
+      "place": "Ickford, Angleterre",
+      "date": "1685",
+      "context": "Ce pont de pierre franchit la Thame. L’inventaire patrimonial du Buckinghamshire recense trois arches à trois centres.",
+      "observe": "Observez l’arche la plus proche à droite et comparez les épaules au sommet bas."
+    },
+    "es": {
+      "name": "Puente de Ickford",
+      "place": "Ickford, Inglaterra",
+      "date": "1685",
+      "context": "El puente de piedra cruza el Thame. El inventario patrimonial de Buckinghamshire identifica tres arcos de tres centros.",
+      "observe": "Observa el arco más cercano, a la derecha, y compara sus hombros con la clave baja."
+    },
+    "pt": {
+      "name": "Ponte de Ickford",
+      "place": "Ickford, Inglaterra",
+      "date": "1685",
+      "context": "A ponte de pedra atravessa o Thame. O registo patrimonial de Buckinghamshire identifica três arcos de três centros.",
+      "observe": "Observe o arco mais próximo, à direita, e compare os seus flancos com o vértice baixo."
+    },
+    "tr": {
+      "name": "Ickford Köprüsü",
+      "place": "Ickford, İngiltere",
+      "date": "1685",
+      "context": "Taş köprü Thame üzerinden geçer. Buckinghamshire miras kaydı üç adet üç merkezli kemer tanımlar.",
+      "observe": "Sağdaki yakın kemere bakın; yanlarını alçak tepesiyle karşılaştırın."
+    },
+    "sq": {
+      "name": "Ura e Ickford",
+      "place": "Ickford, Angli",
+      "date": "1685",
+      "context": "Ura prej guri kalon lumin Thame. Regjistri i trashëgimisë së Buckinghamshire identifikon tri harqe me tri qendra.",
+      "observe": "Shihni harkun më të afërt djathtas dhe krahasoni anët me majën e ulët."
+    },
+    "hr": {
+      "name": "Ickford most",
+      "place": "Ickford, Engleska",
+      "date": "1685.",
+      "context": "Kameni most prelazi rijeku Thame. Registar baštine Buckinghamshirea navodi tri trocentrična luka.",
+      "observe": "Pogledajte bliži luk desno i usporedite njegove bočne dijelove s niskim tjemenom."
+    },
+    "sl": {
+      "name": "Most Ickford",
+      "place": "Ickford, Anglija",
+      "date": "1685",
+      "context": "Kamniti most prečka reko Thame. Register dediščine Buckinghamshira navaja tri trisrediščne loke.",
+      "observe": "Opazujte bližnji lok na desni in primerjajte bočna dela z nizkim temenom."
+    },
+    "el": {
+      "name": "Γέφυρα του Ίκφορντ",
+      "place": "Ίκφορντ, Αγγλία",
+      "date": "1685",
+      "context": "Η λίθινη γέφυρα περνά τον ποταμό Τέιμ. Το μητρώο κληρονομιάς του Μπάκιγχαμσιρ αναγνωρίζει τρία τρικεντρικά τόξα.",
+      "observe": "Παρατηρήστε το κοντινότερο τόξο δεξιά και συγκρίνετε τα πλευρικά τμήματα με τη χαμηλή κορυφή."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "Kobri Ickford",
+      "place": "Ickford, England",
+      "date": "1685",
+      "context": "El kobri el 7agari bey3addi nahr Thame. Segell el torath fi Buckinghamshire bey7added 3 a2was, kol wa7ed be 3 marakez.",
+      "observe": "Bos 3ala el 2aws el a2rab 3al yemeen w 2aren el ganbayn bel 2emma el wa6ya."
+    },
     "links": [
       {
         "label": "Historic England · Heritage Gateway",
@@ -720,11 +1851,74 @@
       "observe": "Parti dal piedritto: la curva piega in un verso e poi si raddrizza verso la punta. Osserva il contorno della porta in primo piano."
     },
     "en": {
-      "name": "Antica chiesa di Kilfane",
+      "name": "Old Kilfane Church",
       "place": "County Kilkenny, Ireland",
       "date": "13th century, medieval church",
       "context": "The archaeological inventory records ogee-headed openings. The photograph shows a carved stone doorway. The identification concerns its visible outline.",
       "observe": "Follow the foreground doorway from the jamb. The curve bends one way and then straightens towards the tip."
+    },
+    "fr": {
+      "name": "Ancienne église de Kilfane",
+      "place": "Comté de Kilkenny, Irlande",
+      "date": "XIIIe siècle, église médiévale",
+      "context": "L’inventaire archéologique signale des baies en accolade. La photo montre un portail en pierre sculptée. L’identification porte sur son contour visible.",
+      "observe": "Suivez le portail au premier plan depuis le piédroit. La courbe se cintre dans un sens puis se redresse vers la pointe."
+    },
+    "es": {
+      "name": "Antigua iglesia de Kilfane",
+      "place": "Condado de Kilkenny, Irlanda",
+      "date": "Siglo XIII, iglesia medieval",
+      "context": "El inventario arqueológico registra vanos conopiales. La fotografía muestra una puerta de piedra tallada. La identificación se refiere a su contorno visible.",
+      "observe": "Sigue la puerta del primer plano desde la jamba. La curva se dobla en un sentido y luego se endereza hacia la punta."
+    },
+    "pt": {
+      "name": "Antiga igreja de Kilfane",
+      "place": "Condado de Kilkenny, Irlanda",
+      "date": "Século XIII, igreja medieval",
+      "context": "O inventário arqueológico regista aberturas conopiais. A fotografia mostra uma porta de pedra lavrada. A identificação refere-se ao contorno visível.",
+      "observe": "Siga a porta em primeiro plano desde a ombreira. A curva dobra num sentido e depois endireita em direção à ponta."
+    },
+    "tr": {
+      "name": "Eski Kilfane Kilisesi",
+      "place": "Kilkenny Kontluğu, İrlanda",
+      "date": "13. yüzyıl, Orta Çağ kilisesi",
+      "context": "Arkeoloji envanteri ters eğrili açıklıklar kaydeder. Fotoğraf oyma taş kapıyı gösterir. Tanımlama görünen kontura dayanır.",
+      "observe": "Ön plandaki kapıyı söveden izleyin. Eğri bir yöne kıvrılır ve sonra uca doğru doğrulur."
+    },
+    "sq": {
+      "name": "Kisha e vjetër e Kilfane",
+      "place": "Qarku Kilkenny, Irlandë",
+      "date": "Shekulli XIII, kishë mesjetare",
+      "context": "Inventari arkeologjik shënon hapje me lakim të kundërt. Fotografia tregon një portë të gdhendur në gur. Identifikimi lidhet me konturin e dukshëm.",
+      "observe": "Ndiqni portën në plan të parë nga mbështetësja anësore. Kurba përkulet në një drejtim dhe më pas drejtohet nga maja."
+    },
+    "hr": {
+      "name": "Stara crkva u Kilfaneu",
+      "place": "Grofovija Kilkenny, Irska",
+      "date": "13. stoljeće, srednjovjekovna crkva",
+      "context": "Arheološki inventar bilježi otvore s oslovskim lukovima. Fotografija prikazuje klesani kameni portal. Identifikacija se odnosi na vidljivi obris.",
+      "observe": "Pratite portal u prvom planu od dovratnika. Krivulja se savija u jednom smjeru, zatim se ispravlja prema šiljku."
+    },
+    "sl": {
+      "name": "Stara cerkev v Kilfaneju",
+      "place": "Grofija Kilkenny, Irska",
+      "date": "13. stoletje, srednjeveška cerkev",
+      "context": "Arheološki inventar beleži odprtine s kobilastimi loki. Fotografija prikazuje izklesan kamniti portal. Določitev se nanaša na vidni obris.",
+      "observe": "Sledite portalu v ospredju od podboja. Krivulja se upogne v eno smer, nato se izravna proti konici."
+    },
+    "el": {
+      "name": "Παλαιά εκκλησία του Κιλφέιν",
+      "place": "Κομητεία Κιλκένι, Ιρλανδία",
+      "date": "13ος αιώνας, μεσαιωνική εκκλησία",
+      "context": "Η αρχαιολογική απογραφή καταγράφει αντίκυρτα ανοίγματα. Η φωτογραφία δείχνει γλυπτή λίθινη θύρα. Η ταύτιση αφορά το ορατό περίγραμμα.",
+      "observe": "Ακολουθήστε τη θύρα στο προσκήνιο από την παραστάδα. Η καμπύλη στρέφεται προς μια κατεύθυνση και ύστερα ισιώνει προς την αιχμή."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "Keneeset Kilfane el 2adeema",
+      "place": "Mo7afzet Kilkenny, Ireland",
+      "date": "El 2arn 13, keneesa mel 3osoor el wos6a",
+      "context": "Segell el athar beyseggel fata7at be a2was S. El soora betwarri bab 7agari man7oot. El ta3reef bey5oSS el 7add el zaher.",
+      "observe": "Etba3 el bab elli 2oddam men ganb el bab. El mon7ana beyelf fe ettegaah w ba3dein yefred na7yet el 2emma."
     },
     "links": [
       {
@@ -771,6 +1965,69 @@
       "context": "The parish church retains late medieval tracery. The photograph shows a pair of openings with ogee heads. The comparison concerns their visible shape.",
       "observe": "Compare the two points above the central mullion. Follow one opening from jamb to tip to see the reversal of curvature."
     },
+    "fr": {
+      "name": "Église Sainte-Marie",
+      "place": "Callan, Irlande",
+      "date": "Fin du Moyen Âge",
+      "context": "L’église paroissiale conserve des remplages médiévaux tardifs. La photo montre deux baies en accolade. La comparaison porte sur leur forme visible.",
+      "observe": "Comparez les deux pointes au-dessus du meneau central. Suivez une baie du piédroit à la pointe pour observer l’inversion de courbure."
+    },
+    "es": {
+      "name": "Iglesia de Santa María",
+      "place": "Callan, Irlanda",
+      "date": "Baja Edad Media",
+      "context": "La iglesia parroquial conserva tracería bajomedieval. La fotografía muestra dos vanos conopiales. La comparación se refiere a su forma visible.",
+      "observe": "Compara las dos puntas sobre el parteluz central. Sigue un vano desde la jamba hasta la punta para ver el cambio de curvatura."
+    },
+    "pt": {
+      "name": "Igreja de Santa Maria",
+      "place": "Callan, Irlanda",
+      "date": "Baixa Idade Média",
+      "context": "A igreja paroquial conserva rendilhados medievais tardios. A fotografia mostra duas aberturas conopiais. A comparação refere-se à forma visível.",
+      "observe": "Compare as duas pontas sobre o mainel central. Siga uma abertura desde a ombreira até à ponta para ver a inversão de curvatura."
+    },
+    "tr": {
+      "name": "Azize Meryem Kilisesi",
+      "place": "Callan, İrlanda",
+      "date": "Geç Orta Çağ",
+      "context": "Bölge kilisesi geç Orta Çağ taş şebekelerini korur. Fotoğraf iki ters eğrili açıklığı gösterir. Karşılaştırma görünen biçimlerine dayanır.",
+      "observe": "Orta dikmenin üstündeki iki ucu karşılaştırın. Eğrilik değişimini görmek için açıklığı söveden uca kadar izleyin."
+    },
+    "sq": {
+      "name": "Kisha e Shën Marisë",
+      "place": "Callan, Irlandë",
+      "date": "Mesjeta e vonë",
+      "context": "Kisha famullitare ruan gdhendje të Mesjetës së vonë. Fotografia tregon dy hapje me lakim të kundërt. Krahasimi lidhet me formën e dukshme.",
+      "observe": "Krahasoni dy majat mbi ndarësen qendrore. Ndiqni njërën hapje nga anash deri në majë për të parë përmbysjen e lakimit."
+    },
+    "hr": {
+      "name": "Crkva svete Marije",
+      "place": "Callan, Irska",
+      "date": "Kasni srednji vijek",
+      "context": "Župna crkva čuva kasnosrednjovjekovnu kamenu mrežu. Fotografija prikazuje dva otvora s oslovskim lukovima. Usporedba se odnosi na vidljiv oblik.",
+      "observe": "Usporedite dva šiljka iznad središnjeg stupića. Pratite jedan otvor od dovratnika do šiljka da uočite promjenu zakrivljenosti."
+    },
+    "sl": {
+      "name": "Cerkev svete Marije",
+      "place": "Callan, Irska",
+      "date": "Pozni srednji vek",
+      "context": "Župnijska cerkev ohranja poznosrednjeveško krogovičje. Fotografija prikazuje dve odprtini s kobilastimi loki. Primerjava zadeva vidno obliko.",
+      "observe": "Primerjajte konici nad sredinskim stebričkom. Sledite odprtini od podboja do konice in opazujte obrat ukrivljenosti."
+    },
+    "el": {
+      "name": "Ναός της Αγίας Μαρίας",
+      "place": "Κάλαν, Ιρλανδία",
+      "date": "Ύστερος Μεσαίωνας",
+      "context": "Ο ενοριακός ναός διατηρεί υστερομεσαιωνικό διακοσμητικό πλέγμα. Η φωτογραφία δείχνει δύο αντίκυρτα ανοίγματα. Η σύγκριση αφορά την ορατή μορφή.",
+      "observe": "Συγκρίνετε τις δύο αιχμές πάνω από τον κεντρικό διαιρέτη. Ακολουθήστε το ένα άνοιγμα από την παραστάδα έως την αιχμή για να δείτε την αντιστροφή της καμπυλότητας."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "Keneeset St Mary",
+      "place": "Callan, Ireland",
+      "date": "Akher el 3osoor el wos6a",
+      "context": "El keneesa 7afzet el shabaka el 7agareyya men akher el 3osoor el wos6a. El soora betwarri fat7etayn be a2was S. El mo2arna 3al shakl el zaher.",
+      "observe": "2aren el 2emmetayn fo2 el faseL el was6ani. Etba3 fat7a men ganb el bab lel 2emma 3ashan teshoof en3ekas el en7ena2."
+    },
     "links": [
       {
         "label": "Heritage Ireland",
@@ -810,11 +2067,74 @@
       "observe": "Nel dettaglio isola il contorno esterno della finestra centrale: le spalle sono più strette, i due tratti in alto convergono in una punta bassa."
     },
     "en": {
-      "name": "Cattedrale di Gloucester",
+      "name": "Gloucester Cathedral",
       "place": "Gloucester, England",
       "date": "West front, c. 1420",
       "context": "The west front was rebuilt in the early fifteenth century. Its great west opening belongs to the four-centred repertoire of Perpendicular Gothic.",
       "observe": "In the detail, follow the outer edge of the central window. Its shoulders bend more tightly than the two arcs meeting at the low point."
+    },
+    "fr": {
+      "name": "Cathédrale de Gloucester",
+      "place": "Gloucester, Angleterre",
+      "date": "Façade ouest, vers 1420",
+      "context": "La façade occidentale fut reconstruite au début du XVe siècle. Sa grande baie appartient au répertoire à quatre centres du gothique perpendiculaire.",
+      "observe": "Dans le détail, suivez le bord extérieur de la fenêtre centrale. Les épaules sont plus courbées que les deux arcs qui se rejoignent à la pointe basse."
+    },
+    "es": {
+      "name": "Catedral de Gloucester",
+      "place": "Gloucester, Inglaterra",
+      "date": "Fachada oeste, hacia 1420",
+      "context": "La fachada occidental fue reconstruida a principios del siglo XV. Su gran vano pertenece al repertorio de cuatro centros del gótico perpendicular.",
+      "observe": "En el detalle, sigue el borde exterior de la ventana central. Los hombros tienen mayor curvatura que los dos arcos que se unen en la punta baja."
+    },
+    "pt": {
+      "name": "Catedral de Gloucester",
+      "place": "Gloucester, Inglaterra",
+      "date": "Fachada oeste, c. 1420",
+      "context": "A fachada ocidental foi reconstruída no início do século XV. A grande abertura pertence ao repertório de quatro centros do gótico perpendicular.",
+      "observe": "No pormenor, siga o bordo exterior da janela central. Os flancos curvam-se mais do que os dois arcos unidos na ponta baixa."
+    },
+    "tr": {
+      "name": "Gloucester Katedrali",
+      "place": "Gloucester, İngiltere",
+      "date": "Batı cephesi, yaklaşık 1420",
+      "context": "Batı cephesi 15. yüzyıl başında yeniden yapıldı. Büyük batı açıklığı Dikey Gotik’in dört merkezli biçimlerine aittir.",
+      "observe": "Ayrıntıda orta pencerenin dış kenarını izleyin. Yanlar, alçak uçta birleşen iki yaydan daha fazla kıvrılır."
+    },
+    "sq": {
+      "name": "Katedralja e Gloucester",
+      "place": "Gloucester, Angli",
+      "date": "Fasada perëndimore, rreth 1420",
+      "context": "Fasada perëndimore u rindërtua në fillim të shekullit XV. Hapja e madhe i përket repertorit me katër qendra të gotikut pingul.",
+      "observe": "Në detaj ndiqni skajin e jashtëm të dritares qendrore. Anët lakohen më shumë se dy harqet që bashkohen në majën e ulët."
+    },
+    "hr": {
+      "name": "Katedrala u Gloucesteru",
+      "place": "Gloucester, Engleska",
+      "date": "Zapadno pročelje, oko 1420.",
+      "context": "Zapadno pročelje obnovljeno je početkom 15. stoljeća. Velik zapadni otvor pripada četverocentričnim oblicima okomite gotike.",
+      "observe": "U detalju pratite vanjski rub središnjeg prozora. Bočni dijelovi jače su zakrivljeni od dvaju lukova koji se sastaju u niskom šiljku."
+    },
+    "sl": {
+      "name": "Katedrala v Gloucestru",
+      "place": "Gloucester, Anglija",
+      "date": "Zahodno pročelje, okoli 1420",
+      "context": "Zahodno pročelje je bilo obnovljeno v začetku 15. stoletja. Velika zahodna odprtina pripada štirisrediščnim oblikam pravokotne gotike.",
+      "observe": "V podrobnosti sledite zunanjemu robu srednjega okna. Bočna dela sta bolj ukrivljena od obeh lokov, ki se stikata v nizki konici."
+    },
+    "el": {
+      "name": "Καθεδρικός ναός του Γκλόστερ",
+      "place": "Γκλόστερ, Αγγλία",
+      "date": "Δυτική πρόσοψη, περ. 1420",
+      "context": "Η δυτική πρόσοψη ανοικοδομήθηκε στις αρχές του 15ου αιώνα. Το μεγάλο δυτικό άνοιγμα ανήκει στις τετρακεντρικές μορφές του κατακόρυφου γοτθικού ρυθμού.",
+      "observe": "Στη λεπτομέρεια, ακολουθήστε την εξωτερική ακμή του κεντρικού παραθύρου. Τα πλευρικά τμήματα καμπυλώνονται περισσότερο από τα δύο τόξα που συναντώνται στη χαμηλή αιχμή."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "Katedra2eyyet Gloucester",
+      "place": "Gloucester, England",
+      "date": "El wagha el gharbeyya, 7awali 1420",
+      "context": "El wagha el gharbeyya etbanet tany fe bedayet el 2arn 15. El fat7a el gharbeyya el kbeera men ashkal el Gothic el 3amoodi be 4 marakez.",
+      "observe": "Fel tafseel, etba3 el 7add el kharegi lel shebbak el was6ani. El ganbayn mon7aneyyen aktar men el 2awsayn elli byet2ablo fel 2emma el wa6ya."
     },
     "links": [
       {
@@ -860,6 +2180,69 @@
       "date": "Early 16th century, clock dated 1540",
       "context": "The gate links Base Court and Clock Court in the Tudor palace. The astronomical clock stands above the passage. The comparison concerns the outline.",
       "observe": "Look at the passage at the base of the tower. Compare its low point and tighter shoulders with the large Cambridge window."
+    },
+    "fr": {
+      "name": "Hampton Court · Porte d’Anne Boleyn",
+      "place": "Richmond upon Thames, Angleterre",
+      "date": "Début du XVIe siècle, horloge datée de 1540",
+      "context": "La porte relie Base Court à Clock Court dans le palais Tudor. L’horloge astronomique surmonte le passage. La comparaison porte sur le contour.",
+      "observe": "Observez le passage au pied de la tour. Comparez sa pointe basse et ses épaules plus cintrées à la grande fenêtre de Cambridge."
+    },
+    "es": {
+      "name": "Hampton Court · Puerta de Ana Bolena",
+      "place": "Richmond upon Thames, Inglaterra",
+      "date": "Principios del siglo XVI, reloj de 1540",
+      "context": "La puerta enlaza Base Court y Clock Court en el palacio Tudor. El reloj astronómico está encima del paso. La comparación se refiere al contorno.",
+      "observe": "Observa el paso en la base de la torre. Compara su punta baja y sus hombros más curvos con la gran ventana de Cambridge."
+    },
+    "pt": {
+      "name": "Hampton Court · Porta de Ana Bolena",
+      "place": "Richmond upon Thames, Inglaterra",
+      "date": "Início do século XVI, relógio de 1540",
+      "context": "A porta liga Base Court e Clock Court no palácio Tudor. O relógio astronómico fica sobre a passagem. A comparação refere-se ao contorno.",
+      "observe": "Observe a passagem na base da torre. Compare a ponta baixa e os flancos mais curvos com a grande janela de Cambridge."
+    },
+    "tr": {
+      "name": "Hampton Court · Anne Boleyn Kapısı",
+      "place": "Richmond upon Thames, İngiltere",
+      "date": "16. yüzyıl başı, saat 1540 tarihli",
+      "context": "Kapı Tudor sarayında Base Court ile Clock Court’u bağlar. Astronomik saat geçidin üzerindedir. Karşılaştırma kontura dayanır.",
+      "observe": "Kulenin altındaki geçide bakın. Alçak ucu ve daha kıvrımlı yanlarını Cambridge’in büyük penceresiyle karşılaştırın."
+    },
+    "sq": {
+      "name": "Hampton Court · Porta e Anne Boleyn",
+      "place": "Richmond upon Thames, Angli",
+      "date": "Fillimi i shekullit XVI, ora e vitit 1540",
+      "context": "Porta lidh Base Court me Clock Court në pallatin Tudor. Ora astronomike gjendet mbi kalim. Krahasimi lidhet me konturin.",
+      "observe": "Shihni kalimin në bazën e kullës. Krahasoni majën e ulët dhe anët më të lakuara me dritaren e madhe të Kembrixhit."
+    },
+    "hr": {
+      "name": "Hampton Court · Vrata Anne Boleyn",
+      "place": "Richmond upon Thames, Engleska",
+      "date": "Početak 16. stoljeća, sat iz 1540.",
+      "context": "Vrata povezuju Base Court i Clock Court u tudorskoj palači. Astronomski sat je iznad prolaza. Usporedba se odnosi na obris.",
+      "observe": "Pogledajte prolaz u podnožju tornja. Usporedite niski šiljak i jače zakrivljene bočne dijelove s velikim prozorom u Cambridgeu."
+    },
+    "sl": {
+      "name": "Hampton Court · Vrata Anne Boleyn",
+      "place": "Richmond upon Thames, Anglija",
+      "date": "Začetek 16. stoletja, ura iz leta 1540",
+      "context": "Vrata povezujejo Base Court in Clock Court v tudorski palači. Astronomska ura je nad prehodom. Primerjava zadeva obris.",
+      "observe": "Opazujte prehod ob vznožju stolpa. Primerjajte nizko konico in bolj ukrivljena bočna dela z velikim oknom v Cambridgeu."
+    },
+    "el": {
+      "name": "Χάμπτον Κορτ · Πύλη της Άννας Μπολέυν",
+      "place": "Ρίτσμοντ επί του Τάμεση, Αγγλία",
+      "date": "Αρχές 16ου αιώνα, ρολόι του 1540",
+      "context": "Η πύλη ενώνει τις αυλές Base Court και Clock Court στο ανάκτορο των Τυδώρ. Το αστρονομικό ρολόι βρίσκεται πάνω από τη δίοδο. Η σύγκριση αφορά το περίγραμμα.",
+      "observe": "Παρατηρήστε τη δίοδο στη βάση του πύργου. Συγκρίνετε τη χαμηλή αιχμή και τις εντονότερες πλευρικές καμπύλες με το μεγάλο παράθυρο του Κέιμπριτζ."
+    },
+    "ar-Latn-x-3arabizi": {
+      "name": "Hampton Court · Bawabet Anne Boleyn",
+      "place": "Richmond upon Thames, England",
+      "date": "Bedayet el 2arn 16, el sa3a men 1540",
+      "context": "El bawaba betwaSSal Base Court be Clock Court fi 2asr Tudor. El sa3a el falakeyya fo2 el mamarr. El mo2arna 3al 7add el zaher.",
+      "observe": "Bos 3ala el mamarr ta7t el borg. 2aren el 2emma el wa6ya wel ganbayn el mon7aneyyen aktar bel shebbak el kbeer fi Cambridge."
     },
     "links": [
       {

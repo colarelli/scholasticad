@@ -423,7 +423,10 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         $timeout(() => panel.querySelector('[data-arch-open-catalog]')?.focus());
     };
     $scope.archWorkText = function (work) {
-        return ScholastiCADI18n.getLocale() === 'en' ? work.en : work.it;
+        return work[ScholastiCADI18n.getLocale()] || work.it;
+    };
+    $scope.archLinkText = function (link) {
+        return link.labels?.[ScholastiCADI18n.getLocale()] || link.label;
     };
 
     function drawPreview() {

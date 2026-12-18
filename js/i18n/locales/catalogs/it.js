@@ -162,7 +162,7 @@ window.ScholastiCADBootstrapLocales.it = {
     "arch.sectorModeNew": "Arco per conci (alla creazione)",
     "arch.definition.normalThickness": "Distanza misurata lungo la normale all’intradosso ellittico.",
     "arch.definition.openingIntrados": "Profilo curvo superiore del vano. Il tratto rettilineo, se impostato, prosegue sotto le imposte.",
-    "arch.singleSector": "Concio {index} di {total}",
+    "arch.singleSector": "Concio {{index}} di {{total}}",
     "arch.glossaryShort": "Lessico",
     "arch.sectorAngle": "Angolo nominale del concio",
     "arch.keySector": "Concio in chiave",

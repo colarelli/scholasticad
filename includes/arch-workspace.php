@@ -344,7 +344,7 @@
                 </figure>
                 <ul>
                     <li ng-repeat="link in catalogWork.links track by link.url">
-                        <a ng-href="[[link.url]]" target="_blank" rel="noopener noreferrer">[[link.label]]</a>
+                        <a ng-href="[[link.url]]" target="_blank" rel="noopener noreferrer">[[archLinkText(link)]]</a>
                     </li>
                 </ul>
                 <p class="arch-catalog-context">[[i18n.t('arch.catalog.context')]]</p>
