@@ -6918,6 +6918,14 @@ object:hover {
     padding: 8px;
 }
 
+.preferences-modal-window #preferences-scale-help {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 4px 10px;
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
 .preferences-modal-window .preferences-micro-field {
     min-width: 0;
 }

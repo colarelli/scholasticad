@@ -1028,7 +1028,7 @@
 
 							if((child.axis == axis) || axes == "XYZ"){
 								
-								var newValue = scope.formatNumber(objectDimensions[axis.toLowerCase()],1);
+								var newValue = scope.formatNumber(objectDimensions[axis.toLowerCase()],2);
 								if($("#scale-label-"+axis+" .input-number").val() == 0){
 									$("#scale-label-"+axis+" .input-number").val(newValue);
 								}
@@ -1628,7 +1628,13 @@
 						objScale.copy(new THREE.Vector3(newScale,newScale,newScale));
 					}
 					scaleTarget.scale.copy(objScale);
-					
+
+					event.stopPropagation();
+					this.blur();
+					scope.hideEditableQuotas();
+					// Tab can move the editor to a different axis from the hovered handle.
+					scope.axis = axis;
+					scope.update();
 					scope.dispatchEvent(objectChangedLabelsEvent);
 					scope.dispatchEvent(changeEvent);
 				break;
@@ -1763,6 +1769,7 @@
 		this.setScaleSnap = function ( scaleSnap ) {
 
 			scope.scaleSnap = scaleSnap;
+			$(".axis-label[data-gizmo=scale] .input-number").attr("step", scaleSnap || 1);
 
 		};
 		
@@ -2148,9 +2155,9 @@
 						return;
 					}else{
 						var newScale = new THREE.Vector3(
-							parseFloat(Math.max(((meshSizes.x + (step*point.x)) / meshSizes.x),0.1).toFixed(3)),
-							parseFloat(Math.max(((meshSizes.y + (step*point.y)) / meshSizes.y),0.1).toFixed(3)),
-							parseFloat(Math.max(((meshSizes.z + (step*point.z)) / meshSizes.z),0.1).toFixed(3)),
+							Math.max((meshSizes.x + step * point.x) / meshSizes.x, 0.1),
+							Math.max((meshSizes.y + step * point.y) / meshSizes.y, 0.1),
+							Math.max((meshSizes.z + step * point.z) / meshSizes.z, 0.1),
 						);
 					}
 					
@@ -2307,9 +2314,9 @@
 
 				var objectDimensions = scope.computeMeshSizes(scope.object);
 
-				var newX = parseFloat(Math.round(objectDimensions.x * 100) / 100).toFixed(1);
-				var newY = parseFloat(Math.round(objectDimensions.y * 100) / 100).toFixed(1);
-				var newZ = parseFloat(Math.round(objectDimensions.z * 100) / 100).toFixed(1);
+				var newX = _gizmo["scale"].formatNumber(objectDimensions.x,2);
+				var newY = _gizmo["scale"].formatNumber(objectDimensions.y,2);
+				var newZ = _gizmo["scale"].formatNumber(objectDimensions.z,2);
 
 				$("#scale-label-X .input-number").val(newX);
 				$("#scale-label-Y .input-number").val(newY);

@@ -333,6 +333,119 @@ test('placed solid edges follow the mesh from the first confirmed render through
     }
 });
 
+test('hundredth scale step preserves a 2.98 mm cylinder diameter', {timeout: 60000}, async () => {
+    const browser = await chromium.launch({channel: 'chrome', headless: true,
+        args: ['--enable-unsafe-swiftshader']});
+    try {
+        const page = await boot(browser);
+        const step = page.locator('#preferences-scale-step');
+        await page.evaluate(() => main.$apply(() => main.openPreferencesModal()));
+        const save = page.locator('button[data-sch-i18n-text="preferences.save"]');
+        const hint = page.locator('#preferences-scale-help');
+        await hint.waitFor();
+        assert.equal(await step.getAttribute('aria-describedby'), 'preferences-scale-help');
+        const values = await hint.locator('strong').allTextContents();
+        assert.deepEqual(values.map(v => v.replace(',', '.')), ['0.01 mm', '0.1 mm']);
+        assert.match(await hint.innerText(), /CAD[\s\S]*3D/);
+        for (const width of [390, 1200]) {
+            await page.setViewportSize({width, height: 800});
+            assert.ok(await hint.evaluate(el => {
+                const rect = el.getBoundingClientRect();
+                return rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth &&
+                    el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight;
+            }));
+        }
+        await step.fill('0.001');
+        assert.ok(await save.isDisabled());
+        await step.fill('0.01');
+        await step.blur();
+        assert.equal(await step.evaluate(el => el.checkValidity()), true);
+        await save.click();
+        await step.waitFor({state: 'detached'});
+        assert.equal(await page.evaluate(() => main.transformer.scaleSnap), 0.01);
+        await page.evaluate(() => main.$apply(() => {
+            main.addCylinder();
+            main.selectedObjects = [main.sceneObjects[0]];
+            main.selectObjects();
+        }));
+        await page.waitForFunction(() => main.transformer.object === main.selectionGroup);
+        for (const axis of ['X', 'Z']) {
+            const field = page.locator('#scale-label-' + axis + ' input');
+            assert.equal(await field.getAttribute('step'), '0.01');
+            await page.evaluate(axis => {
+                main.transformer.setMode('scale');
+                document.getElementById('scale-label-' + axis).classList.add('show', 'active');
+            }, axis);
+            await field.fill('2.98');
+            await field.press('Enter');
+            await page.waitForTimeout(650);
+        }
+        const sizes = await page.evaluate(() => {
+            main.scene.updateMatrixWorld(true);
+            const vertices = window.worldVertices(main.sceneObjects[0]);
+            return ['x', 'z'].map(axis => {
+                const coords = vertices.map(v => v[axis]);
+                return Math.max(...coords) - Math.min(...coords);
+            });
+        });
+        for (const size of sizes) assert.ok(Math.abs(size - 2.98) < 1e-4, String(size));
+        await page.mouse.click(10, 10);
+        for (const axis of ['X', 'Z']) {
+            assert.equal(await page.locator('#scale-label-' + axis + ' input').inputValue(), '2.98');
+        }
+    } finally {
+        await browser.close();
+    }
+});
+
+test('Enter closes the scale editor and shows the confirmed axis after Tab', {timeout: 60000}, async () => {
+    const browser = await chromium.launch({channel: 'chrome', headless: true,
+        args: ['--enable-unsafe-swiftshader']});
+    try {
+        const page = await boot(browser);
+        await page.waitForTimeout(1800);
+        await page.evaluate(() => main.$apply(() => {
+            main.addCylinder();
+            main.selectedObjects = [main.sceneObjects[0]];
+            main.selectObjects();
+        }));
+        await page.waitForFunction(() => main.transformer.object === main.selectionGroup);
+        await page.waitForTimeout(700); // Let selection settle before picking the handle.
+        const point = await page.evaluate(() => {
+            const controls = main.transformer;
+            const picker = controls.getGizmos().scale.pickers.children.find(o => o.name === 'X');
+            picker.geometry.computeBoundingSphere();
+            const p = controls.getScreenXY(picker.geometry.boundingSphere.center.clone().applyMatrix4(picker.matrixWorld));
+            const rect = main.renderer.domElement.getBoundingClientRect();
+            return {x: p.x + rect.left, y: p.y + rect.top};
+        });
+        await page.mouse.click(point.x, point.y);
+        const x = page.locator('#scale-label-X.show input');
+        await x.waitFor({timeout: 4000});
+        await page.waitForTimeout(600);
+        await x.fill('12');
+        await x.press('Tab');
+        const y = page.locator('#scale-label-Y.show input');
+        await y.fill('3.9');
+        await y.press('Enter');
+        const quotas = () => page.evaluate(() => {
+            const axes = [];
+            main.transformer.getGizmos().scale.traverseVisible(o => {
+                if (o.gizmoType === 'quota' && o.material.opacity > 0) axes.push(o.axis);
+            });
+            return axes;
+        });
+        assert.equal(await page.locator('.axis-label.show, .axis-label input:focus').count(), 0);
+        assert.deepEqual(await quotas(), ['Y']);
+        assert.ok(await page.evaluate(() => main.selectedObjects[0] === main.sceneObjects[0] &&
+            Math.abs(main.transformer.computeMeshSizes(main.transformer.object).y - 3.9) < 1e-4));
+        await page.mouse.move(point.x + 100, point.y + 120);
+        assert.deepEqual(await quotas(), []);
+    } finally {
+        await browser.close();
+    }
+});
+
 test('numeric rotation keeps all edges aligned across Settings and deselection', {timeout: 90000}, async () => {
     const browser = await chromium.launch({channel: 'chrome', headless: true,
         args: ['--enable-unsafe-swiftshader']});

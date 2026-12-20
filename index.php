@@ -4367,8 +4367,14 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
         <div class="form-group preferences-toggle-row"><label class="col-sm-4 control-label" for="preferences-grid-snap" data-sch-i18n-text="preferences.gridSnap">[[i18n.t('preferences.gridSnap')]]</label><div class="col-sm-8"><div class="checkbox"><label for="preferences-grid-snap"><input class="cad-choice" id="preferences-grid-snap" type="checkbox" ng-model="preferences.snap" ng-change="burp()"></label></div></div></div>
         <div class="preferences-compact-grid preferences-compact-grid--steps" ng-if=":preferencesModalBurp:preferences.snap">
           <div class="preferences-micro-field"><label for="preferences-translation-step" data-sch-i18n-text="preferences.translationStep">[[i18n.t('preferences.translationStep')]]</label><div class="preferences-input-suffix"><input id="preferences-translation-step" type="number" class="form-control" ng-model="preferences.translationSnap" min="0.1" step="0.1"><span>mm</span></div></div>
-          <div class="preferences-micro-field"><label for="preferences-scale-step" data-sch-i18n-text="preferences.scaleStep">[[i18n.t('preferences.scaleStep')]]</label><div class="preferences-input-suffix"><input id="preferences-scale-step" type="number" class="form-control" ng-model="preferences.scaleSnap" min="0.1" step="0.1"><span>mm</span></div></div>
+          <div class="preferences-micro-field"><label for="preferences-scale-step" data-sch-i18n-text="preferences.scaleStep">[[i18n.t('preferences.scaleStep')]]</label><div class="preferences-input-suffix"><input id="preferences-scale-step" aria-describedby="preferences-scale-help" type="number" class="form-control" ng-model="scaleStepDraft.value" min="0.01" step="0.01" required><span>mm</span></div></div>
           <div class="preferences-micro-field"><label for="preferences-rotation-step" data-sch-i18n-text="preferences.rotationStep">[[i18n.t('preferences.rotationStep')]]</label><div class="preferences-input-suffix"><input id="preferences-rotation-step" type="number" class="form-control" ng-model="preferences.rotationSnap" min="0" max="360" step="0.1"><span>&deg;</span></div></div>
+          <div id="preferences-scale-help" class="small preferences-help">
+            <strong data-sch-i18n-text="preferences.scaleMinimum">[[i18n.t('preferences.scaleMinimum')]]</strong>
+            <span data-sch-i18n-text="preferences.scaleMinimumHelp">[[i18n.t('preferences.scaleMinimumHelp')]]</span>
+            <strong data-sch-i18n-text="preferences.scalePrintStep">[[i18n.t('preferences.scalePrintStep')]]</strong>
+            <span data-sch-i18n-text="preferences.scalePrintHelp">[[i18n.t('preferences.scalePrintHelp')]]</span>
+          </div>
         </div>
         <div class="form-group preferences-toggle-row"><label class="col-sm-4 control-label" for="preferences-plane-bounds" data-sch-i18n-text="preferences.constrainShapes">[[i18n.t('preferences.constrainShapes')]]</label><div class="col-sm-8"><div class="checkbox"><label for="preferences-plane-bounds"><input class="cad-choice" id="preferences-plane-bounds" type="checkbox" ng-model="preferences.planeBounds"></label></div></div></div>
       </div>
@@ -4405,7 +4411,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 			        </div>
 			        <div class="modal-footer">
 			            <button class="btn btn-default" type="button" ng-click="cancel()" data-sch-i18n-text="preferences.cancel">[[i18n.t('preferences.cancel')]]</button>
-			            <button class="btn btn-primary" type="button" ng-click="ok()" data-sch-i18n-text="preferences.save">[[i18n.t('preferences.save')]]</button>
+			            <button class="btn btn-primary" type="button" ng-click="ok()" ng-disabled="preferences.snap && !scaleStepDraft.value" data-sch-i18n-text="preferences.save">[[i18n.t('preferences.save')]]</button>
 			        </div>
 			    </script>
 <script id="importProjectModal.html" type="text/ng-template">

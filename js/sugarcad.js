@@ -12372,9 +12372,9 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				}
 
 				var newScale = new THREE.Vector3(
-					parseFloat(Math.max(((meshSizes.x + offset.x) * $scope.transformer.object.scale.x) / meshSizes.x),0.1).toFixed(3),
-					parseFloat(Math.max(((meshSizes.y + offset.y) * $scope.transformer.object.scale.y) / meshSizes.y),0.1).toFixed(3),
-					parseFloat(Math.max(((meshSizes.z + offset.z) * $scope.transformer.object.scale.z) / meshSizes.z),0.1).toFixed(3)
+					((meshSizes.x + offset.x) * $scope.transformer.object.scale.x) / meshSizes.x,
+					((meshSizes.y + offset.y) * $scope.transformer.object.scale.y) / meshSizes.y,
+					((meshSizes.z + offset.z) * $scope.transformer.object.scale.z) / meshSizes.z
 				);
 
 				$scope._regularPyramidScaleAxisOverride = offset.x !== 0 ? "X" : (offset.z !== 0 ? "Z" : "Y");
@@ -20181,6 +20181,7 @@ sugarcadApp.controller('journalDeleteEntryModalController', function ($scope, $u
 //controller per la modale delle preferenze
 sugarcadApp.controller('preferencesModalController', function ($scope, $uibModalInstance, preferences, presets, shareAccess, journalRecoverableCopiesEnabled, journalReminderIntervalMinutes, journalReminderIntervalOptions, onJournalRecoverableCopiesDisabled) {
 	$scope.preferences = preferences;
+	$scope.scaleStepDraft = {value: preferences.scaleSnap || 1};
 	$scope.presets = presets;
 	$scope.interfaceLocales = ScholastiCADI18n.localeRegistry.map(function(locale){
 		return { code: locale.code, label: locale.autonym };
@@ -20348,6 +20349,8 @@ sugarcadApp.controller('preferencesModalController', function ($scope, $uibModal
 
 
 	$scope.ok = function () {
+		if ($scope.preferences.snap && !$scope.scaleStepDraft.value) return;
+		$scope.preferences.scaleSnap = $scope.scaleStepDraft.value || $scope.preferences.scaleSnap || 1;
 		// Valida prima di chiudere
 		$scope.validateAutoSaveInterval();
     	$uibModalInstance.close({
