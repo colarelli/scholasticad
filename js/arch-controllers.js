@@ -1,3 +1,12 @@
+// The browser clamps the native value against the previous bounds during typing.
+// Reapply the draft after Angular updates either end of the slider.
+sugarcadApp.directive('archDraftRange', function () {
+    return {restrict: 'A', require: 'ngModel', link(scope, element, attrs, model) {
+        // A newly mounted range initially uses the browser's default step of 1.
+        for (const attr of ['min', 'max', 'step']) attrs.$observe(attr, () => model.$render());
+    }};
+});
+
 sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $element, $timeout, $http) {
     'use strict';
 
@@ -48,7 +57,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         (field !== 'count' || ($scope.generationMode === 'sectors' && !$scope.editingSector));
     $scope.slideArch = function (field) {
         seed(field, $scope.sliders[field]);
-        $scope.refresh();
+        $scope.refresh(sliderPointer !== null, field);
     };
     const front = panel.querySelector('.arch-front');
     const controlContent = panel.querySelector('.arch-control-content');
@@ -229,6 +238,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
     function finishSlider(event) {
         if (event.pointerId !== sliderPointer) return;
         sliderPointer = null;
+        if (pendingScales) $scope.$evalAsync($scope.commitScales);
         schedulePreviewFit();
     }
     panel.addEventListener('pointerdown', startSlider, true);
@@ -485,8 +495,53 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         previewMesh = null;
     }
 
-    $scope.refresh = function () {
+    let pendingScales;
+    function setFamily(family) {
+        $scope.family = family;
+        $scope.scales = {};
+        if (arch.polycentric[family]) {
+            for (const field of ['span', 'rise', 'junction', 'thickness']) {
+                if (field === 'thickness' && family !== 'ogee') continue;
+                $scope.scales[field] = field === 'junction' ? {min: 10, max: 85} : {min: arch.limits.min, max: 200};
+            }
+        }
+    }
+
+    function updateScale(scale, bounds, value, angle) {
+        if (bounds) {
+            const floor = angle ? 10 : arch.limits.min;
+            const ceiling = angle ? 85 : arch.limits.max;
+            const low = Math.max(floor, bounds.min);
+            const high = Math.min(ceiling, bounds.max);
+            if (low < high) {
+                const margin = (high - low) * 0.15;
+                const min = Math.max(floor, Math.floor((low - margin) * 10) / 10);
+                const max = Math.min(ceiling, Math.ceil((high + margin) * 10) / 10);
+                // Keep the previous track for small changes, retaining at least half the margin.
+                if (!scale.initialized || Math.max(Math.abs(min - scale.min), Math.abs(max - scale.max)) > margin / 2) {
+                    Object.assign(scale, {min, max, initialized: true});
+                }
+            }
+        }
+        // A typed value can exceed the suggested track, even for an impossible profile.
+        scale.min = Math.min(scale.min, Math.floor(value * 10) / 10);
+        scale.max = Math.max(scale.max, Math.ceil(value * 10) / 10);
+    }
+
+    $scope.commitScales = function () {
+        if (!pendingScales) return;
+        const {recipe, sliderField} = pendingScales;
+        pendingScales = null;
+        const bounds = arch.compoundBounds(recipe);
+        for (const [field, scale] of Object.entries($scope.scales)) {
+            if (field === sliderField || recipe[field] === undefined) continue;
+            updateScale(scale, bounds[field], recipe[field], field === 'junction');
+        }
+    };
+
+    $scope.refresh = function (deferScale = false, sliderField) {
         const recipe = {version: arch.version, family: $scope.family, rise: null, mode: $scope.generationMode === 'opening' ? 'opening' : 'body'};
+        pendingScales = null;
         $scope.fieldState = {};
         $scope.issue = null;
         for (const field of $scope.fields) {
@@ -497,6 +552,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
             if (parsed.state === 'ready') {
                 recipe[field] = parsed.value;
                 $scope.sliders[field] = parsed.value;
+                if ($scope.scales[field]) continue;
                 if (parsed.value > $scope.sliderMaxima[field]) {
                     $scope.sliderMaxima[field] = Math.min(arch.limits.max, Math.ceil(parsed.value / 100) * 100);
                 }
@@ -507,6 +563,10 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
             const hasInvalidField = Object.values($scope.fieldState).some(state => state !== 'ready' && state !== 'incomplete');
             $scope.issue = countInvalid ? 'count' : hasInvalidField ? 'dimensions' : 'incomplete';
             return;
+        }
+        if (arch.polycentric[recipe.family] && (!sliderField || $scope.scales[sliderField])) {
+            pendingScales = {recipe, sliderField};
+            if (!deferScale) $scope.commitScales();
         }
         const existing = session?.geometry?.parameters;
         if (existing?.sector !== undefined) {
@@ -580,7 +640,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         panel.querySelector('.arch-family-picker').open = false;
         if (family === $scope.family || $scope.editingSector) return;
         if ($scope.family !== 'round') riseDrafts[$scope.family] = {text: $scope.inputs.rise, seed: seeds.rise};
-        $scope.family = family;
+        setFamily(family);
         seed('junction', arch.polycentric[family]?.junction ?? null);
         if (family !== 'round' && $scope.generationMode === 'sectors') $scope.generationMode = 'body';
         $scope.reference = null;
@@ -676,7 +736,7 @@ sugarcadApp.controller('archGeometryController', function ($scope, $rootScope, $
         $scope.inputs = {};
         $scope.editingSector = recipe.sector !== undefined;
         riseDrafts = {};
-        $scope.family = recipe.family;
+        setFamily(recipe.family);
         $scope.generationMode = $scope.editingSector ? 'sectors' : recipe.mode ?? 'body';
         $scope.sideView = 'parameters';
         $scope.catalogOpen = false;

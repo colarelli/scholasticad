@@ -180,6 +180,10 @@ Con semiluce a e freccia f, si costruisce il ramo sinistro dall’imposta (-a, 0
 
 L’angolo di raccordo è il parametro di forma. Rimane tra 10° e 85°, separato di almeno un grado dall’angolo finale. Il sistema deve fornire raggi orientati nel dominio della variante. L’estradosso usa q + t a centro invariato, mantenendo i raccordi tangenti. La chiave esterna è l’intersezione con l’asse di simmetria; la costruzione è valida solo se l’intersezione conserva l’ordine dei tratti e il segno delle curvature. Le imposte sono orizzontali. I vani usano l’intradosso con eventuali spalle verticali.
 
+Nel tricentrico, nell’inflesso e nel Tudor le barre **Luce**, **Freccia** e **Angolo di raccordo** tengono conto degli altri parametri. Per il corpo dell’inflesso si adatta anche **Spessore**. **Profondità** resta indipendente. La scala include un margine indicativo del 15% dell’intervallo per lato, entro i limiti del parametro, per esplorare gli errori.
+
+Durante il trascinamento le scale restano ferme, mentre l’anteprima e i messaggi si aggiornano. Al rilascio, oppure confermando un numero con Invio o uscendo dal campo, le barre conservano i valori inseriti. Le variazioni degli estremi entro metà del margine lasciano ferma la scala. Se manca un intervallo utilizzabile, resta disponibile la scala precedente. Si possono sempre digitare valori oltre la scala suggerita.
+
 M2 introduce il motore e le verifiche di geometria. M3 integra i riferimenti disciplinari, il confronto e le ricette. M4 copre catalogo, browser e progetti dimostrativi.
 
 ### M2–M4 · Motore, rappresentazione e collaudo

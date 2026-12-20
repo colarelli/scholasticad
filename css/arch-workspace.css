@@ -138,6 +138,12 @@
     font-weight: inherit;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+    .arch-adaptive:not(:active):not(:focus-within):not(.is-dragging) > .inspector-thumb-value-box {
+        transition: left 160ms ease-out;
+    }
+}
+
 .arch-field .inspector-thumb-value-box:has([aria-invalid="true"]) {
     border-color: #9c292d;
 }

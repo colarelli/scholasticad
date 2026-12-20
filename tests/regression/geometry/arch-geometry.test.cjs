@@ -233,6 +233,53 @@ test('ellipse axes, circular limit and outward normal offset share one profile',
     }
 });
 
+test('compound span bounds bracket the valid tenths of a millimetre', () => {
+    for (const [family, rise, junction, thickness, first, last] of [
+        ['ogee', 34, 80, 14, 93.7, 117.7], ['ogee', 34, 78, 14, 89.4, 113.1],
+        ['ogee', 34, 80, 0, 57.1, 117.7], ['ogee', 28, 80, 14, 83.6, 96.9],
+        ['tricentric', 30, 45, 14, 60.1, 144.8], ['tudor', 32.5, 50, 14, 52.7, 133.2]
+    ]) {
+        const bounds = arch.compoundBounds({family, rise, span: 100, thickness, junction}).span;
+        assert.ok(bounds.min < first && bounds.min >= first - 0.100001);
+        assert.ok(bounds.max > last && bounds.max <= last + 0.100001);
+        for (const span of [first - 0.1, first, last, last + 0.1]) {
+            const model = arch.resolve({...dims(family, rise, span, thickness), junction,
+                mode: thickness ? 'body' : 'opening', leg: 0});
+            assert.equal(!model.error, span === first || span === last);
+        }
+    }
+    assert.equal(arch.compoundBounds({...dims('ogee', 34, 100, 30), junction: 80}).span, null);
+    for (const [family, junction] of [['ogee', 40], ['tudor', 80]]) {
+        const bounds = arch.compoundBounds({...dims(family, 34), junction});
+        assert.equal(bounds.span, null);
+        assert.ok(bounds.junction);
+    }
+});
+
+test('inverse slider limits follow the solver, including erroneous drafts and openings', () => {
+    for (const [family, rise, span, junction, mode] of [
+        ['ogee', 34, 100, 80], ['ogee', 105.6, 197, 80], ['ogee', 34, 100, 80, 'opening'],
+        ['tricentric', 30, 100, 45], ['tudor', 32.5, 100, 50]
+    ]) {
+        const recipe = {...dims(family, rise, span, 14), junction, mode, leg: 0};
+        const bounds = arch.compoundBounds(recipe);
+        for (const field of ['rise', 'junction', 'thickness']) {
+            if (field === 'thickness' && (family !== 'ogee' || mode === 'opening')) {
+                assert.equal(bounds[field], undefined);
+                continue;
+            }
+            const interval = bounds[field];
+            for (let i = 1; i <= (field === 'junction' ? 850 : 1300); i++) {
+                const value = i / 10;
+                if (interval && [interval.min, interval.max].some(x => Math.abs(x - value) < 1e-7)) continue;
+                const valid = !arch.resolve({...recipe, [field]: value}).error;
+                assert.equal(valid, !!interval && value > interval.min && value < interval.max,
+                    `${family} ${field}=${value}`);
+            }
+        }
+    }
+});
+
 test('polycentric joins preserve tangent and offset, with valid body and opening meshes', () => {
     for (const [family, preset] of Object.entries(arch.polycentric)) {
         const input = {...dims(family, 100 * preset.rise, 100, 8), junction: preset.junction + 0.1};

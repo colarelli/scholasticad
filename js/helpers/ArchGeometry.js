@@ -80,7 +80,7 @@
             tangentEnd: {x: Math.sin(end), y: Math.cos(end)}};
     }
 
-    function compound(family, a, f, thickness, junction) {
+    function compoundBasis(family, junction) {
         const turn = Math.PI / 180;
         const u = junction * turn;
         const v = polycentric[family].crown * turn;
@@ -90,6 +90,44 @@
         const x1 = 1 - Math.cos(u), y1 = Math.sin(u);
         const x2 = Math.cos(u) - Math.cos(v), y2 = Math.sin(v) - Math.sin(u);
         const det = x1 * y2 - y1 * x2;
+        return {u, v, reversing, x1, y1, x2, y2, det};
+    }
+
+    // Invert the same constraints for each slider. resolve remains authoritative
+    // for degenerate circles, tolerances and the envelope.
+    function compoundBounds({family, span, rise, junction, thickness, mode}) {
+        const interval = (min, max) => min < max ? {min, max} : null;
+        const turn = Math.PI / 180;
+        const crown = polycentric[family].crown;
+        const reversing = family === 'ogee';
+        const a = span / 2;
+        const t = mode === 'opening' ? 0 : thickness;
+        const crownSlope = Math.tan(crown * turn / 2);
+        // q1 > 0 requires a < rise * tan((u + v) / 2). The ogee also
+        // needs (rise + t / tan(v/2)) * tan(u/2) < a + t at the outer apex.
+        const lower = 2 * Math.atan(a / rise) / turn - crown;
+        const upper = 2 * Math.atan((a + t) / (rise + t / crownSlope)) / turn;
+        const bounds = {span: null, rise: null, junction: reversing
+            ? interval(Math.max(crown + 1, lower), Math.min(85, upper))
+            : a > rise * crownSlope ? interval(Math.max(10, lower), Math.min(85, crown - 1)) : null};
+        const basis = compoundBasis(family, junction);
+        if (!basis) return bounds;
+        const slope = Math.tan(basis.u / 2);
+        const limit = Math.tan((basis.u + basis.v) / 2);
+        const offset = slope / crownSlope - 1;
+        bounds.span = interval(2 * (reversing ? rise * slope + t * offset : rise * crownSlope),
+            2 * rise * limit);
+        bounds.rise = interval(a / limit, reversing ? (a - t * offset) / slope : a / crownSlope);
+        if (reversing && mode !== 'opening' && a < rise * limit) {
+            bounds.thickness = interval(limits.min, (a - rise * slope) / offset);
+        }
+        return bounds;
+    }
+
+    function compound(family, a, f, thickness, junction) {
+        const basis = compoundBasis(family, junction);
+        if (!basis) return null;
+        const {u, v, reversing, x1, y1, x2, y2, det} = basis;
         const q1 = (a * y2 - f * x2) / det;
         const q2 = (x1 * f - y1 * a) / det;
         const epsilon = 1e-8 * Math.max(a, f);
@@ -301,5 +339,6 @@
         return fillGeometry(geometry, model);
     }
 
-    return {version, limits, families, polycentric, pointedPresets, defaultRise, resolve, geometryFromProfile, pointOnArc};
+    return {version, limits, families, polycentric, pointedPresets, defaultRise, compoundBounds,
+        resolve, geometryFromProfile, pointOnArc};
 });

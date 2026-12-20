@@ -222,15 +222,16 @@
                 <div class="arch-fields" role="group" aria-labelledby="arch-parameters-title">
                     <div class="arch-field" ng-repeat="field in fields track by field" ng-if="showArchField(field)">
                         <label ng-attr-for="arch-input-[[field]]">[[i18n.t('arch.' + field)]]</label>
-                        <div class="inspector-thumb-value cad-thumb" inspector-thumb-value inspector-live-draft>
-                            <input class="range-slider__range" type="range" ng-attr-min="[[field === 'count' ? 3 : field === 'leg' ? 0 : field === 'junction' ? 10 : 0.1]]"
-                                ng-attr-max="[[ sliderMaxima[field] ]]" ng-attr-step="[[field === 'count' ? 1 : 0.1]]" numeric-range-model
-                                ng-model="sliders[field]" ng-change="slideArch(field)"
+                        <div class="inspector-thumb-value cad-thumb" ng-class="{'arch-adaptive': scales[field]}" inspector-thumb-value inspector-live-draft>
+                            <input class="range-slider__range" type="range" ng-attr-min="[[scales[field] ? scales[field].min : field === 'count' ? 3 : field === 'leg' ? 0 : field === 'junction' ? 10 : 0.1]]"
+                                ng-attr-max="[[scales[field] ? scales[field].max : sliderMaxima[field] ]]" ng-attr-step="[[field === 'count' ? 1 : 0.1]]" numeric-range-model
+                                ng-model="sliders[field]" ng-change="slideArch(field)" arch-draft-range
                                 ng-attr-aria-label="[[i18n.t('arch.' + field)]]">
                             <span class="inspector-thumb-value-box">
                                 <input class="inspector-thumb-value-number" type="text" ng-attr-inputmode="[[field === 'count' ? 'numeric' : 'decimal']]"
                                     autocomplete="off" spellcheck="false" ng-attr-id="arch-input-[[field]]"
-                                    ng-attr-data-arch-input="[[field]]" ng-model="inputs[field]" ng-change="refresh()"
+                                    ng-attr-data-arch-input="[[field]]" ng-model="inputs[field]" ng-change="refresh(true)"
+                                    ng-blur="commitScales()" ng-keydown="$event.key === 'Enter' && commitScales()"
                                     ng-attr-aria-invalid="[[(fieldState[field] !== 'ready' && fieldState[field] !== 'incomplete') || (field === 'rise' && issue === family)]]"
                                     aria-describedby="arch-parameter-status">
                                 <span class="pyramid-inspector-v1-unit" ng-if="field !== 'count'" aria-hidden="true">[[field === 'junction' ? '°' : 'mm']]</span>

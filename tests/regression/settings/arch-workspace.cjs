@@ -1178,6 +1178,84 @@ async function semanticLegend(page, size) {
     await waitWorkspaceClosed(page);
 }
 
+async function spanScale(page) {
+    await open(page);
+    const section = page.locator('#arch-workspace');
+    const input = id => section.locator(`[data-arch-input=${id}]`);
+    const slider = id => input(id).locator('../..').locator('input[type=range]');
+    const range = slider('span');
+    const bounds = (id = 'span') => slider(id).evaluate(el => [+el.min, +el.max]);
+    await chooseFamily(section, 'ogee');
+    const initial = await bounds();
+    assert.deepEqual(initial, [89.9, 121.5]);
+    assert.deepEqual(await bounds('rise'), [27.5, 39.2]);
+    assert.deepEqual(await bounds('thickness'), [0.1, 18.9]);
+    assert.deepEqual(await bounds('junction'), [69.8, 84.7]);
+    assert.deepEqual(await bounds('depth'), [0.1, 200]);
+    assert.equal(await slider('rise').inputValue(), '34');
+    await slider('rise').press('ArrowRight');
+    assert.equal(await input('rise').inputValue(), '34,1');
+    assert.deepEqual(await bounds(), initial);
+    await slider('rise').press('ArrowLeft');
+    await input('junction').scrollIntoViewIfNeeded();
+    const box = await input('junction').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 - 45, box.y + box.height / 2, {steps: 4});
+    assert.notEqual(await input('junction').inputValue(), '80');
+    assert.deepEqual(await bounds(), initial);
+    await page.mouse.up();
+    // The release schedules an Angular digest after the pointer event.
+    await page.waitForFunction(([slider, min]) => Number(slider.min) < min,
+        [await range.elementHandle(), initial[0]], {timeout: 5000});
+    assert.equal(await input('span').inputValue(), '100');
+    await input('junction').fill('80');
+    await input('junction').press('Enter');
+    assert.deepEqual(await bounds(), initial);
+    await input('thickness').fill('30');
+    await input('thickness').blur();
+    assert.deepEqual(await bounds(), initial);
+    assert.ok(await section.locator('[data-arch-confirm]').isDisabled());
+    await input('thickness').fill('14');
+    await input('span').fill('250');
+    await input('span').blur();
+    assert.equal(await input('span').inputValue(), '250');
+    assert.equal(await range.inputValue(), '250');
+    await input('span').fill('40');
+    await input('span').press('Enter');
+    assert.equal(await range.inputValue(), '40');
+    await input('span').fill('100');
+    await input('span').blur();
+    assert.deepEqual(await bounds(), initial);
+    assert.ok(await section.locator('[data-arch-confirm]').isEnabled());
+    for (const key of ['Home', 'End']) {
+        await range.press(key);
+        assert.deepEqual(await bounds(), initial);
+        assert.ok(await section.locator('[data-arch-confirm]').isDisabled());
+    }
+    await input('span').fill('100');
+    const mode = section.locator('#arch-generation-mode');
+    await mode.selectOption('opening');
+    assert.ok((await bounds())[0] < 57.1);
+    await mode.selectOption('body');
+    assert.deepEqual(await bounds(), initial);
+    await input('span').fill('197');
+    await input('rise').fill('105,6');
+    await input('rise').blur();
+    assert.deepEqual(await bounds('rise'), [51, 105.6]);
+    assert.equal(await range.inputValue(), '197');
+    assert.equal(await slider('rise').inputValue(), '105.6');
+    assert.ok(await section.locator('[data-arch-confirm]').isDisabled());
+    await input('rise').fill('95');
+    await input('rise').blur();
+    assert.ok(await section.locator('[data-arch-confirm]').isEnabled());
+    assert.equal(await input('span').inputValue(), '197');
+    await chooseFamily(section, 'round');
+    assert.deepEqual(await bounds(), [0.1, 200]);
+    await section.locator('[data-arch-cancel]').click();
+    await waitWorkspaceClosed(page);
+}
+
 async function polycentricWorkspace(page, size) {
     for (const [family, junction] of [['tricentric', '46'], ['ogee', '79'], ['tudor', '51']]) {
         await open(page);
@@ -1725,7 +1803,14 @@ async function run() {
                     console.log('Operazioni CAD policentriche PASS');
                     break;
                 }
+                if (process.env.SCHAD_ARCH_SPAN_ONLY) {
+                    await spanScale(page);
+                    assert.deepEqual(page.errors, []);
+                    console.log('Luce', size, 'PASS');
+                    continue;
+                }
                 if (process.env.SCHAD_ARCH_POLYCENTRIC_ONLY) {
+                    await spanScale(page);
                     await polycentricWorkspace(page, size);
                     assert.deepEqual(page.errors, []);
                     console.log('Policentrici', size, 'PASS');
@@ -1765,6 +1850,7 @@ async function run() {
                     continue;
                 }
                 if (width === 1366) await localization(page);
+                await spanScale(page);
                 await basic(page, size);
                 await semanticLegend(page, size);
                 await polishViews(page, size);
