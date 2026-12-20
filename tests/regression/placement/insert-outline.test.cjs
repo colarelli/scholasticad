@@ -36,6 +36,50 @@ async function boot(browser) {
         const {width, height} = canvas.getBoundingClientRect();
         return width > 0 && height > 0;
     });
+    await page.evaluate(() => {
+        const worldVertices = mesh => mesh.geometry.vertices.map(v => v.clone().applyMatrix4(mesh.matrixWorld));
+        const outlineError = mesh => {
+            const outline = main.outlines[mesh.name];
+            if (!outline?.visible || outline.object !== mesh) return null;
+            const {instanceStart, instanceEnd} = outline.geometry.attributes;
+            const isBox = mesh.geometry.type === 'BoxGeometry';
+            if (!instanceStart.count || instanceStart.count !== instanceEnd.count ||
+                (isBox && instanceStart.count !== 12)) return Infinity;
+            const vertices = worldVertices(mesh);
+            const edges = new Map();
+            for (const {a, b, c, normal} of mesh.geometry.faces) {
+                for (const [u, v] of [[a, b], [b, c], [c, a]]) {
+                    const key = [Math.min(u, v), Math.max(u, v)].join(':');
+                    const edge = edges.get(key);
+                    if (!edge) edges.set(key, {u, v, normal, sharp: false});
+                    else if (normal.dot(edge.normal) < 0.9) edge.sharp = true;
+                }
+            }
+            const candidates = [...edges.values()].filter(edge => !isBox || edge.sharp);
+            const matched = new Set();
+            const a = new THREE.Vector3(), b = new THREE.Vector3();
+            let error = 0;
+            for (let i = 0; i < instanceStart.count; i++) {
+                a.fromBufferAttribute(instanceStart, i).applyMatrix4(outline.matrixWorld);
+                b.fromBufferAttribute(instanceEnd, i).applyMatrix4(outline.matrixWorld);
+                let nearest, distance = Infinity;
+                for (const edge of candidates) {
+                    const u = vertices[edge.u], v = vertices[edge.v];
+                    const delta = Math.min(Math.max(a.distanceTo(u), b.distanceTo(v)),
+                        Math.max(a.distanceTo(v), b.distanceTo(u)));
+                    if (delta < distance) {
+                        nearest = edge;
+                        distance = delta;
+                    }
+                }
+                matched.add(nearest);
+                error = Math.max(error, distance);
+            }
+            return isBox && matched.size !== 12 ? Infinity : error;
+        };
+        window.outlineError = outlineError;
+        window.worldVertices = worldVertices;
+    });
     return page;
 }
 
@@ -45,47 +89,7 @@ test('placed solid edges follow the mesh from the first confirmed render through
     try {
         const page = await boot(browser);
         const results = await page.evaluate(async () => {
-            const worldVertices = mesh => mesh.geometry.vertices.map(v => v.clone().applyMatrix4(mesh.matrixWorld));
-            const outlineError = mesh => {
-                const outline = main.outlines[mesh.name];
-                if (!outline?.visible || outline.object !== mesh) return null;
-                const {instanceStart, instanceEnd} = outline.geometry.attributes;
-                const isBox = mesh.geometry.type === 'BoxGeometry';
-                if (!instanceStart.count || instanceStart.count !== instanceEnd.count ||
-                    (isBox && instanceStart.count !== 12)) return Infinity;
-                const vertices = worldVertices(mesh);
-                const edges = new Map();
-                for (const {a, b, c, normal} of mesh.geometry.faces) {
-                    for (const [u, v] of [[a, b], [b, c], [c, a]]) {
-                        const key = [Math.min(u, v), Math.max(u, v)].join(':');
-                        const edge = edges.get(key);
-                        if (!edge) edges.set(key, {u, v, normal, sharp: false});
-                        else if (normal.dot(edge.normal) < 0.9) edge.sharp = true;
-                    }
-                }
-                const candidates = [...edges.values()].filter(edge => !isBox || edge.sharp);
-                const matched = new Set();
-                const a = new THREE.Vector3(), b = new THREE.Vector3();
-                let error = 0;
-                for (let i = 0; i < instanceStart.count; i++) {
-                    a.fromBufferAttribute(instanceStart, i).applyMatrix4(outline.matrixWorld);
-                    b.fromBufferAttribute(instanceEnd, i).applyMatrix4(outline.matrixWorld);
-                    let nearest, distance = Infinity;
-                    for (const edge of candidates) {
-                        const u = vertices[edge.u], v = vertices[edge.v];
-                        const delta = Math.min(Math.max(a.distanceTo(u), b.distanceTo(v)),
-                            Math.max(a.distanceTo(v), b.distanceTo(u)));
-                        if (delta < distance) {
-                            nearest = edge;
-                            distance = delta;
-                        }
-                    }
-                    matched.add(nearest);
-                    error = Math.max(error, distance);
-                }
-                return isBox && matched.size !== 12 ? Infinity : error;
-            };
-            window.outlineError = outlineError;
+            const {outlineError, worldVertices} = window;
             const canvas = main.renderer.domElement;
             const fire = (type, x, y) => canvas.dispatchEvent(new MouseEvent(type, {
                 bubbles: true, clientX: x, clientY: y
@@ -324,6 +328,82 @@ test('placed solid edges follow the mesh from the first confirmed render through
             await page.evaluate(() => main.recoverHistory('-'));
             await page.waitForFunction(index => main.history.actualState === index, index);
         }
+    } finally {
+        await browser.close();
+    }
+});
+
+test('numeric rotation keeps all edges aligned across Settings and deselection', {timeout: 90000}, async () => {
+    const browser = await chromium.launch({channel: 'chrome', headless: true,
+        args: ['--enable-unsafe-swiftshader']});
+    try {
+        const page = await boot(browser);
+        await page.waitForTimeout(1800); // Let the initial camera animation finish.
+        await page.evaluate(() => main.$apply(() => {
+            main.addCube();
+            main.selectedObjects = [main.sceneObjects[0]];
+            main.selectObjects();
+        }));
+        const field = page.locator('#rotate-label-Z.show input');
+        async function rotate() {
+            const {x, y} = await page.evaluate(() => {
+                const controls = main.transformer;
+                const picker = controls.getGizmos().rotate.pickers.children.find(o => o.name === 'Z');
+                picker.geometry.computeBoundingSphere();
+                const center = picker.geometry.boundingSphere.center.clone().applyMatrix4(picker.matrixWorld);
+                const point = controls.getScreenXY(center);
+                const rect = main.renderer.domElement.getBoundingClientRect();
+                return {x: point.x + rect.left, y: point.y + rect.top};
+            });
+            await page.mouse.move(x, y);
+            await page.mouse.down();
+            await page.mouse.move(x + 30, y + 22, {steps: 6});
+            await page.mouse.up();
+            await field.waitFor({timeout: 4000});
+            await page.waitForTimeout(500); // History can reattach the controls after mouseup.
+        }
+        async function check(stage) {
+            const error = await page.evaluate(() => window.outlineError(main.sceneObjects[0]));
+            assert.ok(Number.isFinite(error) && error < 1e-4, stage + ' error ' + error);
+        }
+        async function commit(value, key) {
+            const vertices = () => page.evaluate(() => window.worldVertices(main.sceneObjects[0]).map(v => v.toArray()));
+            const before = await vertices();
+            await field.fill(value);
+            await field.press(key);
+            assert.notDeepEqual(await vertices(), before);
+            await check(key);
+        }
+        await page.waitForFunction(() => main.transformer.object && main.sceneObjects[0].parent === main.selectionGroup);
+        await page.waitForTimeout(700);
+        await rotate();
+        await check('drag');
+        await commit('32', 'Enter');
+        await page.locator('.contextual-properties-button').click();
+        const back = page.locator('.pyramid-inspector-v2-back:visible');
+        await back.waitFor();
+        assert.equal(await page.locator('.transform-label:visible').count(), 0);
+        await page.waitForTimeout(1600);
+        await back.click();
+        await page.waitForFunction(() => !main.activeContextualTool && main.transformer.object);
+        await page.waitForTimeout(1700); // Camera return includes a delayed tween.
+        assert.equal(await page.locator('.transform-label:visible').count(), 0);
+        await check('back');
+        const pose = () => page.evaluate(() => window.worldVertices(main.sceneObjects[0]).map(v => v.toArray()));
+        const restored = await pose();
+        await page.locator('#rotate-label-Z input').evaluate(input => {
+            input.value = '48';
+            input.dispatchEvent(new KeyboardEvent('keydown', {keyCode: 13, bubbles: true}));
+        });
+        assert.deepEqual(await pose(), restored);
+        await rotate();
+        await commit('-27', 'Enter');
+        await commit('16', 'Tab');
+        await page.locator('.rotation-label.show input').press('Enter');
+        await check('Enter after Tab');
+        await page.mouse.click(220, 320);
+        await page.waitForFunction(() => !main.selectedObjects.length);
+        await check('deselected');
     } finally {
         await browser.close();
     }

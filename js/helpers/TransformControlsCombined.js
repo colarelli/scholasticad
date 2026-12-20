@@ -1492,78 +1492,48 @@
 		}
 
 		$("#main").on("keydown" + labelsEventNamespace, ".rotation-label .input-number", function(event){
-			switch(event.keyCode){
-				case 9: //tab
-					event.preventDefault();
-					event.stopPropagation();
-					
-					scope.endEvent.refreshLabels = false;
-					
-					var axis = $(this).closest(".transform-label").data("axis");
-					var rotationTarget = getRotationLabelTarget();
-					
-				if(rotationTarget){
-					rotationTarget.rotation.copy(
-						new THREE.Euler(
-							THREE.Math.degToRad($("#rotate-label-X .input-number").val()) - rotationTarget.children[0].rawTransform.rotation.x,
-							THREE.Math.degToRad($("#rotate-label-Y .input-number").val()) - rotationTarget.children[0].rawTransform.rotation.y,
-							THREE.Math.degToRad($("#rotate-label-Z .input-number").val()) - rotationTarget.children[0].rawTransform.rotation.z,
-							"XYZ"
-						)
-					);
-				}
-					
-					//var isTouch = (typeof(event.touches) != "undefined");
+			if(event.keyCode !== 9 && event.keyCode !== 13) return;
+			var rotationTarget = getRotationLabelTarget();
+			if(!rotationTarget || !$(this).closest(".rotation-label.show.active").length) return;
+			event.preventDefault();
 
-					scope.hideEditableQuotas();
+			// Hover can change the gizmo mode while the numeric editor is open.
+			_mode = "rotate";
+			var base = rotationTarget.children[0].rawTransform.rotation;
+			rotationTarget.rotation.set(
+				THREE.Math.degToRad($("#rotate-label-X .input-number").val()) - base.x,
+				THREE.Math.degToRad($("#rotate-label-Y .input-number").val()) - base.y,
+				THREE.Math.degToRad($("#rotate-label-Z .input-number").val()) - base.z,
+				"XYZ"
+			);
 
+			if(event.keyCode === 9){
+				event.stopPropagation();
+				scope.endEvent.refreshLabels = false;
+				var axis = $(this).closest(".transform-label").data("axis");
+				scope.hideEditableQuotas();
 
-					_gizmo[ "rotate" ].traverse(function(child){
-						if(child.gizmoType == "quota" && child.axis == scope.nextForTab[axis]){
-							var childPos = new THREE.Vector3();
-							child.getWorldPosition(childPos);
-							childPos.add(scope.quotasTranslations["rotate"][scope.nextForTab[axis]]);
+				_gizmo[ "rotate" ].traverse(function(child){
+					if(child.gizmoType == "quota" && child.axis == scope.nextForTab[axis]){
+						var childPos = new THREE.Vector3();
+						child.getWorldPosition(childPos);
+						childPos.add(scope.quotasTranslations["rotate"][scope.nextForTab[axis]]);
 
-							var pointDrag = scope.getScreenXY(childPos);
-							var inputField = $("#rotate-label-"+scope.nextForTab[axis]);
-							inputField
-								.addClass("show active")
-								.offset({ 
-									top 	: pointDrag.y - (inputField.height()) + $("#draw-area").offset().top, 
-									left 	: pointDrag.x 
-								});
+						var pointDrag = scope.getScreenXY(childPos);
+						var inputField = $("#rotate-label-"+scope.nextForTab[axis]);
+						inputField
+							.addClass("show active")
+							.offset({
+								top 	: pointDrag.y - (inputField.height()) + $("#draw-area").offset().top,
+								left 	: pointDrag.x
+							});
 
-							inputField.find(".input-number").focus().select();
-						}
-					});	
-
-					scope.dispatchEvent(objectChangedLabelsEvent);
-					scope.dispatchEvent(changeEvent);
-
-					//$("#rotate-label-"+scope.nextForTab[axis]).addClass("show active");
-		
-				break;
-				case 13: //invio
-					event.preventDefault();
-					var rotationTarget = getRotationLabelTarget();
-				if(rotationTarget){
-					rotationTarget.rotation.copy(
-						new THREE.Euler(
-							THREE.Math.degToRad($("#rotate-label-X .input-number").val()) - rotationTarget.children[0].rawTransform.rotation.x,
-							THREE.Math.degToRad($("#rotate-label-Y .input-number").val()) - rotationTarget.children[0].rawTransform.rotation.y,
-							THREE.Math.degToRad($("#rotate-label-Z .input-number").val()) - rotationTarget.children[0].rawTransform.rotation.z,
-							"XYZ"
-						)
-					);
-				} else {
-					return;
-				}
-					
-					scope.dispatchEvent(objectChangedLabelsEvent);
-					scope.dispatchEvent(changeEvent);
-					
-				break;
+						inputField.find(".input-number").focus().select();
+					}
+				});
 			}
+			scope.dispatchEvent(objectChangedLabelsEvent);
+			scope.dispatchEvent(changeEvent);
 		});
 
 		$("#main").on("keydown" + labelsEventNamespace, ".axis-label .input-number", function(event){

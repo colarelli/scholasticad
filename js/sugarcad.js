@@ -16597,6 +16597,8 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				
 			}
 			
+			// Helpers read matrixWorld before render, after the ground clamp.
+			$scope.selectionGroup.updateMatrixWorld();
 			$scope.ruler.update(null,true);
 			//$scope.transformerLabels.update();
 			$scope.updateProjections();
@@ -19570,6 +19572,7 @@ sugarcadApp.controller('contextualToolsController',function($scope, $rootScope,l
 
 					$scope.$parent.prevCameraPos.copy($scope.camera.position.clone());
 					$scope.$parent.activeContextualTool = "settings";
+					$scope.$parent.transformer.hideEditableQuotas();
 					
 					$scope.selectionGroup.flush();
 					//deseleziono tutti gli elementi
