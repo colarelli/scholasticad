@@ -28,6 +28,7 @@ On the **workplane**, you can use a plan or elevation as a background, set dimen
 | --- | --- |
 | **Basic solids** | Build with cubes, cylinders, prisms and other parametric solids. Edit their dimensions in the properties panel or import a 3D model. |
 | **Mathematics** | Create patterns and symmetries using translations, rotations and reflections. Program a shape using Blockly blocks. |
+| **Art and Architecture** | Use [Arches](docs/archi.md) (beta) to adjust the span and rise of an arch and compare its profile with examples from the architectural catalogue. |
 | **Drawing** | Draw freehand, extrude a path, revolve a profile to make a solid or connect two points with [Line](docs/linea.md). |
 | **Text** | Create 3D lettering with Latin, Bengali, Arabic and Chinese characters. |
 | **Ready-made shapes** | Customise stars and hearts or design measuring tools such as rulers and set squares. |
@@ -41,7 +42,7 @@ The **Journal** collects notes, model views and audio recordings. Print it or do
 
 ### Saving and 3D printing
 
-Save an **SPJ project** to reopen the editable model and its Journal. For 3D printing, export an **STL** or, in the beta, a [3MF file with colours and components](docs/export-3mf.md). The beta also includes [Arches](docs/archi.md) for designing and comparing architectural profiles.
+Save an **SPJ project** to reopen the editable model and its Journal. For 3D printing, export an **STL** or, in the beta, a [3MF file with colours and components](docs/export-3mf.md).
 
 ## Four principles behind ScholastiCAD
 
@@ -109,9 +110,15 @@ Feedback from classrooms, bug reports, translations, documentation and code cont
 
 Teachers and schools interested in classroom trials can also use the [project website](https://www.scholafabra.com/scholasticad/).
 
-## Origins and license
+## Credits and acknowledgements
 
 ScholastiCAD builds on **SugarCAD**, originally developed by Alessandro Ferrini (INDIRE). It continues that work within the Schola Fabra educational project.
+
+We thank **Oriana Persico**, **HER She Loves Data**, **Agnese Romano** and teachers **Paolo Carsetti** and **Riccardo Massimi** for their feedback and suggestions during the workshops.
+
+Special thanks to the students of **IC Simonetta Salacone** in Rome and their families.
+
+## Licence
 
 ScholastiCAD is distributed under the **GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later)**. See the [licence](LICENSE) and [trademark notice](img/TRADEMARKS.md).
 

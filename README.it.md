@@ -28,6 +28,7 @@ Sul **piano di lavoro** puoi usare una pianta o un alzato come sfondo, impostare
 | --- | --- |
 | **Solidi di base** | Costruire con cubi, cilindri, prismi e altri solidi parametrici. Modificare le dimensioni dalle proprietà o importare un modello 3D. |
 | **Matematica** | Creare ripetizioni e simmetrie con traslazioni, rotazioni e riflessioni. Programmare la costruzione di una forma con i blocchi di Blockly. |
+| **Arte e Architettura** | Progettare [Archi](docs/archi.md) (beta), variarne la luce e la freccia e confrontare i profili con le opere del catalogo. |
 | **Disegno a mano** | Disegnare a mano libera, estrudere un tracciato, ruotare un profilo per ottenere un solido di rivoluzione o collegare due punti con [Linea](docs/linea.md). |
 | **Testo** | Creare scritte tridimensionali con caratteri latini, bengali, arabi e cinesi. |
 | **Disegni pronti** | Personalizzare forme come stelle e cuori o progettare strumenti graduati come il righello e la squadra. |
@@ -41,7 +42,7 @@ Il **Diario** raccoglie appunti, viste del modello e registrazioni audio. Puoi s
 
 ### Salvataggio e stampa 3D
 
-Salva il **progetto SPJ** per riaprire il modello modificabile insieme al Diario. Per la stampa 3D esporta un **STL** oppure, in beta, un [3MF con colori e componenti](docs/export-3mf.md). La beta comprende anche lo strumento [Archi](docs/archi.md) per progettare e confrontare profili architettonici.
+Salva il **progetto SPJ** per riaprire il modello modificabile insieme al Diario. Per la stampa 3D esporta un **STL** oppure, in beta, un [3MF con colori e componenti](docs/export-3mf.md).
 
 ## I quattro assi del progetto
 
@@ -109,9 +110,15 @@ Sono benvenuti i riscontri delle classi, le segnalazioni di problemi, le traduzi
 
 Docenti e scuole interessati alla sperimentazione in classe possono contattarci attraverso il [sito del progetto](https://www.scholafabra.com/scholasticad/).
 
-## Origini e licenza
+## Crediti e ringraziamenti
 
 ScholastiCAD prosegue il lavoro di **SugarCAD**, sviluppato originariamente da Alessandro Ferrini (INDIRE), nell’ambito del progetto educativo Schola Fabra.
+
+Ringraziamo **Oriana Persico**, **HER She Loves Data**, **Agnese Romano** e i professori **Paolo Carsetti** e **Riccardo Massimi** per le osservazioni e i suggerimenti durante i laboratori.
+
+Un grazie speciale alle studentesse e agli studenti dell’**IC Simonetta Salacone di Roma** e alle loro famiglie.
+
+## Licenza
 
 ScholastiCAD è distribuito secondo la **GNU Affero General Public License, versione 3 o successiva (AGPL-3.0-or-later)**. Consulta la [licenza](LICENSE) e le [condizioni d’uso dei marchi](img/TRADEMARKS.md).
 
