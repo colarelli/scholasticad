@@ -25,17 +25,27 @@ self.onmessage = async ({data: m}) => {
                 signature = '';
             }
             const files = depthFiles(m.dtype);
-            const hits = await depthCacheHits([m.dtype]);
+            const useCache = lib.env.useBrowserCache;
+            const hits = m.parts ? new Set(files) : useCache ? await depthCacheHits([m.dtype]) : new Set();
             const weights = files.at(-1);
             phase('model', {cached: files.every(file => hits.has(file))});
             const waiting = new Set(files);
             const urls = new Map(files.map(file => [depthFileURL(file), file]));
             const headers = new Map();
             const fetchResource = self.fetch;
+            lib.env.useBrowserCache = useCache && !m.parts;
             // Transformers reports the same callback sequence for cached and fetched bodies.
             // Observe only this model's HTTP responses, without changing request options.
             self.fetch = async (input, options) => {
                 const file = urls.get(input?.url ?? String(input));
+                if (m.parts && file) {
+                    const blob = m.parts[file];
+                    if (!blob) throw Error('Missing local model asset');
+                    return new Response(blob, {headers: {'Content-Length': blob.size}});
+                }
+                if (m.parts && String(input?.url ?? input).startsWith(lib.env.localModelPath)) {
+                    return new Response(null, {status: 404});
+                }
                 if (!file) return fetchResource.call(self, input, options);
                 try {
                     const response = await fetchResource.call(self, input, options);
@@ -64,6 +74,7 @@ self.onmessage = async ({data: m}) => {
                 });
             } finally {
                 self.fetch = fetchResource;
+                lib.env.useBrowserCache = useCache;
             }
             signature = sig;
         }

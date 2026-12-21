@@ -8,6 +8,28 @@ Il blocco codice dell’installer, il lockfile e le licenze documentano l’inst
 
 L’interfaccia autonoma usa due dizionari locali, italiano e inglese. Il CAD passa la lingua nell’URL. L’accesso diretto usa la preferenza del selettore oppure la lingua principale del browser. Il cambio agisce nella stessa pagina.
 
+### Un modello per la classe
+
+1. Apri **Modello AI** e scegli Q8 (circa 27 MB) o FP32 (circa 99 MB). Premi **Scarica o usa dalla cache**, poi **Esporta per la classe**. Salva il file `.scaimodel` in una cartella condivisa.
+2. Su ciascun PC seleziona **Carica da file** e apri il pacchetto. Il laboratorio verifica la revisione e le impronte SHA-256 prima di attivarlo. Dopo **Genera il rilievo** confronta i risultati della stessa foto con le due precisioni, a parità di profilo e ritagli.
+3. Il modello attivo resta in memoria nella scheda anche se la cache è disabilitata o i pesi vengono rimossi. **Torna in automatico** riattiva la scelta ordinaria e gli eventuali download. Dopo un ricaricamento la modalità torna automatica. Per vincolare la precisione riapri il pacchetto.
+
+Il pacchetto contiene una riga JSON UTF-8 con origine, licenza, revisione e indice, seguita da configurazioni, pesi ONNX e testo Apache 2.0. Sono accettate soltanto le versioni previste da `assets.lock.json`. Dopo un aggiornamento incompatibile esporta di nuovo il pacchetto. La verifica richiede HTTPS o loopback e accesso al manifesto del laboratorio. L’applicazione, il motore di esecuzione e SlimSAM restano separati. La cache del browser è facoltativa e può essere cancellata dal sistema.
+
+### Kit aula senza rete
+
+Il kit è un’edizione autonoma del laboratorio Alfa. Include HTML statico, esempi, motore JS/WASM, Depth Anything V2 Small (Q8 e FP32), SlimSAM (FP32 e FP16), licenze e avviatore Windows. Il CAD completo resta separato. Per la classe segui [LEGGIMI](offline/LEGGIMI.txt).
+
+Per preparare lo ZIP su Windows servono gli asset installati, Python 3.11+, PHP CLI e il compilatore C# di .NET Framework. Dalla cartella del laboratorio esegui il comando seguente, scegliendo un percorso di uscita esterno al checkout pubblico.
+
+```powershell
+python offline/build.py D:/Aula/ScholastiCAD-Aula.zip --php C:/xampp/php/php.exe
+```
+
+La build non accede alla rete. Verifica gli asset rispetto al lockfile, genera la pagina con PHP CLI e compila nell’avviatore l’elenco dei file con le impronte SHA-256. Distribuisci soltanto lo ZIP da una fonte fidata. Le impronte verificano l’integrità dei file del laboratorio rispetto all’avviatore. L’eseguibile è privo di firma digitale.
+
+Dopo l’estrazione, `Aula.exe` verifica la copia e serve soltanto i file previsti su `127.0.0.1` con una porta assegnata dal sistema. Il parametro `--no-browser` stampa l’indirizzo senza aprire il browser. Le sessioni non richiedono cache preesistenti. Usa una cartella locale persistente o una chiavetta per rendere il laboratorio indipendente anche dalla rete scolastica. Le versioni online e offline usano gli stessi file `.scaimodel`.
+
 ### Primo utilizzo e avanzamento AI
 
 Il pannello **Genera il rilievo** distingue il caricamento delle librerie, la lettura del modello, l’inizializzazione, l’analisi dell’immagine e la costruzione con aggiornamento dell’anteprima. L’analisi multiscala indica il ritaglio in corso. L’anteprima rimane visibile e può mostrare un risultato provvisorio o precedente. Al termine restano lo stato compatto e i tempi consultabili nella diagnostica.
