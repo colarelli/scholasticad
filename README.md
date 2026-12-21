@@ -1,61 +1,64 @@
-# ScholastiCAD
+<p align="center">
+  <img src="img/logo-schad-color.png" width="82" alt="">
+</p>
+<h1 align="center">ScholastiCAD</h1>
+<p align="center"><strong>3D CAD for schools, shaped by classroom practice.</strong></p>
+<p align="center">
+  English · <a href="README.it.md">Italiano</a> &nbsp; / &nbsp;
+  <a href="https://www.scholafabra.com/scholasticad/app/"><strong>Launch ScholastiCAD</strong></a> · <a href="#try-it-in-class">Try it in class</a> · <a href="#run-locally">Run locally</a>
+</p>
 
-**Open-source, browser-based 3D CAD for education.**
+Use ScholastiCAD to reconstruct a building from a floor plan, design a ruler for a 3D printer or turn a drawing into a bas-relief. As you build, you can check dimensions, explore the maths behind a shape and record your decisions in the **Journal**.
 
-[![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
+**Open source** · Runs in your browser without an account · Save projects on your device · Interface in 11 languages
 
-English · [Italiano](README.it.md)
+![The Mausoleum of Saint Helena in ScholastiCAD, with a section drawing behind the model and the basic solids on the right.](https://www.scholafabra.com/scholasticad/hero-screenshot.png)
 
-ScholastiCAD is a 3D modelling environment designed for schools. It brings together geometry, visual programming and digital fabrication, helping students not only build models but also explore, explain and document how they are constructed.
+## Eight niches. Do you turn 45° or 90°?
 
-Developed within [Schola Fabra](https://www.scholafabra.com/), the project grows out of real classroom practice. Its core modelling workflow runs in the browser, without mandatory accounts or cloud storage.
+The [floor plan of the Mausoleum of Saint Helena](https://www.hi-storia.it/atlas/index.html#materiali) shows eight evenly spaced niches. It’s tempting to divide 360° by eight. But lay one copy of the plan over another and turn the top sheet by 45°. A rectangular niche now sits over a semicircular one.
 
-**[Launch ScholastiCAD](https://www.scholafabra.com/scholasticad/app/)** · [Project website](https://www.scholafabra.com/scholasticad/) · [Run locally](#run-locally)
+The next niche is **45°** away. To reach the next niche of the same shape, you need a quarter turn, **90°**.
 
-![ScholastiCAD workspace showing a cube, a sphere and a cylinder on the 3D grid](docs/media/scholasticad-viewport.png)
+**How did you work it out?** It’s hard to tell from the finished model why you needed both angles. ScholastiCAD grew out of [Schola Fabra](https://www.scholafabra.com/) workshops to help students share the reasoning behind their designs. With **Isometries**, you can show what changes when you go from eight elements to four. In the **Journal**, you can put your first prediction alongside a view of the model and discuss it with the class.
 
-## Features
+## Try it in class
 
-| Area | Capabilities |
+1. [Launch ScholastiCAD](https://www.scholafabra.com/scholasticad/app/) and open [anello-nicchia.spj](https://www.hi-storia.it/atlas/classe-disegno/anello-nicchia.spj). Select the box and the rounded roof, then choose **Union**. The resulting solid defines the space you’ll cut out of the wall.
+2. With the solid selected, choose **Isometries → Rotation**. Select the **Z axis** and set **Distance from axis** to **74.3 mm**. Look down at the preview as you change **Number of elements** from **8** to **4**. Which positions are now empty?
+3. Set **Angular offset** to **45°** to see where the semicircular niches will go. Reset the offset to **0°** and confirm. In the **Journal**, use **Capture screenshot** and leave instructions for another pair to build the second set.
+
+![The rotation preview over the floor plan. One pink solid and three blue copies sit at 90° intervals around the vertical axis.](https://www.scholafabra.com/scholasticad/home-sperimenta-isometria.jpg)
+
+*In this screenshot from the lesson, the floor plan has been added as a background and each solid has been turned 90° about its own axis.*
+
+The [full Hi-Storia lesson](https://www.hi-storia.it/atlas/classe-disegno/) (in Italian) includes project files for each stage and shows how to cut both sets of niches out of the walls.
+
+## What you can do
+
+| In the classroom | In ScholastiCAD |
 | --- | --- |
-| 3D modelling | Parametric solids, dimension editing and Boolean operations. |
-| Geometry | Alignment, translations, rotations and reflections. |
-| Shape construction | Freehand drawing, path extrusion and solids of revolution. |
-| Computational thinking | Visual programming with Blockly. |
-| Image-based modelling | [Relief from colour regions](docs/rilievo-a-campiture.md) and an experimental AI-based depth lab. |
-| Learning documentation | An integrated journal for recording reasoning and model views. |
-| Project files and fabrication | Save and reopen SPJ project files; export STL files for 3D printing and [3MF files in beta](docs/export-3mf.md). |
-| Local use | Work with local project files without a mandatory account or cloud service. |
-| Internationalisation | User interface available in 11 languages. |
+| Build to scale | Use a plan or elevation as a background. Set the dimensions of parametric solids, align them, join them or subtract one from another. |
+| Explore geometry | Unfold a prism into its net, highlight the surfaces in a formula or work backwards from an area to find a length. |
+| Design an object | Extrude a path, revolve a profile to make a vase or use [Line](docs/linea.md) to build a straight section between two points. |
+| Create a pattern | Repeat a shape by translation, rotation or reflection. Use **Blockly** to write a program that generates a shape. |
+| Give a drawing depth | Turn [colour regions into a relief](docs/rilievo-a-campiture.md) by assigning a different height to each colour. |
+| Record your work | Collect notes, pictures and audio recordings in the **Journal**. Print it or download a blank notebook to fill in by hand. |
 
-## Designed for learning
+Save an **SPJ project** to keep editing the model and its Journal. For 3D printing, export an **STL** or, in the beta, a [3MF file with colours and components](docs/export-3mf.md). The beta also lets you [design arches](docs/archi.md) and compare their profiles.
 
-ScholastiCAD is intended for teachers, students, makers and educational laboratories. Rather than treating education as a simplified version of professional CAD, the project uses classroom activities as a starting point for software design.
+## Four principles behind ScholastiCAD
 
-Four principles guide its development:
+Classroom activities guide the development of [ScholastiCAD](https://www.scholafabra.com/scholasticad/) in four directions. The linked essays are in Italian.
 
-- **Local and open:** give users control over their files and the software they use.
-- **Collaborative:** explore ways to support peer feedback, shared construction and group work.
-- **Beyond the screen:** connect digital modelling with paper drawings, physical measurements, objects and fabrication.
-- **Education first:** design tools around learning activities, mathematical concepts and classroom needs.
-
-These are design directions, not a claim that every planned capability is already implemented. Read more on the [project website](https://www.scholafabra.com/scholasticad/) (Italian).
-
-### Try a classroom activity
-
-**Equal volume, different shapes.** Construct a cube and a cylinder with the same volume. Adjust their dimensions, record the formulas and reasoning in the journal, and attach a model view. Save the SPJ project or export an STL file for fabrication.
-
-For a longer, real-world project, see the [Mausoleum of Saint Helena modelling activity](https://www.hi-storia.it/atlas/classe-disegno/) (Italian), which uses plans and elevations to reconstruct a historical building.
+- **[Local and open](https://www.scholafabra.com/scholasticad/vicino.html)** — Schools can run the software locally. Students and teachers choose where to keep their files.
+- **[Working together](https://www.scholafabra.com/scholasticad/aggregativo.html)** — Two students at one computer can take turns as Guide and Reviewer and leave each other notes in the Journal.
+- **[Across media](https://www.scholafabra.com/scholasticad/transmediale.html)** — Start with paper and a ruler, build a digital model, then take the printed part back to the bench to measure it.
+- **[Teaching and learning](https://www.scholafabra.com/scholasticad/didattico.html)** — How long is the edge of a cube with a volume of 1,000 mm³? Enter the volume and follow the calculation before applying the new dimension.
 
 ## Run locally
 
-### Requirements
-
-- Git, to clone the repository.
-- PHP available from the command line.
-- A desktop browser with WebGL support.
-
-### Quick start
+You’ll need Git, PHP on the command line and a desktop browser with WebGL support.
 
 ```sh
 git clone https://github.com/colarelli/scholasticad.git
@@ -67,23 +70,26 @@ Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in your browser.
 
 The CAD libraries are included in the repository. The local PHP server is sufficient for core modelling, the journal, and opening and saving local projects. Sharing projects through links requires a separately configured service.
 
-The PHP development server is intended for local development, not public production hosting.
+Use the PHP development server for local work only.
 
-### Experimental lab: AI depth estimation
+<details>
+<summary>Optional AI depth estimation lab (alpha)</summary>
 
-The depth estimation lab is an optional alpha feature. Prepare its assets from the repository root:
+The lab runs locally and in the beta. With Python 3.11 or later and curl installed, run the following command from the repository root.
 
 ```sh
 python labs/depth-relief/install-assets.py
 ```
 
-Open the AI depth estimation tool in the image-to-relief section of the application. Inference runs on the device; the lab exports an STL file that can be imported into the CAD workspace.
+Open **Image to bas-relief → Estimated depth (AI)**. The model runs on your device. Import the resulting STL file into the CAD workspace.
 
 See the [depth relief lab documentation](labs/depth-relief/README.md) for details.
 
+</details>
+
 ## Development
 
-The application uses a browser-based JavaScript stack with Three.js, AngularJS and Blockly, alongside PHP for serving the application.
+ScholastiCAD uses Three.js for 3D graphics, AngularJS for the interface and Blockly for visual programming. PHP serves the application.
 
 | Path | Contents |
 | --- | --- |
@@ -94,7 +100,7 @@ The application uses a browser-based JavaScript stack with Three.js, AngularJS a
 | [`docs/`](docs/) | Documentation and project media. |
 | [`.github/workflows/checks.yml`](.github/workflows/checks.yml) | Automated PHP syntax checks and selected geometry and file integrity tests. |
 
-See the [checks workflow](.github/workflows/checks.yml) for the commands used by continuous integration.
+See the [changelog](CHANGELOG.md) for release notes.
 
 ## Contributing and support
 
@@ -111,6 +117,6 @@ Teachers and schools interested in classroom trials can also use the [project we
 
 ScholastiCAD builds on **SugarCAD**, originally developed by Alessandro Ferrini (INDIRE). It continues that work within the Schola Fabra educational project.
 
-ScholastiCAD is distributed under the **GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later)**. See [LICENSE](LICENSE).
+ScholastiCAD is distributed under the **GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later)**. See the [licence](LICENSE) and [trademark notice](img/TRADEMARKS.md).
 
 For third-party licenses and pending provenance checks, see [Third-party notices](THIRD_PARTY_NOTICES.md).
