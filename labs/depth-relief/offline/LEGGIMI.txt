@@ -1,0 +1,44 @@
+ScholastiCAD · Bassorilievo AI · Aula offline
+
+Windows
+1. Copia lo ZIP sul PC o su una chiavetta. Usa "Estrai tutto" in una cartella
+   con percorso breve, per esempio C:\Aula. Mantieni insieme i file estratti.
+2. Avvia Aula.exe. La verifica iniziale legge circa 210 MB dal disco.
+   Si apre il browser. Se necessario copia l'indirizzo mostrato nella finestra.
+3. Lascia aperta la finestra di Aula durante la lezione. Per terminare chiudi
+   la scheda del laboratorio e la finestra di Aula. Al prossimo avvio usa
+   di nuovo Aula.exe. La porta e quindi l'indirizzo possono cambiare.
+
+Occorrono un browser moderno (Chrome o Edge) e .NET Framework 4.8.
+L'eseguibile locale non è firmato. In un'aula gestita concorda l'uso con
+il tecnico. Non sono necessari diritti amministrativi per l'avvio ordinario.
+
+Alternativa con Python 3 (anche macOS e Linux)
+Dal terminale nella cartella estratta, esegui
+python -m http.server 8765 --bind 127.0.0.1 --directory lab
+Sui sistemi che lo richiedono usa python3. Apri http://127.0.0.1:8765/
+e termina con Ctrl+C. Questa alternativa non verifica i file all'avvio.
+Il doppio clic su index.html non avvia i moduli AI del browser.
+
+Lezione
+Usa un esempio o una foto e premi Genera il rilievo. Sui PC meno potenti
+scegli il profilo Leggero. Nel pannello Modello AI seleziona Q8 o FP32,
+premi Usa il modello incluso e rigenera il rilievo. Prova anche la selezione
+SlimSAM. Esporta il risultato in STL prima di chiudere. Salva i lavori in
+una cartella che sopravvive al ripristino dei PC.
+Il laboratorio autonomo include i modelli, il motore e gli esempi. Non
+richiede il CAD completo. Il CAD non è incluso. Le immagini restano locali.
+
+Windows quick start
+Extract the entire ZIP locally. Run Aula.exe and keep its window open.
+Open the displayed address if the browser does not open automatically.
+Use a sample or a photo, generate the relief and save your STL before closing.
+For macOS/Linux use the Python command above from the extracted folder.
+The kit includes the relief lab and its AI models, not the full CAD.
+
+Licenze e sorgenti / Licenses and source
+ScholastiCAD AGPL v3, vedi LICENSE. Il codice del laboratorio è in lab
+e i sorgenti di preparazione sono in source. Per librerie e modelli consulta
+lab/assets.lock.json, lab/assets/licenses e i README dei modelli.
+Transformers.js, Depth Anything V2 Small e SlimSAM · Apache 2.0
+ONNX Runtime Web · MIT. I riferimenti Internet servono solo per la provenienza.

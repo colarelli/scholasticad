@@ -12,7 +12,8 @@ export async function loadTransformers() {
     env.allowLocalModels = true;
     env.allowRemoteModels = false;
     env.localModelPath = modelsURL;
-    env.useBrowserCache = true;
+    // Portable launches use ephemeral origins. Avoid storing another copy at every launch.
+    env.useBrowserCache = !new URL(self.location.href).searchParams.has('offline');
     env.backends.onnx.wasm.wasmPaths = runtimeURL;
     env.backends.onnx.wasm.numThreads = 1;
     env.backends.onnx.wasm.proxy = false;

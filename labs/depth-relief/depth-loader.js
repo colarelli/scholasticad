@@ -15,6 +15,10 @@ const depthLoader = (() => {
 
     async function checkCache() {
         const generation = ++probe;
+        if (modelPanel.current()) {
+            get('depthFirstUse').hidden = true;
+            return;
+        }
         const device = get('backend').value;
         const dtype = get('dtype').value;
         const variants = dtype !== 'auto' ? [dtype] : device === 'auto' && navigator.gpu
@@ -85,7 +89,7 @@ const depthLoader = (() => {
         },
         phase,
         model(cached) {
-            phase('model', cached ? 'cached' : 'model');
+            phase('model', modelPanel.current() ? 'local' : cached ? 'cached' : 'model');
             state.cached = cached;
         },
         progress({loaded, total, cached}) {
