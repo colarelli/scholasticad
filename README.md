@@ -5,7 +5,7 @@
 <p align="center"><strong>3D CAD for schools, shaped by classroom practice.</strong></p>
 <p align="center">
   English · <a href="README.it.md">Italiano</a> &nbsp; / &nbsp;
-  <a href="https://www.scholafabra.com/scholasticad/app/"><strong>Launch ScholastiCAD</strong></a> · <a href="#try-it-in-class">Try it in class</a> · <a href="#run-locally">Run locally</a>
+  <a href="https://www.scholafabra.com/scholasticad/app/"><strong>Launch ScholastiCAD</strong></a> · <a href="#tools-and-sections">Tools and sections</a> · <a href="#run-locally">Run locally</a>
 </p>
 
 Use ScholastiCAD to reconstruct a building from a floor plan, design a ruler for a 3D printer or turn a drawing into a bas-relief. As you build, you can check dimensions, explore the maths behind a shape and record your decisions in the **Journal**.
@@ -14,38 +14,34 @@ Use ScholastiCAD to reconstruct a building from a floor plan, design a ruler for
 
 ![The Mausoleum of Saint Helena in ScholastiCAD, with a section drawing behind the model and the basic solids on the right.](https://www.scholafabra.com/scholasticad/hero-screenshot.png)
 
-## Eight niches. Do you turn 45° or 90°?
+## Why ScholastiCAD exists
 
-The [floor plan of the Mausoleum of Saint Helena](https://www.hi-storia.it/atlas/index.html#materiali) shows eight evenly spaced niches. It’s tempting to divide 360° by eight. But lay one copy of the plan over another and turn the top sheet by 45°. A rectangular niche now sits over a semicircular one.
+ScholastiCAD grew out of [Schola Fabra](https://www.scholafabra.com/) workshops. In a classroom, the finished model tells only part of the story. What did students measure? How did they spot a symmetry? What did they change after the first print?
 
-The next niche is **45°** away. To reach the next niche of the same shape, you need a quarter turn, **90°**.
+That’s why geometry tools and the Journal share the same workspace as the drawing tools. Students can connect a formula to the surface it describes, compare two designs and keep a record of their decisions with the model.
 
-**How did you work it out?** It’s hard to tell from the finished model why you needed both angles. ScholastiCAD grew out of [Schola Fabra](https://www.scholafabra.com/) workshops to help students share the reasoning behind their designs. With **Isometries**, you can show what changes when you go from eight elements to four. In the **Journal**, you can put your first prediction alongside a view of the model and discuss it with the class.
+## Tools and sections
 
-## Try it in class
+On the **workplane**, you can use a plan or elevation as a background, set dimensions in millimetres and inspect the model from different angles. Align solids, join them, split them or subtract one from another to cut a hole or recess.
 
-1. [Launch ScholastiCAD](https://www.scholafabra.com/scholasticad/app/) and open [anello-nicchia.spj](https://www.hi-storia.it/atlas/classe-disegno/anello-nicchia.spj). Select the box and the rounded roof, then choose **Union**. The resulting solid defines the space you’ll cut out of the wall.
-2. With the solid selected, choose **Isometries → Rotation**. Select the **Z axis** and set **Distance from axis** to **74.3 mm**. Look down at the preview as you change **Number of elements** from **8** to **4**. Which positions are now empty?
-3. Set **Angular offset** to **45°** to see where the semicircular niches will go. Reset the offset to **0°** and confirm. In the **Journal**, use **Capture screenshot** and leave instructions for another pair to build the second set.
-
-![The rotation preview over the floor plan. One pink solid and three blue copies sit at 90° intervals around the vertical axis.](https://www.scholafabra.com/scholasticad/home-sperimenta-isometria.jpg)
-
-*In this screenshot from the lesson, the floor plan has been added as a background and each solid has been turned 90° about its own axis.*
-
-The [full Hi-Storia lesson](https://www.hi-storia.it/atlas/classe-disegno/) (in Italian) includes project files for each stage and shows how to cut both sets of niches out of the walls.
-
-## What you can do
-
-| In the classroom | In ScholastiCAD |
+| Sidebar section | What you can do |
 | --- | --- |
-| Build to scale | Use a plan or elevation as a background. Set the dimensions of parametric solids, align them, join them or subtract one from another. |
-| Explore geometry | Unfold a prism into its net, highlight the surfaces in a formula or work backwards from an area to find a length. |
-| Design an object | Extrude a path, revolve a profile to make a vase or use [Line](docs/linea.md) to build a straight section between two points. |
-| Create a pattern | Repeat a shape by translation, rotation or reflection. Use **Blockly** to write a program that generates a shape. |
-| Give a drawing depth | Turn [colour regions into a relief](docs/rilievo-a-campiture.md) by assigning a different height to each colour. |
-| Record your work | Collect notes, pictures and audio recordings in the **Journal**. Print it or download a blank notebook to fill in by hand. |
+| **Basic solids** | Build with cubes, cylinders, prisms and other parametric solids. Edit their dimensions in the properties panel or import a 3D model. |
+| **Mathematics** | Create patterns and symmetries using translations, rotations and reflections. Program a shape using Blockly blocks. |
+| **Drawing** | Draw freehand, extrude a path, revolve a profile to make a solid or connect two points with [Line](docs/linea.md). |
+| **Text** | Create 3D lettering with Latin, Bengali, Arabic and Chinese characters. |
+| **Ready-made shapes** | Customise stars and hearts or design measuring tools such as rulers and set squares. |
+| **Image to bas-relief** | Assign different heights to the colour regions of an image to [create a relief](docs/rilievo-a-campiture.md). |
 
-Save an **SPJ project** to keep editing the model and its Journal. For 3D printing, export an **STL** or, in the beta, a [3MF file with colours and components](docs/export-3mf.md). The beta also lets you [design arches](docs/archi.md) and compare their profiles.
+### Geometry, the Journal and pair work
+
+Explore how lengths, areas and volumes relate in the **properties panel**. For example, unfold a prism into its net or highlight the faces that make up the lateral surface of a pyramid.
+
+The **Journal** collects notes, model views and audio recordings. Print it or download a blank notebook to fill in by hand. Use **Pair work** to take turns at one computer and leave instructions for the next person.
+
+### Saving and 3D printing
+
+Save an **SPJ project** to reopen the editable model and its Journal. For 3D printing, export an **STL** or, in the beta, a [3MF file with colours and components](docs/export-3mf.md). The beta also includes [Arches](docs/archi.md) for designing and comparing architectural profiles.
 
 ## Four principles behind ScholastiCAD
 

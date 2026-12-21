@@ -5,7 +5,7 @@
 <p align="center"><strong>Un CAD 3D nato a scuola, per la scuola.</strong></p>
 <p align="center">
   <a href="README.md">English</a> · Italiano &nbsp; / &nbsp;
-  <a href="https://www.scholafabra.com/scholasticad/app/"><strong>Apri ScholastiCAD</strong></a> · <a href="#prova-in-classe">Prova in classe</a> · <a href="#avvio-in-locale">Avvio in locale</a>
+  <a href="https://www.scholafabra.com/scholasticad/app/"><strong>Apri ScholastiCAD</strong></a> · <a href="#strumenti-e-sezioni">Strumenti e sezioni</a> · <a href="#avvio-in-locale">Avvio in locale</a>
 </p>
 
 Con ScholastiCAD puoi ricostruire un edificio a partire dalla pianta, progettare un righello da stampare in 3D o trasformare un disegno in un bassorilievo. Mentre modelli, puoi controllare le misure, esplorare le formule e raccontare nel **Diario** le scelte che hai fatto.
@@ -14,38 +14,34 @@ Con ScholastiCAD puoi ricostruire un edificio a partire dalla pianta, progettare
 
 ![Il Mausoleo di Sant’Elena in ScholastiCAD. Dietro il modello si vede la sezione dell’edificio, a destra i solidi di base.](https://www.scholafabra.com/scholasticad/hero-screenshot.png)
 
-## Otto nicchie. Si ruota di 45° o di 90°?
+## Perché ScholastiCAD
 
-Nella [pianta del Mausoleo di Sant’Elena](https://www.hi-storia.it/atlas/index.html#materiali) ci sono otto nicchie, disposte a intervalli regolari. Viene da dividere 360° per otto. Ma se sovrapponi due copie della pianta e ne ruoti una di 45°, una nicchia rettangolare finisce sopra una semicircolare.
+ScholastiCAD nasce nei laboratori di [Schola Fabra](https://www.scholafabra.com/). In classe, un modello finito racconta solo una parte del lavoro. Quali misure hanno preso gli studenti? Come hanno riconosciuto una simmetria? Cosa hanno cambiato dopo la prima stampa?
 
-La distanza angolare fra due nicchie vicine è **45°**. Per ritrovare una nicchia della stessa forma serve un quarto di giro, **90°**.
+Per questo gli strumenti di geometria e il Diario fanno parte dello stesso ambiente in cui si disegna. Si può passare da una formula alla superficie che descrive, confrontare due soluzioni e conservare nel progetto le ragioni di una scelta.
 
-**Come ci sei arrivato?** Dal modello finito è difficile capire perché siano serviti entrambi gli angoli. ScholastiCAD nasce nei laboratori di [Schola Fabra](https://www.scholafabra.com/) per aiutare chi progetta a mostrare anche il ragionamento. Con lo strumento **Isometrie** puoi far vedere cosa cambia quando passi da otto elementi a quattro. Nel **Diario** puoi affiancare la tua prima ipotesi a una vista del modello e discuterla con la classe.
+## Strumenti e sezioni
 
-## Prova in classe
+Sul **piano di lavoro** puoi usare una pianta o un alzato come sfondo, impostare le dimensioni in millimetri e osservare il modello da più punti di vista. Puoi allineare i solidi, unirli, dividerli o sottrarre una forma dall’altra per creare un foro o un incavo.
 
-1. Apri [ScholastiCAD](https://www.scholafabra.com/scholasticad/app/) e carica [anello-nicchia.spj](https://www.hi-storia.it/atlas/classe-disegno/anello-nicchia.spj). Seleziona il parallelepipedo e il tetto arrotondato, poi scegli **Unione**. Il solido ottenuto ha la forma del vuoto che scaverai nel muro.
-2. Con il solido selezionato, scegli **Isometrie → Rotazione**. Imposta l’asse **Z** e la distanza dall’asse a **74,3 mm**. Guarda l’anteprima dall’alto mentre passi da **8** a **4 elementi**. Quali posizioni restano libere?
-3. Imposta **Offset angolare** a **45°** per vedere dove andranno le nicchie semicircolari. Riporta l’offset a **0°** e conferma. Nel **Diario** usa **Cattura schermata** e lascia a un’altra coppia le istruzioni per costruire la seconda serie.
-
-![Anteprima di Isometrie sulla pianta del Mausoleo. Un solido rosa e tre copie azzurre sono disposti a 90° attorno all’asse verticale.](https://www.scholafabra.com/scholasticad/home-sperimenta-isometria.jpg)
-
-*Nella schermata della lezione la pianta è stata aggiunta come sfondo e ogni solido è ruotato di 90° su se stesso.*
-
-Nella [lezione completa di Hi-Storia](https://www.hi-storia.it/atlas/classe-disegno/) trovi i progetti delle varie fasi e i passaggi per sottrarre entrambe le serie di nicchie dalle mura.
-
-## Cosa puoi fare
-
-| In laboratorio | Con ScholastiCAD |
+| Sezione della barra laterale | Cosa puoi fare |
 | --- | --- |
-| Costruire in scala | Usa una pianta o un alzato come sfondo. Imposta le dimensioni dei solidi parametrici, allineali, uniscili o sottrai una forma dall’altra. |
-| Esplorare la geometria | Apri lo sviluppo piano di un prisma, individua le superfici a cui si riferisce una formula o ricava una misura a partire dall’area. |
-| Disegnare un oggetto | Estrudi un tracciato, ruota un profilo per ottenere un vaso o traccia un elemento rettilineo fra due punti con [Linea](docs/linea.md). |
-| Costruire un motivo | Ripeti un elemento per traslazione, rotazione o riflessione. Con i blocchi di **Blockly** puoi programmare la generazione di una forma. |
-| Dare spessore a un’immagine | Con [Rilievo a campiture](docs/rilievo-a-campiture.md) assegna altezze diverse alle zone di colore di un disegno. |
-| Documentare il lavoro | Raccogli testi, immagini e registrazioni audio nel **Diario**. Puoi stamparlo o scaricare un taccuino da compilare a mano. |
+| **Solidi di base** | Costruire con cubi, cilindri, prismi e altri solidi parametrici. Modificare le dimensioni dalle proprietà o importare un modello 3D. |
+| **Matematica** | Creare ripetizioni e simmetrie con traslazioni, rotazioni e riflessioni. Programmare la costruzione di una forma con i blocchi di Blockly. |
+| **Disegno a mano** | Disegnare a mano libera, estrudere un tracciato, ruotare un profilo per ottenere un solido di rivoluzione o collegare due punti con [Linea](docs/linea.md). |
+| **Testo** | Creare scritte tridimensionali con caratteri latini, bengali, arabi e cinesi. |
+| **Disegni pronti** | Personalizzare forme come stelle e cuori o progettare strumenti graduati come il righello e la squadra. |
+| **Da immagine a bassorilievo** | Assegnare altezze diverse alle zone di colore di un’immagine con [Rilievo a campiture](docs/rilievo-a-campiture.md). |
 
-Salva il **progetto SPJ** per riprendere il lavoro con il Diario. Per la stampa 3D esporta un **STL** oppure, in beta, un [3MF con colori e componenti](docs/export-3mf.md). Sempre in beta puoi [progettare archi](docs/archi.md) e confrontarne i profili.
+### Geometria, Diario e lavoro in coppia
+
+Nelle **proprietà dei solidi** puoi esplorare le relazioni fra misure, aree e volumi. Per esempio, puoi aprire lo sviluppo piano di un prisma o evidenziare le facce che compongono la superficie laterale di una piramide.
+
+Il **Diario** raccoglie appunti, viste del modello e registrazioni audio. Puoi stamparlo o scaricare un taccuino da compilare a mano. Con **Lavoro in coppia** puoi organizzare i turni alla stessa postazione e lasciare indicazioni a chi prosegue il progetto.
+
+### Salvataggio e stampa 3D
+
+Salva il **progetto SPJ** per riaprire il modello modificabile insieme al Diario. Per la stampa 3D esporta un **STL** oppure, in beta, un [3MF con colori e componenti](docs/export-3mf.md). La beta comprende anche lo strumento [Archi](docs/archi.md) per progettare e confrontare profili architettonici.
 
 ## I quattro assi del progetto
 
