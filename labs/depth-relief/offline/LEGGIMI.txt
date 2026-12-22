@@ -21,6 +21,8 @@ e termina con Ctrl+C. Questa alternativa non verifica i file all'avvio.
 Il doppio clic su index.html non avvia i moduli AI del browser.
 
 Lezione
+Apri "Come impara un’AI?" per cinque attività interattive su immagini,
+dati, pesi, quantizzazione e fonti storiche. Funzionano senza rete.
 Usa un esempio o una foto e premi Genera il rilievo. Sui PC meno potenti
 scegli il profilo Leggero. Nel pannello Modello AI seleziona Q8 o FP32,
 premi Usa il modello incluso e rigenera il rilievo. Prova anche la selezione

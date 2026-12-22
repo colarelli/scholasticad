@@ -4,7 +4,8 @@ const modelPanel = (() => {
     let active, operation, status = 'automatic', running = false;
     function draw() {
         get('packageStatus').textContent = labText('package.' + status);
-        get('packageVariant').textContent = active ? ' · ' + active.dtype.toUpperCase() : '';
+        get('lessonLink').href = 'lesson.html?fromLab=1&lang=' + document.documentElement.lang;
+        get('packageVariant').textContent = active ? active.dtype.toUpperCase() : labText('package.default');
         get('packageActions').disabled = !!operation || running;
         get('packageCancel').hidden = !operation || !['downloading', 'checking'].includes(status);
         get('packageExport').hidden = get('packageAuto').hidden = !active;

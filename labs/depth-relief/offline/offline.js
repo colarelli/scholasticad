@@ -1,7 +1,6 @@
 // Loaded only by the static classroom edition, before localization.js.
 Object.assign(labItalian, {
     'offline.title': 'Aula offline',
-    'package.title': 'Modello AI · Scegli o importa',
     'package.type': 'Versione inclusa',
     'package.download': 'Usa il modello incluso',
     'package.automatic': 'Automatico · Il laboratorio sceglie fra i modelli presenti sul PC.',
@@ -17,7 +16,6 @@ Object.assign(labItalian, {
 });
 Object.assign(labEnglish, {
     'offline.title': 'Offline classroom',
-    'package.title': 'AI model · Choose or import',
     'package.type': 'Included version',
     'package.download': 'Use included model',
     'package.automatic': 'Automatic · The lab chooses from models on this computer.',

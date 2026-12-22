@@ -8,10 +8,18 @@ Il blocco codice dell’installer, il lockfile e le licenze documentano l’inst
 
 L’interfaccia autonoma usa due dizionari locali, italiano e inglese. Il CAD passa la lingua nell’URL. L’accesso diretto usa la preferenza del selettore oppure la lingua principale del browser. Il cambio agisce nella stessa pagina.
 
+### Come impara un’AI?
+
+Il collegamento nel pannello di generazione apre `lesson.html?lang=it` in una scheda dedicata. Per condividere una singola attività aggiungi `#1` fino a `#5` all’URL, per esempio `lesson.html?lang=it#4` per la quantizzazione. La pagina usa soltanto `lesson.css` e `lesson.js`. Le illustrazioni e i calcoli sono esempi didattici locali e non richiedono i pesi o le immagini del laboratorio.
+
+Per distribuire la sola lezione esegui `python offline/build.py D:/Aula/Lezione-AI.zip --lesson-only`. Bastano Python 3.11+ per prepararla e un browser per leggerla. Estrai tutti i file e apri `lesson.html`. La lezione autonoma include le simulazioni. L’esperimento con foto reali richiede il laboratorio.
+
+Per un primo incontro chiedi agli studenti di ordinare i piani della scena e di motivare la risposta. Prosegui con la raccolta di dati e il peso da regolare. Per una classe tecnica confronta i livelli di quantizzazione a 7 e 8 bit, poi usa le due versioni del modello sulla stessa foto. Per storia o arte, confronta nel quinto passaggio ciò che è visibile nella fonte con le ipotesi e le scelte di stampa.
+
 ### Un modello per la classe
 
-1. Apri **Modello AI** e scegli Q8 (circa 27 MB) o FP32 (circa 99 MB). Premi **Scarica o usa dalla cache**, poi **Esporta per la classe**. Salva il file `.scaimodel` in una cartella condivisa.
-2. Su ciascun PC seleziona **Carica da file** e apri il pacchetto. Il laboratorio verifica la revisione e le impronte SHA-256 prima di attivarlo. Dopo **Genera il rilievo** confronta i risultati della stessa foto con le due precisioni, a parità di profilo e ritagli.
+1. Apri **Gestisci modello** e scegli Q8 (circa 27 MB) o FP32 (circa 99 MB). Premi **Prepara modello**, poi **Esporta per la classe**. Salva il file `.scaimodel` in una cartella condivisa.
+2. Su ciascun PC seleziona **Apri file .scaimodel…** e apri il pacchetto. Il laboratorio verifica la revisione e le impronte SHA-256 prima di attivarlo. Dopo **Genera il rilievo** confronta i risultati della stessa foto con le due precisioni, a parità di profilo e ritagli.
 3. Il modello attivo resta in memoria nella scheda anche se la cache è disabilitata o i pesi vengono rimossi. **Torna in automatico** riattiva la scelta ordinaria e gli eventuali download. Dopo un ricaricamento la modalità torna automatica. Per vincolare la precisione riapri il pacchetto.
 
 Il pacchetto contiene una riga JSON UTF-8 con origine, licenza, revisione e indice, seguita da configurazioni, pesi ONNX e testo Apache 2.0. Sono accettate soltanto le versioni previste da `assets.lock.json`. Dopo un aggiornamento incompatibile esporta di nuovo il pacchetto. La verifica richiede HTTPS o loopback e accesso al manifesto del laboratorio. L’applicazione, il motore di esecuzione e SlimSAM restano separati. La cache del browser è facoltativa e può essere cancellata dal sistema.
@@ -25,6 +33,8 @@ Per preparare lo ZIP su Windows servono gli asset installati, Python 3.11+, PHP 
 ```powershell
 python offline/build.py D:/Aula/ScholastiCAD-Aula.zip --php C:/xampp/php/php.exe
 ```
+
+Per offrire il kit dal laboratorio web, copia lo ZIP già verificato in `labs/depth-relief/assets/ScholastiCAD-Aula.zip` nello staging autorizzato. Il pannello **Kit per l’aula offline** compare solo quando il file è presente. PHP legge la dimensione sul server. Il browser richiede l’archivio solo al clic su **Scarica il kit ZIP**. La directory degli asset resta fuori da Git. Rigenera il kit dopo ogni aggiornamento del laboratorio o della lezione. Lo ZIP è un file statico accessibile direttamente a chi ne conosce l’indirizzo.
 
 La build non accede alla rete. Verifica gli asset rispetto al lockfile, genera la pagina con PHP CLI e compila nell’avviatore l’elenco dei file con le impronte SHA-256. Distribuisci soltanto lo ZIP da una fonte fidata. Le impronte verificano l’integrità dei file del laboratorio rispetto all’avviatore. L’eseguibile è privo di firma digitale.
 
