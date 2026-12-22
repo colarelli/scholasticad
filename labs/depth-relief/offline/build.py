@@ -31,7 +31,8 @@ def collect(php, scratch):
     names = """assets.lock.json asset-urls.mjs depth-model.mjs depth-worker.mjs
         sam-worker.mjs inference.mjs model-package.mjs laboratory.css strings-it.js
         strings-en.js localization.js examples.js raster.js mesh.js renderer.js
-        corrections.js diagnostics.js depth-loader.js model-panel.js laboratory.js"""
+        corrections.js diagnostics.js depth-loader.js model-panel.js laboratory.js
+        lesson.html lesson.css lesson.js"""
     files.update({name: LAB / name for name in names.split()})
     files["offline.js"] = HERE / "offline.js"
     html = subprocess.check_output(
@@ -58,6 +59,8 @@ def compile_launcher(files, scratch, compiler):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--lesson-only", action="store_true",
+                        help="Package the standalone lesson without models, PHP or launcher")
     parser.add_argument("--php", default="php")
     parser.add_argument("--csc", default=os.path.expandvars(
         r"%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"))
@@ -68,6 +71,14 @@ def main():
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as tmp:
         scratch = Path(tmp)
+        if args.lesson_only:
+            with ZipFile(scratch / "lesson.zip", "w", ZIP_DEFLATED) as kit:
+                for name in ("lesson.html", "lesson.css", "lesson.js"):
+                    kit.write(LAB / name, name)
+                kit.write(CAD / "LICENSE", "LICENSE")
+            (scratch / "lesson.zip").replace(output)
+            print(output, output.stat().st_size)
+            return
         files = collect(args.php, scratch)
         compile_launcher(files, scratch, args.csc)
         archive = scratch / "kit.zip"
