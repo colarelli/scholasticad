@@ -1,6 +1,7 @@
 const labEnglish = {
     "models.explore": "Explore and compare Q8 and FP32",
-    "journal.full": "The journal is full. Save your project before shortening the text.",
+    "journal.maps": "Q8 and FP32 depth maps with recorded points",
+    "journal.full": "The journal is full. Try without the image or with shorter text.",
     "journal.update": "Save changes",
     "journal.cancel": "Cancel edit",
     "journal.print": "Print / PDF",

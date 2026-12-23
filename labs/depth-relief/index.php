@@ -9,7 +9,7 @@ $offlineKit = PHP_SAPI === 'cli' && defined('SCHOLASTICAD_OFFLINE_BUILD');
 header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'");
 ?>
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title data-lab-text="estimated.depth.ai.alpha.scholasticad"></title><?php css_link('laboratory.css?lab-ui=14'); ?></head><body class="student10">
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title data-lab-text="estimated.depth.ai.alpha.scholasticad"></title><?php css_link('laboratory.css?lab-ui=15'); ?></head><body class="student10">
 <?php require __DIR__ . '/header.php'; ?>
 <main class="empty">
 <dialog id="projectDialog" aria-labelledby="projectTitle">
@@ -109,8 +109,8 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-uns
 </section>
 <div id="feedback"></div>
 <button class="primary" id="nextPhase"><span></span> →</button>
-<div class="file-note" id="notice"><span data-lab-text="alpha.lab.available.in.italian.and"></span></div></aside></div></main><?php script_tag('strings-it.js?lab-ui=13', '', ['defer' => true]); ?>
-<?php script_tag('strings-en.js?lab-ui=13', '', ['defer' => true]); ?>
+<div class="file-note" id="notice"><span data-lab-text="alpha.lab.available.in.italian.and"></span></div></aside></div></main><?php script_tag('strings-it.js?lab-ui=15', '', ['defer' => true]); ?>
+<?php script_tag('strings-en.js?lab-ui=15', '', ['defer' => true]); ?>
 <?php if ($offlineKit) script_tag('offline.js', '', ['defer' => true]); ?>
 <?php script_tag('localization.js?lab-ui=4', '', ['defer' => true]); ?>
 <?php script_tag('examples.js?lab-ui=4', '', ['defer' => true]); ?>
@@ -123,9 +123,9 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-uns
 <?php script_tag('depth-loader.js?lab-ui=6', '', ['defer' => true]); ?>
 <?php script_tag('laboratory.js?lab-ui=12' . ($offlineKit ? '&offline=1' : ''), '', ['defer' => true]); ?>
 <?php script_tag($assetRoot . 'js/project-journal-core.js', '', ['defer' => true]); ?>
-<?php script_tag('journal.js?lab-ui=14', '', ['defer' => true]); ?>
+<?php script_tag('journal.js?lab-ui=15', '', ['defer' => true]); ?>
 <?php script_tag('project.js?lab-ui=12', '', ['defer' => true]); ?>
 <?php script_tag('header.js?lab-ui=12', '', ['defer' => true]); ?>
-<?php script_tag('worksheet.js?lab-ui=14', '', ['defer' => true]); ?>
-<?php script_tag('model-lab.js?lab-ui=14', '', ['defer' => true]); ?>
+<?php script_tag('worksheet.js?lab-ui=15', '', ['defer' => true]); ?>
+<?php script_tag('model-lab.js?lab-ui=15', '', ['defer' => true]); ?>
 </body></html>

@@ -4,13 +4,22 @@ const labJournal = (() => {
     const dialog = $('labDiary');
     let notes = [], editing = null;
 
+    // Reuse the same artwork for journal actions anchored to an activity.
+    function decorate(button){
+        const icon=$('lab-journal').querySelector('svg').cloneNode(true);
+        icon.setAttribute('aria-hidden','true');
+        button.classList.add('journalAction');
+        button.prepend(icon);
+    }
     function validate(list = []) {
         if (!Array.isArray(list) || list.length > 200 || core.utf8Bytes(JSON.stringify(list)) > 300000)
             throw new Error('journal');
         return list.map(row => {
             const entry = core.normalizeEntry(row);
             if (!entry || !entry.text || entry.text.length > 4000 || entry.authors.join(', ').length > 320 ||
-                entry.image || entry.audio || entry.spjSnapshot) throw new Error('journal');
+                (row.image != null && (!entry.image || entry.image.sizeBytes>100000 ||
+                    !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(entry.image.dataUrl))) ||
+                entry.audio || entry.spjSnapshot) throw new Error('journal');
             return entry;
         });
     }
@@ -34,6 +43,12 @@ const labJournal = (() => {
             const body=document.createElement('p');
             body.textContent=note.text;
             row.append(title,body);
+            if(note.image){
+                const img=document.createElement('img');
+                img.src=note.image.dataUrl;
+                img.alt=labText('journal.maps');
+                row.append(img);
+            }
             function action(key,fn){
                 const b=document.createElement('button');
                 b.textContent=labText('journal.'+key);
@@ -59,7 +74,7 @@ const labJournal = (() => {
     }
     $('writeNote').onsubmit=event=>{
         event.preventDefault();
-        const {entry}=core.createEntry({authors:$('noteAuthors').value.split(','),text:$('noteText').value},
+        const {entry}=core.createEntry({authors:$('noteAuthors').value.split(','),text:$('noteText').value,image:editing?.image},
             editing?{id:editing.id,now:new Date(editing.createdAt)}:{});
         if(!entry){ $('noteError').textContent=labText('journal.invalid');return; }
         try {notes=validate(editing?notes.map(n=>n===editing?entry:n):[...notes,entry]);}
@@ -71,8 +86,8 @@ const labJournal = (() => {
     $('lab-journal').onclick=()=>{draw();dialog.showModal();};
     $('closeDiary').onclick=()=>dialog.close();
     $('printDiary').onclick=()=>window.print();
-    function append(authors,text){
-        const {entry}=core.createEntry({authors,text});
+    function append(authors,text,image){
+        const {entry}=core.createEntry({authors,text,image});
         if(!entry)return labText('journal.invalid');
         try { validate([...notes,entry]); }
         catch {return labText('journal.full');}
@@ -80,7 +95,7 @@ const labJournal = (() => {
         notes.push(entry);
         return '';
     }
-    return {append,entries:()=>notes,hasWork:()=>notes.length>0 || !!$('noteText').value.trim(),validate,replace(list){
+    return {decorate,append,entries:()=>notes,hasWork:()=>notes.length>0 || !!$('noteText').value.trim(),validate,replace(list){
         notes=list;
         $('noteAuthors').value='';
         reset();

@@ -7,6 +7,64 @@ function createWorksheet(t,number){
     let files, points, result, changed, saved;
     const field=(id,label,limit=500)=>`<label>${label}
         <textarea rows="2" maxlength="${limit}" id="${id}"></textarea></label>`;
+    // Capture only the rendered depth maps, never the source photo or model files.
+    function preview(){
+        const canvas=$('mapPreview');
+        canvas.hidden=!$('attachMaps').checked;
+        if(canvas.hidden)return;
+        const {width:w,height:h}=$('map-q8');
+        const scale=Math.min(344/w,320/h);
+        const width=w*scale,height=h*scale;
+        canvas.width=720;
+        canvas.height=Math.ceil(height)+48;
+        const ctx=canvas.getContext('2d');
+        ctx.fillStyle='#153447';
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.textAlign='center';
+        ctx.textBaseline='middle';
+        ctx.font='bold 20px sans-serif';
+        for(const [i,v] of ['q8','fp32'].entries()){
+            const mid=180+i*360;
+            ctx.fillStyle='white';
+            ctx.fillText(v.toUpperCase(),mid,20);
+            ctx.drawImage($('map-'+v),mid-width/2,40,width,height);
+            const labels=[];
+            for(const [key,{x,y}] of Object.entries(points)){
+                const px=mid-width/2+(x+.5)*scale, py=40+(y+.5)*scale;
+                const lx=clamp(px,mid-158,mid+158);
+                let ly=clamp(py+(py<40+height/2?31:-31),18,canvas.height-18);
+                if(labels.some(p=>Math.hypot(p.lx-lx,p.ly-ly)<36)){
+                    ly=clamp(py+(ly>py?-31:31),18,canvas.height-18);
+                }
+                labels.push({key,px,py,lx,ly});
+            }
+            if(labels.length===2 && Math.hypot(labels[0].lx-labels[1].lx,labels[0].ly-labels[1].ly)<36){
+                labels[1].lx+=labels[1].lx>mid?-42:42;
+            }
+            for(const {key,px,py,lx,ly} of labels){
+                const color=key==='A'?'#ad1150':'#006577';
+                ctx.beginPath();
+                ctx.moveTo(px,py);
+                ctx.lineTo(lx,ly);
+                for(const [stroke,size] of [['white',6],[color,3]]){
+                    ctx.strokeStyle=stroke;
+                    ctx.lineWidth=size;
+                    ctx.stroke();
+                }
+                for(const [cx,cy,r] of [[lx,ly,15],[px,py,4]]){
+                    ctx.beginPath();
+                    ctx.arc(cx,cy,r,0,Math.PI*2);
+                    ctx.strokeStyle='white';
+                    ctx.lineWidth=2;
+                    ctx.stroke();
+                    ctx.fillStyle=color;
+                    ctx.fill();
+                }
+                ctx.fillStyle='white';
+                ctx.fillText(key,lx,ly);
+            }
+        }
+    }
     function start(){
         clear();
         sheet.innerHTML=`
@@ -27,6 +85,10 @@ function createWorksheet(t,number){
             <h3>03 · ${t('Leggi le mappe','Read the maps')}</h3>
             <p id="sheetMean"></p>
             <div class="sheetRow">${['A','B'].map(k=>`<label>${t('Punto','Point')} ${k}<input id="place${k}" maxlength="80" placeholder="${t('Nome del dettaglio','Detail name')}"><span id="value${k}"></span></label>`).join('')}</div>
+            <div id="mapOption" hidden>
+                <label><input id="attachMaps" type="checkbox"> ${t('Allega le due mappe in formato ridotto con i punti registrati','Attach small copies of both maps with recorded points')}</label>
+                <canvas hidden id="mapPreview" role="img" aria-label="${labText('journal.maps')}"></canvas>
+            </div>
             ${field('observations',t('Che cosa hai osservato? Come controlleresti la stima?','What did you observe? How would you check the estimate?'),700)}
             <h3>04 · ${t('Scegli e spiega','Choose and explain')}</h3>
             ${field('choice',t('Quale versione useresti su dieci PC? Quanto spazio risparmieresti con Q8?','Which version would you use on ten PCs? How much space would Q8 save?'))}
@@ -39,6 +101,11 @@ function createWorksheet(t,number){
         </div>`;
         $('sheetPhoto').value=sourceName.slice(0,140);
         $('returnModels').onclick=()=>sheet.close();
+        labJournal.decorate($('saveSheet'));
+        $('attachMaps').onchange=()=>{
+            $('attachMaps').dataset.chosen='yes';
+            preview();
+        };
         $('saveSheet').onclick=save;
         $('printSheet').onclick=()=>window.print();
         sheet.oninput=markChanged;
@@ -66,9 +133,10 @@ function createWorksheet(t,number){
         }
         $('sheetMean').textContent=result?.mean||t('Torna al confronto, carica i due file e calcola le mappe. Le misure appariranno qui.','Return to the comparison, load both files and run the test. Measurements will appear here.');
         for(const k of ['A','B']){
-            $('value'+k).textContent=points[k]||t('Tocca la mappa e registra il punto.','Tap a map and record the point.');
+            $('value'+k).textContent=points[k]?.text||t('Tocca la mappa e registra il punto.','Tap a map and record the point.');
             $('point'+k).textContent=(points[k]?t('Sostituisci','Replace'):t('Registra','Record'))+' '+k;
         }
+        $('mapOption').hidden=!result;
         $('saveSheet').disabled=!result||saved;
     }
     function resetResults(){
@@ -96,11 +164,16 @@ function createWorksheet(t,number){
         add('prediction',t('Previsione','Prediction'));
         for(const k of ['A','B']){
             const name=$('place'+k).value.trim();
-            if(points[k]||name)text.push(k+' '+name+' · '+(points[k]||t('Punto non registrato','Point not recorded')));
+            if(points[k]||name)text.push(k+' '+name+' · '+(points[k]?.text||t('Punto non registrato','Point not recorded')));
         }
         add('observations',t('Osservazioni','Observations'));
         add('choice',t('Scelta','Choice'));
-        const error=labJournal.append($('sheetAuthors').value.split(','),text.join('\n'));
+        const canvas=$('mapPreview');
+        const image=$('attachMaps').checked?{
+            source:'canvas-capture',width:canvas.width,height:canvas.height,
+            dataUrl:canvas.toDataURL('image/jpeg',.78)
+        }:null;
+        const error=labJournal.append($('sheetAuthors').value.split(','),text.join('\n'),image);
         if(error){
             $('sheetStatus').textContent=error;
             $('sheetAuthors').reportValidity();
@@ -114,7 +187,7 @@ function createWorksheet(t,number){
     window.addEventListener('beforeprint',()=>{
         if(!sheet.open)return;
         sheet.querySelectorAll('.printAnswer').forEach(el=>el.remove());
-        for(const input of sheet.querySelectorAll('input,textarea')){
+        for(const input of sheet.querySelectorAll('input:not([type=checkbox]),textarea')){
             const copy=document.createElement('div');
             copy.className='printAnswer';
             copy.textContent=input.value;
@@ -124,7 +197,16 @@ function createWorksheet(t,number){
     window.addEventListener('afterprint',()=>sheet.querySelectorAll('.printAnswer').forEach(el=>el.remove()));
     return {
         start, clear, resetResults,
-        open(){update();sheet.showModal();sheet.scrollTop=0;},
+        open(fromMaps=false){
+            update();
+            if(result){
+                if(fromMaps && !saved && !$('attachMaps').dataset.chosen)$('attachMaps').checked=true;
+                preview();
+            }
+            sheet.showModal();
+            sheet.scrollTop=0;
+            if(fromMaps && $('sheetAuthors').value.trim())$('mapOption').scrollIntoView({block:'center'});
+        },
         canClose:()=>!changed||confirm(t('Chiudere e perdere la scheda non salvata?','Close and discard the unsaved worksheet?')),
         beforeRun:()=>!result||!changed||confirm(t('Una nuova prova cancella punti e osservazioni non salvati. Continuare?','A new test clears unsaved points and observations. Continue?')),
         file(v,bytes,largest){files[v]={mb:number(bytes/1e6,2),largest};},
@@ -134,7 +216,7 @@ function createWorksheet(t,number){
             update();
         },
         record(k,x,y,reading){
-            points[k]='(x '+x+', y '+y+') · '+reading;
+            points[k]={x,y,text:'(x '+x+', y '+y+') · '+reading};
             markChanged();
             update();
         }

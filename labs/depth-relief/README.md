@@ -46,13 +46,13 @@ In **Genera**, apri **Esplora e confronta Q8 e FP32**. Carica una versione per v
 
 Scegli un dettaglio e formula una previsione. **Confronta le mappe** usa due processi di calcolo consecutivi su CPU/WASM con gli stessi pixel, senza multiscala o modifiche della superficie. I tempi riguardano una singola inferenza per versione. Tocca una mappa o usa le frecce. Gli scarti puntuali usano i valori mostrati, lo scarto medio usa tutti i valori prima dell’arrotondamento. La mappa dello scarto amplifica le differenze di cinque volte e satura al bianco. Per verificare l’accuratezza serve una misura indipendente della scena.
 
-**Scheda di lavoro** è disponibile prima e dopo il calcolo. Scrivi gli autori, la foto e una previsione, poi premi **Torna al confronto**. Sulle mappe scegli due punti e usa **Registra A** e **Registra B**. In **Completa la scheda** dai un nome ai punti, annota le osservazioni e motiva la scelta del modello. Puoi stampare la scheda anche vuota.
+**Scheda di lavoro** è disponibile prima e dopo il calcolo. Scrivi gli autori, la foto e una previsione, poi premi **Torna al confronto**. Sulle mappe scegli due punti e usa **Registra A** e **Registra B**. In **Annota nel diario** dai un nome ai punti, annota le osservazioni e motiva la scelta del modello. Puoi stampare la scheda anche vuota.
 
-**Salva nel diario** aggiunge una traccia con i dati numerici e i testi. Le mappe e i pesi restano fuori dalla traccia. Per conservarla, salva il progetto .srelief con il dischetto. Alla riapertura potrai leggere o modificare la traccia nel diario. La scheda interattiva è temporanea. Per produrre il rilievo con il modello scelto, usa **Gestisci modello** e genera il rilievo nel progetto.
+**Salva nel diario** aggiunge una traccia con i dati numerici e i testi. Da **Annota nel diario** è preselezionata una miniatura JPEG delle due mappe con i punti registrati. Togli la spunta per salvare solo il testo e le misure. La miniatura resta insieme ai commenti anche dopo una modifica del testo. I pesi restano fuori dalla traccia. Per conservarla, salva il progetto .srelief con il dischetto. Alla riapertura potrai leggere o modificare la traccia nel diario. La scheda interattiva è temporanea. Per produrre il rilievo con il modello scelto, usa **Gestisci modello** e genera il rilievo nel progetto.
 
 ### Dal modello al rilievo
 
-La lezione è disponibile anche da **Laboratorio in classe** senza aprire una foto. Il diario usa il nucleo del CAD per autori e tracce testuali. Le tracce si salvano solo nel file .srelief, non passano alla scena CAD.
+La lezione è disponibile anche da **Laboratorio in classe** senza aprire una foto. Il diario usa il nucleo del CAD per autori, testi e immagini. Le tracce si salvano solo nel file .srelief, non passano alla scena CAD.
 
 Il collegamento nel pannello di generazione apre `lesson.html?lang=it` in una scheda dedicata. Per condividere una singola attività aggiungi `#1` fino a `#5` all’URL, per esempio `lesson.html?lang=it#4` per la quantizzazione. La pagina usa soltanto `lesson.css` e `lesson.js`. Le illustrazioni e i calcoli sono esempi didattici locali e non richiedono i pesi o le immagini del laboratorio.
 

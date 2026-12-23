@@ -45,7 +45,7 @@ Il CAD controlla i campioni della mappa, le dimensioni, i vertici e le facce ris
 
 ## Dati per riprendere la sessione
 
-- Il campo facoltativo `journalEntries` di `session.json` conserva le tracce testuali del diario con autori e data. I progetti precedenti si aprono con diario vuoto. Il CAD importa la geometria senza copiare le tracce nel diario della scena.
+- Il campo facoltativo `journalEntries` di `session.json` conserva le tracce del diario con autori, data, testo e immagine facoltativa del confronto (campo `image` del diario CAD, JPEG da 720 px di larghezza, data URL fino a 100 000 byte). Il limite complessivo del diario resta 300 000 byte. Le versioni del laboratorio con diario solo testuale rifiutano progetti con allegati. I progetti precedenti si aprono con diario vuoto. Il CAD importa la geometria senza copiare le tracce nel diario della scena.
 - `session.json` conserva le impostazioni del laboratorio, comprese le scale di modifica e i vincoli dimensionali, la vista, l'elemento selezionato, gli elementi in ordine, i riferimenti alle mappe e i punti di ancoraggio e segmentazione.
 - `source/original.png` conserva i pixel decodificati dell'immagine iniziale, ricodificati in PNG. `source/working.png` è presente dopo una rettifica. `source/grid.rgba` contiene quattro byte RGBA per punto della griglia finale, così l'elaborazione può riutilizzare esattamente il campionamento originale.
 - `depth/global.f32` e `depth/multi.f32` sono facoltative e mantengono le rispettive risoluzioni native. Ogni mappa Float32 usa byte little-endian e valori finiti tra 0 e 1.

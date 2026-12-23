@@ -350,6 +350,12 @@ main[data-phase="3"] #editor09:has(#elements:not(:empty)) .subjectTip{display:no
 .sheetRow+label{margin-top:12px}
 #sheetMean{color:#075866;font-weight:600}
 .sheetActions{display:flex;align-items:center;gap:8px;margin-top:12px}
+#notes img,#mapPreview{width:100%;max-width:720px;height:auto;margin:8px auto 12px}
+#notes img,#mapPreview:not([hidden]){display:block}
+#mapOption{margin:12px 0;break-inside:avoid}
+#modelSheet #attachMaps{display:inline-block;width:18px;height:18px;vertical-align:middle;accent-color:#075866}
+.journalAction svg{width:22px;height:22px;vertical-align:middle;fill:#9eeef0;margin-right:8px}
+@media print{#mapOption label{display:none!important}}
 #saveSheet,#reviewSheet{background:#075866;color:white;font-weight:650}
 #sheetStatus{font-weight:bold;color:#075866}
 .sheetActions p{font-size:13px}

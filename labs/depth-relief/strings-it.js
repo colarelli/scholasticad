@@ -1,6 +1,7 @@
 const labItalian = {
     "models.explore": "Esplora e confronta Q8 e FP32",
-    "journal.full": "Il diario è pieno. Salva il progetto prima di ridurre il testo.",
+    "journal.maps": "Mappe di profondità Q8 e FP32 con i punti registrati",
+    "journal.full": "Il diario è pieno. Prova senza immagine o con un testo più breve.",
     "journal.update": "Salva modifiche",
     "journal.cancel": "Annulla modifica",
     "journal.print": "Stampa / PDF",

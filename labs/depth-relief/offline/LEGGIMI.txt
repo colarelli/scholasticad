@@ -28,7 +28,8 @@ In Genera, scegli Esplora e confronta Q8 e FP32. Usa i file inclusi,
 salvali come .scaimodel e prova a riaprirli. Confronta le mappe nello
 stesso punto. La prova non cambia la versione attiva nel progetto.
 Apri Scheda di lavoro per la previsione. Registra A e B sulle mappe e
-premi Completa la scheda. Salva nel diario aggiunge una traccia testuale.
+premi Annota nel diario. Controlla la miniatura delle due mappe o togli
+la spunta per ometterla. Scrivi un commento e premi Salva nel diario.
 Per conservarla salva anche il progetto .srelief.
 Usa un esempio o una foto e premi Genera bassorilievo AI. Sui PC meno potenti
 scegli il profilo Leggero. Nel pannello Modello AI seleziona Q8 o FP32,

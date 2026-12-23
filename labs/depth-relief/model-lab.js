@@ -46,14 +46,14 @@
                 <output id="probe"></output>
                 <div class="fileButtons pointTools">
                     <button id="pointA"></button><button id="pointB"></button>
-                    <button id="reviewSheet">${t('Completa la scheda','Complete worksheet')}</button>
+                    <button id="reviewSheet">${t('Annota nel diario','Add journal note')}</button>
                 </div>
                 <div class="modelPair"><figure><figcaption>${t('Foto usata','Input photo')}</figcaption><canvas id="inputPhoto"></canvas></figure>
                 <figure><figcaption>${t('Scarto assoluto × 5','Absolute difference × 5')}</figcaption><canvas id="delta"></canvas></figure></div>
                 <p id="meanGap"></p>
                 <p>${t('Il nero indica accordo. Più chiara è una zona, più le stime divergono. Per capire quale sia più fedele servirebbe una misura della scena.','Black means agreement. Lighter areas indicate larger differences. To judge accuracy we would need a measurement of the scene.')}</p>
                 <details><summary>${t('Come abbiamo confrontato i risultati','How we compared the results')}</summary><p id="method"></p></details>
-                <p>${t('Premi «Completa la scheda» per annotare le tue osservazioni e salvare la prova nel diario.','Choose “Complete worksheet” to record your observations and save the test in your journal.')}</p>
+                <p>${t('Con «Annota nel diario» puoi commentare la prova e scegliere se allegare le due mappe.','Choose “Add journal note” to comment on the test and optionally attach both maps.')}</p>
             </section>
         </div>`;
     }
@@ -251,7 +251,9 @@
         layout();
         controls();
         sheet.start();
-        $('worksheet').onclick=$('reviewSheet').onclick=sheet.open;
+        $('worksheet').onclick=()=>sheet.open();
+        labJournal.decorate($('reviewSheet'));
+        $('reviewSheet').onclick=()=>sheet.open(true);
         $('closeModels').onclick=()=>{if(sheet.canClose())dialog.close();};
         dialog.oncancel=event=>{if(!sheet.canClose())event.preventDefault();};
         $('cancelModels').onclick=()=>task?.abort();
