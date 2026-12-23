@@ -1,4 +1,5 @@
 const labItalian = {
+    "models.explore": "Esplora e confronta Q8 e FP32",
     "journal.full": "Il diario è pieno. Salva il progetto prima di ridurre il testo.",
     "journal.update": "Salva modifiche",
     "journal.cancel": "Annulla modifica",

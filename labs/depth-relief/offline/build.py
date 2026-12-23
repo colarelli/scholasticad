@@ -31,7 +31,7 @@ def collect(php, scratch):
     names = """assets.lock.json asset-urls.mjs depth-model.mjs depth-worker.mjs
         sam-worker.mjs inference.mjs model-package.mjs laboratory.css strings-it.js
         strings-en.js localization.js examples.js raster.js mesh.js renderer.js
-        corrections.js diagnostics.js depth-loader.js model-panel.js laboratory.js
+        corrections.js diagnostics.js depth-loader.js model-panel.js model-lab.js laboratory.js
         lesson.html lesson.css lesson.js project.js header.js journal.js"""
     files.update({name: LAB / name for name in names.split()})
     for asset in ("js/project-journal-core.js", "img/logo-schad.png", "img/schola-fabra-link.png", "fonts/lato/Lato-Light.ttf", "fonts/lato/OFL.txt"):

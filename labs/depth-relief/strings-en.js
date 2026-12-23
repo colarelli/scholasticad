@@ -1,4 +1,5 @@
 const labEnglish = {
+    "models.explore": "Explore and compare Q8 and FP32",
     "journal.full": "The journal is full. Save your project before shortening the text.",
     "journal.update": "Save changes",
     "journal.cancel": "Cancel edit",

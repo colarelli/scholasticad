@@ -24,7 +24,10 @@ Lezione
 In Genera o Laboratorio in classe apri "Che cosa scarichi quando usi l’AI?"
 per sei attività interattive su modelli, immagini,
 dati, pesi, quantizzazione e fonti storiche. Funzionano senza rete.
-Usa un esempio o una foto e premi Genera il rilievo. Sui PC meno potenti
+In Genera, scegli Esplora e confronta Q8 e FP32. Usa i file inclusi,
+salvali come .scaimodel e prova a riaprirli. Confronta le mappe nello
+stesso punto. La prova non cambia la versione attiva nel progetto.
+Usa un esempio o una foto e premi Genera bassorilievo AI. Sui PC meno potenti
 scegli il profilo Leggero. Nel pannello Modello AI seleziona Q8 o FP32,
 premi Usa il modello incluso e rigenera il rilievo. Prova anche la selezione
 SlimSAM. In alto, il dischetto apre il pannello per salvare e riaprire

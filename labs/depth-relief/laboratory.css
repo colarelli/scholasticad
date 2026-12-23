@@ -299,3 +299,36 @@ main[data-phase="3"] #editor09:has(#elements:not(:empty)) .subjectTip{display:no
  #labDiary[open]{position:static;max-height:none;overflow:visible;width:100%}
  #labDiary::backdrop{background:none}
 }
+
+#openModels{margin:0 0 10px;padding:11px;color:#075d69;font-weight:650;border-color:#76b9bf}
+#modelLab{width:min(980px,96vw);max-width:96vw;max-height:92vh;padding:0;border:none;border-radius:12px;color:#153447;font:15px/1.45 system-ui,sans-serif}
+#modelLab::backdrop{background:#12253999}
+.fileHead{position:sticky;top:0;z-index:2;background:white;display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:5px solid #f43887;border-bottom:1px solid #d5e0e5;padding:13px 22px}
+.fileHead h2{margin:0;font-size:21px}
+.fileBody{padding:18px 22px 24px;overflow-wrap:anywhere}
+.fileBody h3{margin:0;font-size:17px}
+.fileBody p{margin:6px 0 12px}
+.fileBody button{font-size:14px;padding:9px 13px}
+#dropModels{background:#f3fbfc;color:#075866;font-weight:bold;border:2px dashed #7dbcc5;width:100%;padding:16px}
+.modelPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:14px 0}
+.fileCard,.modelPair figure{margin:0;padding:16px;background:#edf6f7;border-radius:9px;min-width:0}
+.fileCard h3,.modelPair figcaption{font-size:16px;font-weight:650;color:#075866}
+.fileCard h3 span{float:right}
+.fileBody summary{cursor:pointer;font-weight:650;color:#14596a;margin:12px 0}
+.fileBody code,.fileBody pre{display:block;background:white;padding:7px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.fileButtons{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fileButtons button:first-child{background:#076b76;color:white;border:0;font-weight:650}
+#fileGap,#modelMessage{color:#14596a;font-weight:600}
+#comparison{scroll-margin-top:85px}
+#comparison output{display:block;padding:12px;background:#153447;color:white;text-align:center;border-radius:6px;font-weight:650}
+.modelPair figure>div{position:relative}
+.modelPair canvas{display:block;width:100%;height:auto;margin-top:8px}
+.modelPair canvas[tabindex]{cursor:crosshair}
+.modelPair i{position:absolute;width:14px;height:14px;border:3px solid #f43887;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 2px white;pointer-events:none}
+@media(max-width:680px){
+ .fileHead,.fileBody{padding:12px}
+ .modelPair:has(.fileCard){grid-template-columns:1fr}
+ .modelPair{gap:7px}
+ .modelPair figure{padding:6px}
+ .modelPair figcaption{font-size:12px;min-height:3em}
+}

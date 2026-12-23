@@ -6,6 +6,7 @@ const modelPanel = (() => {
         get('packageStatus').textContent = labText('package.' + status);
         get('lessonLink').href = 'lesson.html?fromLab=1&lang=' + document.documentElement.lang;
         get('packageVariant').textContent = active ? active.dtype.toUpperCase() : labText('package.default');
+        get('openModels').disabled = !!operation || running;
         get('packageActions').disabled = !!operation || running;
         get('packageCancel').hidden = !operation || !['downloading', 'checking'].includes(status);
         get('packageExport').hidden = get('packageAuto').hidden = !active;

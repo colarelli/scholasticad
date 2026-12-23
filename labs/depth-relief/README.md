@@ -40,6 +40,14 @@ Seleziona il solido e apri **Proprietà → Bassorilievo**. Regola larghezza e p
 
 Salva la scena come `.spj` per riprendere queste modifiche nel CAD. Conserva il file `.srelief` per modificare foto, sagome e composizione nel laboratorio. Per condividere soltanto la geometria usa **Esporta STL**. Vedi [formato, limiti e contratto geometrico](srelief.md).
 
+### Esplora e confronta Q8 e FP32
+
+In **Genera**, apri **Esplora e confronta Q8 e FP32**. Carica una versione per volta oppure apri i file del docente. **Salva .scaimodel** crea una copia locale. Chiudi la finestra, riaprila e trascina i due file per controllare che bastino a ripetere la prova. **Guarda dentro il file** mostra componenti, dimensioni e configurazione della foto. I pacchetti sono verificati prima di essere usati.
+
+Scegli un dettaglio e formula una previsione. **Confronta le mappe** usa due processi di calcolo consecutivi su CPU/WASM con gli stessi pixel, senza multiscala o modifiche della superficie. I tempi riguardano una singola inferenza per versione. Tocca una mappa o usa le frecce. Gli scarti puntuali usano i valori mostrati, lo scarto medio usa tutti i valori prima dell’arrotondamento. La mappa dello scarto amplifica le differenze di cinque volte e satura al bianco. Per verificare l’accuratezza serve una misura indipendente della scena.
+
+I risultati di questa prova sono temporanei. Per produrre il rilievo con il modello scelto, usa **Gestisci modello** e genera il rilievo nel progetto.
+
 ### Dal modello al rilievo
 
 La lezione è disponibile anche da **Laboratorio in classe** senza aprire una foto. Il diario usa il nucleo del CAD per autori e tracce testuali. Le tracce si salvano solo nel file .srelief, non passano alla scena CAD.
