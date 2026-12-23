@@ -46,7 +46,9 @@ In **Genera**, apri **Esplora e confronta Q8 e FP32**. Carica una versione per v
 
 Scegli un dettaglio e formula una previsione. **Confronta le mappe** usa due processi di calcolo consecutivi su CPU/WASM con gli stessi pixel, senza multiscala o modifiche della superficie. I tempi riguardano una singola inferenza per versione. Tocca una mappa o usa le frecce. Gli scarti puntuali usano i valori mostrati, lo scarto medio usa tutti i valori prima dell’arrotondamento. La mappa dello scarto amplifica le differenze di cinque volte e satura al bianco. Per verificare l’accuratezza serve una misura indipendente della scena.
 
-I risultati di questa prova sono temporanei. Per produrre il rilievo con il modello scelto, usa **Gestisci modello** e genera il rilievo nel progetto.
+**Scheda di lavoro** è disponibile prima e dopo il calcolo. Scrivi gli autori, la foto e una previsione, poi premi **Torna al confronto**. Sulle mappe scegli due punti e usa **Registra A** e **Registra B**. In **Completa la scheda** dai un nome ai punti, annota le osservazioni e motiva la scelta del modello. Puoi stampare la scheda anche vuota.
+
+**Salva nel diario** aggiunge una traccia con i dati numerici e i testi. Le mappe e i pesi restano fuori dalla traccia. Per conservarla, salva il progetto .srelief con il dischetto. Alla riapertura potrai leggere o modificare la traccia nel diario. La scheda interattiva è temporanea. Per produrre il rilievo con il modello scelto, usa **Gestisci modello** e genera il rilievo nel progetto.
 
 ### Dal modello al rilievo
 

@@ -10,6 +10,7 @@
     const size = n => number(n/1e6,2)+' MB';
     const offline = labScript.searchParams.has('offline');
     let models = {}, task, worker;
+    const sheet = createWorksheet(t,number);
     function card(v) {
         const small = v==='q8';
         return `<section class="fileCard">
@@ -25,6 +26,7 @@
     }
     function layout(){
         dialog.innerHTML=`<div class="fileHead"><h2 id="modelTitle">${t('Un modello, due versioni','Compare models · two versions')}</h2>
+            <button id="worksheet">${t('Scheda di lavoro','Worksheet')}</button>
             <button id="closeModels">${t('Chiudi','Close')}</button></div>
         <div class="fileBody">
             <h3>01 · ${t('Prendi in mano il modello','Get the model files')}</h3>
@@ -42,12 +44,16 @@
                 <p>${t('Chiaro significa vicino. Tocca una mappa per leggere lo stesso punto su entrambe.','Light means near. Tap a map to inspect the same point in both.')}</p>
                 <div class="modelPair">${variants.map(v=>`<figure><figcaption id="time-${v}"></figcaption><div><canvas id="map-${v}" aria-label="${v.toUpperCase()}" tabindex="0"></canvas><i></i></div></figure>`).join('')}</div>
                 <output id="probe"></output>
+                <div class="fileButtons pointTools">
+                    <button id="pointA"></button><button id="pointB"></button>
+                    <button id="reviewSheet">${t('Completa la scheda','Complete worksheet')}</button>
+                </div>
                 <div class="modelPair"><figure><figcaption>${t('Foto usata','Input photo')}</figcaption><canvas id="inputPhoto"></canvas></figure>
                 <figure><figcaption>${t('Scarto assoluto × 5','Absolute difference × 5')}</figcaption><canvas id="delta"></canvas></figure></div>
                 <p id="meanGap"></p>
                 <p>${t('Il nero indica accordo. Più chiara è una zona, più le stime divergono. Per capire quale sia più fedele servirebbe una misura della scena.','Black means agreement. Lighter areas indicate larger differences. To judge accuracy we would need a measurement of the scene.')}</p>
                 <details><summary>${t('Come abbiamo confrontato i risultati','How we compared the results')}</summary><p id="method"></p></details>
-                <p>${t('Nel diario annota la tua previsione, un punto che ti ha sorpreso e quale versione sceglieresti per i PC della classe.','In your journal record your prediction, a surprising point and which version you would choose for the classroom.')}</p>
+                <p>${t('Premi «Completa la scheda» per annotare le tue osservazioni e salvare la prova nel diario.','Choose “Complete worksheet” to record your observations and save the test in your journal.')}</p>
             </section>
         </div>`;
     }
@@ -89,6 +95,8 @@
         inspect.querySelector('pre').textContent=config;
         body.append(inspect);
         models[v]=model;
+        const largest=Object.keys(parts).sort((a,b)=>parts[b].size-parts[a].size)[0];
+        sheet.file(v,bundle.size,largest);
     }
 
     function compute(model,pixels,signal){
@@ -156,11 +164,15 @@
                 if(delta){e.preventDefault();probe(x+delta[0],y+delta[1]);}
             };
         }
+        for(const letter of ['A','B']){
+            $('point'+letter).onclick=()=>sheet.record(letter,x,y,$('probe').textContent);
+        }
         probe(x,y);
         $('meanGap').textContent=t('Scarto medio su tutta la mappa','Mean difference across the map')+' · '+points(sum/q.length)+' / 100';
         $('method').textContent='CPU / WASM · '+pixels.w+' × '+pixels.h+' px → '+w+' × '+h+' · '+
             t('Una prova per versione, senza ritagli aggiuntivi o correzioni. I tempi escludono caricamento e verifica e possono variare. Come nel laboratorio, ogni mappa è portata separatamente da 0 a 100 usando i percentili 2 e 98. Lo scarto è la media delle differenze assolute fra i punti corrispondenti. Sono valori relativi, non distanze in metri. Per rendere visibili gli scarti, solo nel disegno li moltiplichiamo per cinque, fino al bianco.',
               'One run per version without extra crops or edits. Times exclude loading and validation and can vary. As in the lab, each map is scaled separately from 0 to 100 using the 2nd and 98th percentiles. We average the absolute differences at matching points. These are relative values, not distances in metres. Only the difference image multiplies them by five, capped at white.');
+        sheet.results(a.info,b.info,$('meanGap').textContent,w,h);
         $('comparison').hidden=false;
         $('comparison').scrollIntoView({block:'start'});
     }
@@ -171,6 +183,7 @@
             $('get-'+v).disabled=!!task || !!models[v];
             $('save-'+v).disabled=!!task || !models[v];
         }
+        $('worksheet').disabled=!!task;
         $('dropModels').disabled=!!task;
         $('cancelModels').hidden=!task;
         $('compareModels').disabled=!!task||!ready;
@@ -178,12 +191,14 @@
     }
     async function run(action,files){
         if(task)return;
+        if(!sheet.beforeRun())return;
         task=new AbortController();
         const {signal}=task;
         const msg=$('modelMessage');
         controls();
         try{
             if(action==='test'){
+                sheet.resetResults();
                 $('comparison').hidden=true;
                 disposeWorker();
                 releaseSAM09();
@@ -206,6 +221,7 @@
                         modelPanel.current()?.dtype===action ? modelPanel.current() : await api.prepare(action,null,signal);
                     signal.throwIfAborted();
                     await describe(model,file?.name || filename(model.dtype),signal);
+                    sheet.resetResults();
                     $('comparison').hidden=true;
                     msg.textContent=models.q8&&models.fp32?t('Entrambi i file sono verificati.','Both files verified.'):
                         model.dtype.toUpperCase()+t(' verificato. Apri anche l’altra versione.',' verified. Open the other version too.');
@@ -223,6 +239,7 @@
     }
     const filename=v=>'Depth-Anything-V2-Small-'+v+'.scaimodel';
     function clear(){
+        sheet.clear();
         task?.abort();
         models={};
         dialog.querySelectorAll('canvas').forEach(c=>{c.onclick=c.onkeydown=null;c.width=c.height=0;});
@@ -233,7 +250,10 @@
         if(task||busy||loadingSource12||modelPanel.pending()||!original)return;
         layout();
         controls();
-        $('closeModels').onclick=()=>dialog.close();
+        sheet.start();
+        $('worksheet').onclick=$('reviewSheet').onclick=sheet.open;
+        $('closeModels').onclick=()=>{if(sheet.canClose())dialog.close();};
+        dialog.oncancel=event=>{if(!sheet.canClose())event.preventDefault();};
         $('cancelModels').onclick=()=>task?.abort();
         $('compareModels').onclick=()=>run('test');
         const picker=$('modelFiles'),drop=$('dropModels');

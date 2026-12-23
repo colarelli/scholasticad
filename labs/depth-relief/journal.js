@@ -71,7 +71,16 @@ const labJournal = (() => {
     $('lab-journal').onclick=()=>{draw();dialog.showModal();};
     $('closeDiary').onclick=()=>dialog.close();
     $('printDiary').onclick=()=>window.print();
-    return {entries:()=>notes,hasWork:()=>notes.length>0 || !!$('noteText').value.trim(),validate,replace(list){
+    function append(authors,text){
+        const {entry}=core.createEntry({authors,text});
+        if(!entry)return labText('journal.invalid');
+        try { validate([...notes,entry]); }
+        catch {return labText('journal.full');}
+        // Retain existing entry references, including any open editing draft.
+        notes.push(entry);
+        return '';
+    }
+    return {append,entries:()=>notes,hasWork:()=>notes.length>0 || !!$('noteText').value.trim(),validate,replace(list){
         notes=list;
         $('noteAuthors').value='';
         reset();

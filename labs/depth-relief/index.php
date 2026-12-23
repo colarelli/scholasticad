@@ -9,7 +9,7 @@ $offlineKit = PHP_SAPI === 'cli' && defined('SCHOLASTICAD_OFFLINE_BUILD');
 header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'");
 ?>
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title data-lab-text="estimated.depth.ai.alpha.scholasticad"></title><?php css_link('laboratory.css?lab-ui=13'); ?></head><body class="student10">
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title data-lab-text="estimated.depth.ai.alpha.scholasticad"></title><?php css_link('laboratory.css?lab-ui=14'); ?></head><body class="student10">
 <?php require __DIR__ . '/header.php'; ?>
 <main class="empty">
 <dialog id="projectDialog" aria-labelledby="projectTitle">
@@ -123,8 +123,9 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-uns
 <?php script_tag('depth-loader.js?lab-ui=6', '', ['defer' => true]); ?>
 <?php script_tag('laboratory.js?lab-ui=12' . ($offlineKit ? '&offline=1' : ''), '', ['defer' => true]); ?>
 <?php script_tag($assetRoot . 'js/project-journal-core.js', '', ['defer' => true]); ?>
-<?php script_tag('journal.js', '', ['defer' => true]); ?>
+<?php script_tag('journal.js?lab-ui=14', '', ['defer' => true]); ?>
 <?php script_tag('project.js?lab-ui=12', '', ['defer' => true]); ?>
 <?php script_tag('header.js?lab-ui=12', '', ['defer' => true]); ?>
-<?php script_tag('model-lab.js', '', ['defer' => true]); ?>
+<?php script_tag('worksheet.js?lab-ui=14', '', ['defer' => true]); ?>
+<?php script_tag('model-lab.js?lab-ui=14', '', ['defer' => true]); ?>
 </body></html>

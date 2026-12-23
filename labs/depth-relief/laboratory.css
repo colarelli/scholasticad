@@ -332,3 +332,43 @@ main[data-phase="3"] #editor09:has(#elements:not(:empty)) .subjectTip{display:no
  .modelPair figure{padding:6px}
  .modelPair figcaption{font-size:12px;min-height:3em}
 }
+
+#worksheet{margin-left:auto;background:#e4f6f7;color:#075866;font-weight:bold}
+#modelLab .fileHead,#modelSheet .fileHead,.sheetActions{flex-wrap:wrap}
+.pointTools{margin:12px 0}
+#modelSheet{width:min(840px,96vw);max-width:96vw;max-height:94vh;padding:0;border:0;border-radius:12px;color:#153447;font:14px/1.45 system-ui,sans-serif}
+#modelSheet::backdrop{background:#10253988}
+#modelSheet h3{margin:15px 0 6px;color:#075866;font-size:16px}
+.sheetRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#modelSheet label{display:block;font-weight:550}
+#modelSheet label span{font-size:13px;font-weight:400}
+#modelSheet input,#modelSheet textarea{width:100%;display:block;border:1px solid #a8c6ce;border-radius:5px;margin:5px 0;padding:7px;font:inherit;font-weight:400}
+#modelSheet table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px}
+#modelSheet th,#modelSheet td{text-align:left;padding:6px;border:1px solid #c9dade}
+#modelSheet th{background:#e8f4f4}
+#modelSheet th:nth-child(3){width:40%}
+.sheetRow+label{margin-top:12px}
+#sheetMean{color:#075866;font-weight:600}
+.sheetActions{display:flex;align-items:center;gap:8px;margin-top:12px}
+#saveSheet,#reviewSheet{background:#075866;color:white;font-weight:650}
+#sheetStatus{font-weight:bold;color:#075866}
+.sheetActions p{font-size:13px}
+.printAnswer{display:none}
+@media(max-width:620px){
+ .sheetRow{grid-template-columns:1fr}
+ #modelLab .fileHead h2,#modelSheet .fileHead h2{flex-basis:100%}
+ #worksheet{margin-left:0}
+ #modelSheet th,#modelSheet td{padding:3px;font-size:12px}
+ #modelLab #comparison{scroll-margin-top:128px}
+}
+@media print{
+ body:has(#modelSheet[open])>:not(#modelSheet),#modelSheet :is(button,input,textarea,.sheetActions){display:none!important}
+ #modelSheet[open]{position:static;overflow:visible;max-height:none;max-width:none;width:100%;margin:0;font:10pt/1.35 Arial}
+ #modelSheet::backdrop{background:none}
+ #modelSheet .fileHead{position:static}
+ #modelSheet .fileBody{padding:6px}
+ #modelSheet .sheetRow{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #modelSheet .printAnswer{display:block;white-space:pre-wrap;min-height:26px;margin:4px 0;padding:5px;border:1px solid #adc5cd;font-weight:400}
+ #modelSheet textarea+.printAnswer{min-height:55px}
+ #modelSheet label{break-inside:avoid}
+}
