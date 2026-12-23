@@ -21,13 +21,17 @@ e termina con Ctrl+C. Questa alternativa non verifica i file all'avvio.
 Il doppio clic su index.html non avvia i moduli AI del browser.
 
 Lezione
-Apri "Come impara un’AI?" per cinque attività interattive su immagini,
+In Genera o Laboratorio in classe apri "Che cosa scarichi quando usi l’AI?"
+per sei attività interattive su modelli, immagini,
 dati, pesi, quantizzazione e fonti storiche. Funzionano senza rete.
 Usa un esempio o una foto e premi Genera il rilievo. Sui PC meno potenti
 scegli il profilo Leggero. Nel pannello Modello AI seleziona Q8 o FP32,
 premi Usa il modello incluso e rigenera il rilievo. Prova anche la selezione
-SlimSAM. Esporta il risultato in STL prima di chiudere. Salva i lavori in
-una cartella che sopravvive al ripristino dei PC.
+SlimSAM. In alto, il dischetto apre il pannello per salvare e riaprire
+un progetto .srelief. Il file contiene il diario, la foto originale e le sagome
+confermate. Non serve ricalcolare la profondità. La freccia verso il basso
+esporta la forma in STL. Salva i lavori in una cartella che sopravvive
+al ripristino dei PC.
 Il laboratorio autonomo include i modelli, il motore e gli esempi. Non
 richiede il CAD completo. Il CAD non è incluso. Le immagini restano locali.
 
@@ -35,6 +39,8 @@ Windows quick start
 Extract the entire ZIP locally. Run Aula.exe and keep its window open.
 Open the displayed address if the browser does not open automatically.
 Use a sample or a photo, generate the relief and save your STL before closing.
+The disk button saves or opens an editable .srelief file including
+the original photo. The down arrow exports the printable STL.
 For macOS/Linux use the Python command above from the extracted folder.
 The kit includes the relief lab and its AI models, not the full CAD.
 
@@ -42,5 +48,7 @@ Licenze e sorgenti / Licenses and source
 ScholastiCAD AGPL v3, vedi LICENSE. Il codice del laboratorio è in lab
 e i sorgenti di preparazione sono in source. Per librerie e modelli consulta
 lab/assets.lock.json, lab/assets/licenses e i README dei modelli.
+Lato · lab/fonts/lato/OFL.txt
+Marchi / Marks · source/img/TRADEMARKS.md
 Transformers.js, Depth Anything V2 Small e SlimSAM · Apache 2.0
 ONNX Runtime Web · MIT. I riferimenti Internet servono solo per la provenienza.

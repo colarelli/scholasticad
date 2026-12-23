@@ -61,3 +61,13 @@ li+li{margin-top:10px}
  body{font-size:16px}
  footer{gap:4px}
 }
+
+.route{display:grid;gap:8px;text-align:center;align-items:center}
+.route strong{display:block;background:white;padding:15px 10px;border:1px solid #c9dde0;border-radius:10px}
+.route span{color:#086873;font-size:15px}
+.route small{display:block;margin-top:6px;letter-spacing:0;text-transform:none;font-size:15px}
+.idea{border-left:3px solid #7ac5cb;padding-left:14px}
+section>div{min-width:0}
+nav button{gap:5px;font-size:14px}
+@media(max-width:980px){nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}nav button span,nav [aria-current] span{display:inline;overflow-wrap:anywhere}nav button{flex-direction:column;font-size:13px}}
+@media(max-width:540px){nav button{font-size:12px}figure{padding:14px}h1{font-size:27px}}

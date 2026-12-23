@@ -1539,7 +1539,8 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 				$scope.$parent.modelerSettings.planeBounds? $scope.$parent.modelerSettings.gridSize.h/2 - sizes.z/2 : 1000 - sizes.z/2
 			)
 		);
-		if($scope.actualObject && $scope.actualObject.geometry.type === "SimpleRulerGeometry"){
+		if($scope.actualObject && ($scope.actualObject.geometry.type === "SimpleRulerGeometry" ||
+			$scope.actualObject.userData?.depthRelief)){
 			$scope.actualObject.geometry.computeBoundingBox();
 			toReturn.min.y = -$scope.actualObject.geometry.boundingBox.min.y;
 			toReturn.max.y = ($scope.$parent.modelerSettings.planeBounds ?
@@ -1665,7 +1666,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 				roundSize : 0,
 				roundPrecision : 4
 			};
-			if(drawing || $scope.actualObject.geometry.type === "ScholafabraLogoGeometry" || $scope.actualObject.geometry.type === "SimpleRulerGeometry" || $scope.actualObject.geometry.type === "TextGeometry" || $scope.actualObject.geometry.type === "SimpleSetSquareGeometry" || $scope.actualObject.geometry.type === "BoxGeometry" || $scope.actualObject.geometry.type === "HeartGeometry"){
+			if(drawing || target.userData?.depthRelief || $scope.actualObject.geometry.type === "ScholafabraLogoGeometry" || $scope.actualObject.geometry.type === "SimpleRulerGeometry" || $scope.actualObject.geometry.type === "TextGeometry" || $scope.actualObject.geometry.type === "SimpleSetSquareGeometry" || $scope.actualObject.geometry.type === "BoxGeometry" || $scope.actualObject.geometry.type === "HeartGeometry"){
 				// Reading the construction model must not round its existing world pose.
 				$scope.meshProperties.position.copy($scope.actualObject.position);
 			}
@@ -1958,9 +1959,19 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 	}
 
 	function isReliefConstruction(mesh){
+		if(mesh?.geometry?.type === "ImportedGeometry" && mesh.userData?.depthRelief) return true;
 		return typeof reliefGeometry === 'function' && mesh?.geometry?.type === "ImportedGeometry" &&
 			!!mesh.userData?.vectorRelief && !mesh.userData.vectorRelief.parameters?.split;
 	}
+
+	$scope.applyDepthConstruction = function(mesh,geometry,recipe){
+		// Generic modifiers in this panel must start from the newly applied relief.
+		var original = $scope.$parent.cloneGeometry(geometry);
+		$scope.$parent.replaceDrawingGeometry(mesh, geometry, {...mesh.userData,depthRelief:recipe});
+		$scope.originalGeometry = original;
+		$scope.bounds.copy($scope.getBounds());
+		$scope.settingsConstructionEdited = false;
+	};
 
 	$scope.measurementConversion = {confirm: false};
 	$scope.measurementScaleInherited = function(object){
@@ -2825,4 +2836,111 @@ $scope.$watch('meshProperties', function(newValue, oldValue) {
 		}		
 		
 	},true);
+});
+
+// Mount only for saved height fields. Keep the samples outside Angular's digest.
+sugarcadApp.directive('depthReliefSettings', function($timeout) {
+    return {scope:true,link(scope) {
+        let session;
+        function active(s) {
+            return !scope.$$destroyed && s === session && s.object === scope.actualObject &&
+                s.geometry === s.object.geometry && s.recipe === s.object.userData.depthRelief &&
+                scope.sceneObjects.includes(s.object);
+        }
+        scope.$watch(()=>scope.actualObject?.geometry,geometry=>{
+            const object = scope.actualObject;
+            const recipe = object?.userData?.depthRelief;
+            const linked = session?.object === object ? scope.depthDraft?.linked : true;
+            session = null;
+            scope.depthDraft = null;
+            if (!recipe || geometry?.type !== 'ImportedGeometry' || object.replicaMaster || object.isReplica) return;
+            const s = session = {object,geometry,recipe,linked};
+            const draft = scope.depthDraft = {busy:true};
+            import(versionedUrl('./helpers/srelief-cad.mjs')).then(api=>{
+                if (!active(s)) return;
+                s.api = api;
+                s.grids = api.readConstruction(recipe);
+                if (!api.matchesConstruction(THREE,object,recipe,s.grids.current)) throw new Error('mismatch');
+                scope.$evalAsync(()=>{ if (active(s)) scope.resetDepthDraft(); });
+            }).catch(()=>scope.$evalAsync(()=>{
+                if (active(s)) {
+                    draft.busy = false;
+                    draft.error = 'relief.rebuildMismatch';
+                }
+            }));
+        });
+
+        scope.resetDepthDraft = function(){
+            const {recipe,grids} = session;
+            const {width,depth,base,relief} = recipe;
+            scope.depthDraft = {
+                ready:true,width,depth,base,linked:session.linked ?? true,ratio:width/depth,
+                light:grids.current === grids.reduced, canReduce:!!grids.reduced,
+                amplitude:relief*grids.current.peak, relief,
+                maxBase:Math.max(base,30), maxAmplitude:Math.max(relief,60)
+            };
+            scope.depthChanged();
+        };
+
+        scope.depthChanged = function(field){
+            const d = scope.depthDraft;
+            const {recipe,grids} = session;
+            const grid = d.light ? grids.reduced : grids.full;
+            if (field === 'link') d.ratio = d.width/d.depth;
+            if (d.linked && field === 'width') d.depth = d.width/d.ratio;
+            if (d.linked && field === 'depth') d.width = d.depth*d.ratio;
+            if (field === 'light') d.amplitude = grid.peak*d.relief;
+            if (field === 'amplitude' && grid.peak) d.relief = d.amplitude/grid.peak;
+            d.total = (d.base+d.amplitude).toLocaleString(ScholastiCADI18n.getLocale(),
+                {minimumFractionDigits:2,maximumFractionDigits:2});
+            d.hasPeak = grid.peak > 0;
+            d.columns = grid.w;
+            d.rows = grid.h;
+            d.error = '';
+            // A linked dimension may legitimately exceed the corresponding workplane side.
+            d.maxWidth = Math.max(recipe.width,scope.gridSize.w,d.width);
+            d.maxDepth = Math.max(recipe.depth,scope.gridSize.h,d.depth);
+            d.changed = grid !== grids.current || ['width','depth','base','relief'].some(key=>d[key] !== recipe[key]);
+            d.valid = [d.width,d.depth,d.base,d.relief].every(n=>Number.isFinite(n) && n>=1e-6 && n<=1e7) &&
+                d.width <= 2000 && d.depth <= Math.max(2000,recipe.depth);
+            if (!d.valid) d.error = 'srelief.bounds';
+        };
+
+        scope.depthWidthChanged = () => scope.depthChanged('width');
+        scope.depthLengthChanged = () => scope.depthChanged('depth');
+        scope.depthAmplitudeChanged = () => scope.depthChanged('amplitude');
+
+        scope.applyDepthDraft = function(){
+            const s = session, d = scope.depthDraft;
+            if (!s || !active(s) || d.busy || !d.changed || !d.valid) return;
+            const {api,object,recipe,grids} = s;
+            const grid = d.light ? grids.reduced : grids.full;
+            if (grid !== grids.current && grid === grids.full &&
+                !confirm(ScholastiCADI18n.t('import.complexShapeConfirm',{faces:grid.faces}))) return;
+            d.busy = true;
+            const next = {...recipe,width:d.width,depth:d.depth,base:d.base,relief:d.relief,
+                grid:{columns:grid.w,rows:grid.h}};
+            $timeout(function(){
+                if (!active(s)) return;
+                d.busy = false;
+                let geometry;
+                try {
+                    if (!api.matchesConstruction(THREE,object,recipe,grids.current)) {
+                        d.error = 'relief.rebuildMismatch';
+                        return;
+                    }
+                    if (typeof ScholastiCADGeometryAuthority !== 'undefined')
+                        ScholastiCADGeometryAuthority.assertLegacyMutation(object,'Depth relief settings');
+                    geometry = api.rebuildGeometry(THREE,next,grid,object.transformations);
+                    scope.applyDepthConstruction(object,geometry,next);
+                } catch (error) {
+                    if (geometry && object.geometry !== geometry) geometry.dispose();
+                    console.error('Depth relief settings', error);
+                    d.error = 'relief.rebuildKept';
+                    return;
+                }
+                scope.render();
+            }, 30);
+        };
+    }};
 });

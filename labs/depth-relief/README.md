@@ -8,7 +8,41 @@ Il blocco codice dell’installer, il lockfile e le licenze documentano l’inst
 
 L’interfaccia autonoma usa due dizionari locali, italiano e inglese. Il CAD passa la lingua nell’URL. L’accesso diretto usa la preferenza del selettore oppure la lingua principale del browser. Il cambio agisce nella stessa pagina.
 
-### Come impara un’AI?
+### Le quattro fasi
+
+1. **Acquisisci** parte da uno spazio vuoto. Trascina una foto o premi **Scegli un’immagine**. Puoi anche scegliere un esempio o riaprire un progetto. Puoi rettificare una fotografia con il ritaglio a quattro punti.
+2. **Genera** mostra il rilievo e permette di gestire il modello. Entrare nella fase non avvia il download. Premi **Genera bassorilievo AI** per stimare la profondità.
+   Prima della stima, **Prosegui senza AI** porta alla modellazione basata sulla luminosità. Dopo il calcolo, **Modella il rilievo** apre la versione modificabile con i dettagli, anche se per il confronto avevi selezionato **Solo AI**.
+3. **Modella** si apre su **Forma**, con i comandi che regolano tutto il rilievo. In **Sagome** la foto affianca il rilievo sui monitor ampi e puoi modificare una zona alla volta. In **Pulizia** puoi attenuare le irregolarità. Riaprendo un progetto salvato in una vista di confronto ritrovi quella vista in **Genera**.
+4. **Prepara per la stampa** mostra la versione da esportare e gli ingombri dall’alto e di lato. Imposta dimensioni e qualità STL, apri **Piatto della stampante** per verificare le misure della macchina e controlla l’esito prima di esportare. Se il rilievo supera lo spazio disponibile puoi usare **Adatta al piatto**.
+
+Puoi cambiare fase liberamente. Il pulsante con la freccia porta alla fase successiva mantenendo le modifiche.
+
+### Come leggere il confronto
+
+**Luce e dettagli** usa la luminosità e i contrasti locali per costruire un primo rilievo senza stimare la distanza. Una zona chiara può essere lontana, per esempio una finestra sullo sfondo. Prima del calcolo puoi già intervenire su questa superficie.
+
+**Genera bassorilievo AI** avvia il calcolo. Confronta **Solo AI**, che usa la mappa di profondità globale, con **AI + dettagli**, che aggiunge i dettagli della foto, le eventuali stime locali, le sagome e le correzioni. Dopo il calcolo **Luce e dettagli** mostra la versione grafica senza gli interventi. Cambiare vista non scarica modelli. Per applicare o esportare le modifiche torna alla vista con i dettagli e le correzioni.
+
+### Testata e salvataggio del lavoro
+
+Il CAD e il laboratorio caricano le icone da `includes/header-icons.php`. Distribuisci questo file insieme a `index.php` anche nelle installazioni del solo CAD. La versione web del laboratorio usa anche i loghi in `img/` e il carattere in `fonts/lato/`. Il kit offline include le risorse necessarie e disattiva i collegamenti esterni.
+
+Scrivi il nome del progetto nella testata. Sui portatili con la barra compatta trovi il campo nella finestra del dischetto. I tre pulsanti azzurri aprono il diario di progetto, lo scambio di file e le attività per la classe.
+
+Premi il dischetto e scegli **Salva progetto** per scaricare un file `.srelief`. Prima conferma o annulla eventuali selezioni in corso. Il progetto include anche la foto originale, le rettifiche, le mappe già calcolate, gli elementi confermati e le impostazioni. Non contiene pesi AI. Salvalo in uno spazio persistente prima del ripristino del PC.
+
+Per riprendere il lavoro premi il dischetto, scegli **Apri progetto**, seleziona il file e conferma la sostituzione del lavoro corrente. Puoi proseguire anche nel kit offline. Le nuove inferenze richiedono i relativi modelli. Un eventuale modello già caricato manualmente rimane attivo per i prossimi calcoli. La cronologia Annulla ricomincia da zero.
+
+Nel CAD scegli **Apri progetto o importa un modello**, seleziona il file `.srelief`, controlla le dimensioni in millimetri e premi **Importa e chiudi**. Il CAD aggiunge alla scena un solido con la superficie della vista salvata. La rotazione sul piatto vale solo per la stampa. Sopra 100.000 facce puoi ridurre il dettaglio per alleggerire il lavoro in aula. Controlla l'altezza indicata, perché i picchi più sottili possono scomparire.
+
+Seleziona il solido e apri **Proprietà → Bassorilievo**. Regola larghezza e profondità insieme, oppure disattiva **Mantieni proporzioni** per cambiarle separatamente. Una base da 3 mm e un rilievo da 5 mm danno un'altezza totale di 8 mm prima delle trasformazioni del CAD. **Applica al rilievo** aggiorna il solido in un solo passaggio. **Annulla** scarta la bozza. Puoi cambiare anche il livello di dettaglio dei rilievi più grandi.
+
+Salva la scena come `.spj` per riprendere queste modifiche nel CAD. Conserva il file `.srelief` per modificare foto, sagome e composizione nel laboratorio. Per condividere soltanto la geometria usa **Esporta STL**. Vedi [formato, limiti e contratto geometrico](srelief.md).
+
+### Dal modello al rilievo
+
+La lezione è disponibile anche da **Laboratorio in classe** senza aprire una foto. Il diario usa il nucleo del CAD per autori e tracce testuali. Le tracce si salvano solo nel file .srelief, non passano alla scena CAD.
 
 Il collegamento nel pannello di generazione apre `lesson.html?lang=it` in una scheda dedicata. Per condividere una singola attività aggiungi `#1` fino a `#5` all’URL, per esempio `lesson.html?lang=it#4` per la quantizzazione. La pagina usa soltanto `lesson.css` e `lesson.js`. Le illustrazioni e i calcoli sono esempi didattici locali e non richiedono i pesi o le immagini del laboratorio.
 

@@ -286,7 +286,7 @@ var translations = {
 		"no_rotation" : "ATTENZIONE: non è possibile ruotare gli oggetti fino a che almeno uno di essi sia è maniglia per la modalità 'Modifica a mano'.",
 		"no_scale" : "ATTENZIONE: non è possibile ridimensionare gli oggetti fino a che su almeno uno di essi è una maniglia 'Modifica a mano'.",
 		"too_complex" : "ATTENZIONE: l'oggetto selezionato è troppo complesso per essere modificato a mano. Se possibile semplificare l'oggetto per poterne eseguire la modifica manuale.",
-		"file_not_supported" : "ATTENZIONE: tipo di file non supportato. Puoi caricare solo file di tipo .stl, .obj, .svg o Progetti .spj.",
+		"file_not_supported" : "ATTENZIONE: tipo di file non supportato. Puoi caricare solo file di tipo .stl, .srelief, .obj, .svg o Progetti .spj.",
 		"no_union" : "ATTENZIONE: il primo solido selezionato è troppo complesso, non è possibile unire i due solidi.",
 		"no_intersect" : "ATTENZIONE: il primo solido selezionato è troppo complesso, non è possibile intersecare i due solidi.",
 		"boolean_too_complex_union" : "ATTENZIONE: il secondo solido selezionato è troppo complesso, non è possibile unire i due solidi.",
@@ -343,7 +343,7 @@ var translations = {
 		"no_rotation" : "WARNING: you can't rotate shapes if at least one of them is in 'Manual Editing' mode.",
 		"no_scale" : "WARNING: you can't scale shapes if at least one of them is in 'Manual Editing' mode.",
 		"too_complex" : "WARNING: selected shape is too complex to be manual edited. Please simplify it if you can.",
-		"file_not_supported" : "WARNING: file type not allowed. You can upload only .stl, .obj, .svg or Project .spj files.",
+		"file_not_supported" : "WARNING: file type not allowed. You can upload only .stl, .srelief, .obj, .svg or Project .spj files.",
 		"no_union" : "WARNING: first selected shape is too complex, union cannot be performed.",
 		"no_intersect" : "WARNING: first selected shape is too complex, intersection cannot be performed.",
 		"boolean_too_complex_union" : "WARNING: second selected shape is too complex, union cannot be performed.",
@@ -5846,6 +5846,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			//mesh da clonare
 			var oldObject = obj;
 			if(!oldObject.children.length && (oldObject.geometry.type === "ArchGeometry" ||
+				(oldObject.geometry.type === "ImportedGeometry" && oldObject.userData?.depthRelief) ||
 				oldObject.geometry.type === "LineSolidGeometry" ||
 				THREE.ScholafabraLogoGeometry?.isCAD?.(oldObject.geometry) ||
 				THREE.MeasurementCalibration.state(oldObject) === "unverified" ||
@@ -10088,6 +10089,27 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
       		function (file) {
 	      		$timeout(function(){
 	      			switch(file.format){
+                        case "srelief": {
+                            const history = $scope.history;
+                            $scope.importing = true;
+                            $rootScope.$broadcast("$$rebind::overlaysBurp");
+                            $timeout(function(){
+                                try {
+                                    if ($scope.history !== history || $scope.$$destroyed) return;
+                                    const object = file.build();
+                                    $scope.addImportedObjects([object]);
+                                    $rootScope.$broadcast("objectLoaded",{object:object});
+                                } catch (error) {
+                                    console.error("SRelief import", error);
+                                    alert(ScholastiCADI18n.t("import.srelief.invalid"));
+                                } finally {
+                                    $scope.importing = false;
+                                    $rootScope.$broadcast("$$rebind::overlaysBurp");
+                                    $scope.render();
+                                }
+                            }, 100);
+                            break;
+                        }
 	      				case "stl":
 	      					$scope.importing = true;
 	      					$rootScope.$broadcast("$$rebind::overlaysBurp");
@@ -11841,7 +11863,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			});
 		}
 
-		if(obj.geometry.type === "ImportedGeometry" && obj.userData?.vectorRelief){
+		if(obj.geometry.type === "ImportedGeometry" && (obj.userData?.vectorRelief || obj.userData?.depthRelief)){
 			obj.transformations = sanitizeSerializedTransformations(serializedObj.transformations || []).map(cloneSerializableMatrix4).filter(Boolean);
 		}
 		if(
@@ -14338,7 +14360,8 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				$scope.selectionGroup.addObjects(validObjects);
 				//attacco il transformer al gruppo di selezione SOLO se ci sono oggetti validi
 				attachingDrawingSelection = validObjects.some(function(object){
-					return $scope.getDrawingSettingsFamily(object.geometry);
+					return $scope.getDrawingSettingsFamily(object.geometry) ||
+						(object.geometry.type === "ImportedGeometry" && object.userData?.depthRelief);
 				});
 				try{
 					$scope.transformer.attach($scope.selectionGroup);
@@ -19415,7 +19438,10 @@ sugarcadApp.controller('contextualToolsController',function($scope, $rootScope,l
 			return "";
 		}
 		var object = selected[0];
-		if(typeof reliefGeometry === 'function' && object.geometry.type === "ImportedGeometry" && object.userData?.vectorRelief){
+		if(object.geometry.type === "ImportedGeometry" && object.userData?.depthRelief){
+            return ScholastiCADI18n.t("import.srelief.title");
+        }
+        if(typeof reliefGeometry === 'function' && object.geometry.type === "ImportedGeometry" && object.userData?.vectorRelief){
 			return ScholastiCADI18n.t("relief.title");
 		}
 		var key = contextualPrimitiveKeys[object.geometry.type];
@@ -19736,7 +19762,37 @@ sugarcadApp.controller('contextualToolsController',function($scope, $rootScope,l
 sugarcadApp.controller('importProjectModalController', function ($scope, $uibModalInstance, $http, FileUploader) {
 	var ownerId = userInfos.id;
 	$scope.formatSelected = null;
-	$scope.supportedFormats = ["stl","obj","spj","svg"];
+	$scope.supportedFormats = ["stl","obj","spj","svg","srelief"];
+
+    // Read the local Blob directly so the size limit is enforced before allocating the archive.
+    function inspectRelief(item) {
+        const draft = $scope.reliefImport = {loading:true, light:false};
+        import(versionedUrl("./helpers/srelief-cad.mjs")).then(async function(api){
+            const source = await api.inspect(item._file);
+            // Keep the grid outside the Angular model and out of the digest cycle.
+            return {source, api};
+        }).then(function({source, api}){
+            $scope.$evalAsync(function(){
+                if ($scope.reliefImport !== draft) return;
+                draft.loading = false;
+                draft.width = source.mesh.width;
+                draft.depth = source.mesh.depth;
+                draft.height = source.height;
+                draft.reducedHeight = source.reducedHeight;
+                draft.faces = source.faces;
+                draft.build = () => api.createObject(THREE, source, draft.light);
+            });
+        }).catch(function(){
+            $scope.$evalAsync(function(){
+                if ($scope.reliefImport !== draft) return;
+                draft.loading = false;
+                draft.invalid = true;
+                // Let the user pick another local file without reopening the modal.
+                item.remove();
+                $scope.burp();
+            });
+        });
+    }
 	$scope.gridSize = $scope.gridSize || (($scope.$parent && $scope.$parent.gridSize) ? $scope.$parent.gridSize : null);
 	if(!$scope.gridSize && $scope.$parent && $scope.$parent.modelerSettings && $scope.$parent.modelerSettings.gridSize){
 		$scope.gridSize = $scope.$parent.modelerSettings.gridSize;
@@ -19924,7 +19980,9 @@ sugarcadApp.controller('importProjectModalController', function ($scope, $uibMod
     //callback chiamata dopo l'aggiunta di un file alla coda
 	$scope.uploader.onAfterAddingFile = function(data){
 	    var ext = data.file.name.split(".");
-	    
+	    $scope.reliefImport = null;
+	    $scope.formatSelected = null;
+
 	    //se ha un'estensione diversa da quelle supportate mostra un avviso e rimuovi il file dalla coda
 	    if($scope.supportedFormats.indexOf(ext[ext.length-1].toLowerCase()) < 0){
 		    $scope.fileInfo = {
@@ -19940,6 +19998,7 @@ sugarcadApp.controller('importProjectModalController', function ($scope, $uibMod
 				$scope.fileInfo.size = data.file.size; 
 		    });
 		    $scope.formatSelected = ext[ext.length-1].toLowerCase();
+            if ($scope.formatSelected === "srelief") inspectRelief(data);
 		    if($scope.formatSelected === "svg"){
 		    	try{
 		    		if($scope.svgPreviewUrl){
@@ -19987,25 +20046,20 @@ sugarcadApp.controller('importProjectModalController', function ($scope, $uibMod
     	}
     }
     
-    //callback per gestire il fallimento del caricamento del file
-    $scope.uploader.onWhenAddingFileFailed = function(a,b,c){
-	    var ext = data.file.name.split(".");
-	    
-	    //se è un stl allora vuol dire che sto sostituendo il file, quindi rimuovo il vecchio file in coda e aggiungo questo
-	    if(ext[ext.length-1].toLowerCase() == $scope.formatSelected){
-		 	$scope.uploader.queue[0].remove();
-		 	$scope.uploader.addToQueue(a);   
-	    }
-
-	    $scope.burp();
-    }
-    
     //parte l'upload del file o legge direttamente dal browser per uso locale
     $scope.upload = function(){
     	// Se c'è un file nella coda, leggilo direttamente dal browser invece di caricarlo sul server
     	if($scope.uploader.queue.length > 0){
     		var fileItem = $scope.uploader.queue[0];
     		var file = fileItem._file;
+            if ($scope.formatSelected === "srelief") {
+                const draft = $scope.reliefImport;
+                if (!draft?.build) return;
+                if (!draft.light && draft.reducedHeight &&
+                    !confirm(ScholastiCADI18n.t("import.complexShapeConfirm", {faces:draft.faces}))) return;
+                $uibModalInstance.close({format:"srelief", build:draft.build});
+                return;
+            }
     		var reader = new FileReader();
     		
     		// Aggiorna la barra di progresso durante la lettura

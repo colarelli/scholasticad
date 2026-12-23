@@ -9,7 +9,9 @@ const t = (it, en) => lang.value === 'it' ? it : en;
 const format = value => value.toLocaleString(lang.value, {maximumFractionDigits: 3});
 const article = document.querySelector('article');
 const nav = document.querySelector('nav');
-let step = Math.min(4, Math.max(0, (parseInt(location.hash.slice(1), 10) || 1) - 1));
+// Preserve published links #1–#5. The new introduction has its own anchor.
+let step = /^#[1-5]$/.test(location.hash) ? Number(location.hash.slice(1))-1 : -1;
+let local = false;
 let depth = false, sample = 8, weight = 1, bits = 2, answer = -1;
 
 // These diagrams use invented examples. They never read the student's project.
@@ -37,7 +39,15 @@ function diagram(title, body) {
 function experiment() {
     const output = get('result');
     const chart = get('chart');
-    if (step === 0) {
+    if(step===-1){
+        const route=local
+            ? [t('File del modello','Model file'),t('Download o chiavetta USB','Download or USB drive'),t('Il tuo PC','Your computer'),t('Foto → modello → mappa','Photo → model → map')]
+            : [t('Il tuo dispositivo','Your device'),t('Messaggio via Internet','Message over the internet'),t('Server della chat','Chat server'),t('Modello → risposta','Model → reply')];
+        chart.innerHTML='<div class="route"><strong>'+route[0]+'</strong><span>↓ '+route[1]+'</span><strong>'+route[2]+'<small>'+route[3]+'</small></strong></div>';
+        get('cloud').setAttribute('aria-pressed',String(!local));
+        get('local').setAttribute('aria-pressed',String(local));
+        output.textContent=local?t('Il PC usa il modello qui. La foto rimane sul dispositivo.','Your PC runs the model here. The photo stays on this device.'):t('In questo esempio il server riceve il messaggio, calcola la risposta e te la invia.','In this example the server receives your message, computes a reply and sends it back.');
+    } else if (step === 0) {
         chart.innerHTML = scene();
         get('switch').setAttribute('aria-pressed', depth);
         get('switch').textContent = depth ? t('Rivedi il disegno','Show drawing') : t('Mostra la profondità','Show depth');
@@ -91,6 +101,16 @@ function slider(id,label,min,max,value,increment=1) {
 function chapters() {
     return [
         {
+            name:t('Modello','Model'),
+            title:t('Che cosa scarichi quando usi l’AI?', 'What do you download when you use AI?'),
+            body:t('Quando scrivi a una chat, spesso un computer lontano, il <strong>server</strong>, prepara la risposta. Sul tuo telefono leggi il risultato. Dove si trova la parte che ha imparato dagli esempi?', 'When you use a chat, a distant computer called a <strong>server</strong> often prepares the reply. You read the result on your phone. Where is the part that learned from examples?'),
+            idea:t('Quella parte si chiama <strong>modello</strong>. Nel laboratorio scarichi sul PC un modello diverso, che stima la profondità di una foto. Se usi il kit della scuola, il file è già incluso. Prova i due pulsanti.', 'That part is called a <strong>model</strong>. In this lab you download a different model to your PC. It estimates depth in a photo. The classroom kit already includes the file. Try both buttons.'),
+            control:'<div class="tools"><button id="cloud">'+t('Chat online','Online chat')+'</button><button id="local">'+t('Laboratorio sul PC','Lab on your PC')+'</button></div>',
+            caption:t('Simulazione. Questa pagina funziona anche senza il modello.','Simulation. This page works without the model.'),
+            more:t('Modelli diversi svolgono compiti diversi. Una chat può generare testo. Depth Anything V2 Small produce una mappa. Il file .scaimodel contiene la rete già addestrata e i dati per usarla. Il browser esegue i calcoli. Se il kit contiene già i file, può farlo senza Internet.', 'Different models perform different tasks. A chat can generate text. Depth Anything V2 Small produces a map. A .scaimodel file contains the trained network and information needed to run it. The browser does the calculations. The classroom kit includes the files so it can work offline.'),
+            task:t('In Genera apri Gestisci modello. Se il docente ha portato un file .scaimodel, guardane nome e dimensioni, poi caricalo. Confrontalo con il progetto .srelief e la forma .stl. Quale file puoi riusare per una foto completamente diversa?', 'In Generate, open Manage model. If your teacher has a .scaimodel file, check its name and size and load it. Compare it with the .srelief project and the .stl shape. Which file can you reuse with a completely different photo?')
+        },
+        {
             name:t('Immagine','Image'),
             title:t('Quale oggetto è più vicino?', 'Which object is closer?'),
             body:t('Guarda il cipresso, il muro e la torre. Prima di premere il pulsante, mettili in ordine dal più vicino al più lontano. Quale indizio hai usato?',
@@ -127,10 +147,10 @@ function chapters() {
             name:t('Quantizzazione','Quantization'),
             title:t('Quanto pesa un numero?', 'How much space does a number need?'),
             body:t('Immagina un righello con poche tacche. Per scrivere un valore devi scegliere la tacca più vicina. Questa è l’idea della <strong>quantizzazione</strong>. Prova a rappresentare ' + format(.37) + ' con più o meno tacche.', 'Imagine a ruler with just a few marks. To record a value you must pick the nearest mark. This is the idea behind <strong>quantization</strong>. Try representing 0.37 with more or fewer marks.'),
-            idea:t('Un bit ha due stati. Con 8 bit puoi indicare 256 livelli. Nel laboratorio <strong>Q8</strong> usa pesi quantizzati a 8 bit e occupa circa 27 MB. <strong>FP32</strong> usa numeri in virgola mobile a 32 bit e occupa circa 99 MB.', 'A bit has two states. Eight bits can represent 256 levels. In the lab <strong>Q8</strong> uses 8-bit quantized weights and takes about 27 MB. <strong>FP32</strong> uses 32-bit floating-point numbers and takes about 99 MB.'),
+            idea:t('Più tacche hai, più piccoli diventano i gradini. Le tacche costano spazio. Per questo trovi due versioni del modello. <strong>Q8</strong> occupa circa 27 MB e <strong>FP32</strong> circa 99 MB. Quale copieresti su dieci PC?', 'More marks make the steps smaller. Storing finer values takes space. We have two versions of the model. <strong>Q8</strong> takes about 27 MB and <strong>FP32</strong> about 99 MB. Which would you copy to ten PCs?'),
             control:slider('bits',t('Bit per numero','Bits per number'),2,8,bits),
             caption:t('Verde tratteggiato = valori originali. Rosa = valori arrotondati. Qui simuliamo una scala uniforme da 0 a 1.', 'Dashed green = original values. Pink = rounded values. This simulates a uniform scale from 0 to 1.'),
-            more:t('Con b bit abbiamo 2ᵇ livelli. In questo esempio la distanza tra due livelli è 1 / (2ᵇ − 1). Il peso reale di un file include anche la struttura della rete e altri dati. La qualità della mappa va controllata sulle immagini, non si deduce dai MB.', 'With b bits there are 2ᵇ levels. Here the spacing is 1 / (2ᵇ − 1). A real file also contains the network structure and other data. Check map quality on images. File size alone cannot tell you.'),
+            more:t('Un bit ha due stati. Con b bit abbiamo 2ᵇ livelli. Q8 rappresenta molti pesi con 8 bit, fino a 256 livelli. FP32 usa numeri in virgola mobile a 32 bit. In questo esempio la distanza tra due livelli è 1 / (2ᵇ − 1). Il peso reale di un file include anche la struttura della rete e altri dati. La qualità della mappa va controllata sulle immagini, non si deduce dai MB.', 'A bit has two states. With b bits there are 2ᵇ levels. Q8 represents many weights with 8 bits, up to 256 levels. FP32 uses 32-bit floating-point numbers. Here the spacing is 1 / (2ᵇ − 1). A real file also contains the network structure and other data. Check map quality on images. File size alone cannot tell you.'),
             task:t('Confronta 7 e 8 bit. L’errore sul singolo numero può aumentare anche quando i livelli diventano più fitti. Perché? Osserva dove cade la tacca più vicina.', 'Compare 7 and 8 bits. The error for one number can increase even with more levels. Why? Look at where the nearest mark falls.')
         },
         {
@@ -140,39 +160,51 @@ function chapters() {
             idea:t('Nel laboratorio prova la stessa foto con due versioni del modello. Prima di iniziare scegli un punto difficile, per esempio il bordo di una finestra. Annota che cosa ti aspetti di vedere.', 'In the lab try the same photo with two model versions. Before starting, choose a difficult spot such as a window edge. Write down what you expect to see.'),
             control:'<div class="tools">' + [t('Il muro copre la torre','The wall overlaps the tower'),t('La torre è a 30 m','The tower is 30 m away'),t('Il muro è medievale','The wall is medieval')].map((s,i)=>`<button data-answer="${i}">${s}</button>`).join('') + '</div>',
             caption:t('Seleziona un’affermazione per controllare il tuo ragionamento.', 'Choose a claim to check your reasoning.'),
-            more:t('Torna al laboratorio. In Gestisci modello prepara Q8 e premi Genera il rilievo. Salva la mappa. Ripeti con FP32 senza cambiare foto, profilo, ritagli e altezza. Confronta il bordo scelto, le dimensioni dei file e i tempi. Se il primo calcolo include lo scaricamento, annotalo a parte.', 'Return to the lab. Under Manage model prepare Q8 and generate the relief. Save the map. Repeat with FP32 keeping the same photo, profile, crops and height. Compare the chosen edge, file sizes and timings. Record any initial download separately.'),
+            more:t('Torna al laboratorio. In Gestisci modello prepara Q8 e premi Genera bassorilievo AI. Salva la mappa. Ripeti con FP32 senza cambiare foto, profilo, ritagli e altezza. Confronta il bordo scelto, le dimensioni dei file e i tempi. Se il primo calcolo include lo scaricamento, annotalo a parte.', 'Return to the lab. Under Manage model prepare Q8 and generate the relief. Save the map. Repeat with FP32 keeping the same photo, profile, crops and height. Compare the chosen edge, file sizes and timings. Record any initial download separately.'),
             task:t('Crea tre colonne: «Visibile nella fonte», «Stimato dal modello», «Scelto da noi». Dove metteresti il contorno di una finestra, la profondità del davanzale e lo spessore della stampa? Cerca una seconda fonte per controllare la stima.', 'Make three columns labelled “Visible in the source”, “Estimated by the model” and “Chosen by us”. Where would you put a window outline, the depth of its sill and print thickness? Find a second source to check the estimate.')
         }
     ];
 }
 
+function guide(){
+    return [
+        t('Chiedi quale oggetto porteresti su una chiavetta per far lavorare un’altra classe senza rete. Per avviare tutto occorre il kit. Se il laboratorio è già installato, basta trasferire il modello compatibile.','Ask what you would take to another classroom on a USB drive. To start from scratch offline you need the kit. With the lab already installed, you can transfer a compatible model.'),
+        t('Prova una finestra luminosa dietro una figura scura. Chiedi chi si aspetta che emerga la finestra. Confronta Luce e dettagli con Solo AI. Una zona chiara può essere lontana.','Try a bright window behind a dark figure. Ask who expects the window to stand out. Compare Light and detail with AI only. A bright area can be far away.'),
+        t('Storia e geografia. Chi ha fotografato i luoghi? Quali quartieri mancano? Anche una raccolta bilanciata può mostrare un solo punto di vista.','History and geography. Who took the pictures? Which neighbourhoods are missing? Even a balanced collection can show only one viewpoint.'),
+        t('Parti per tentativi. Poi chiedi alla classe di prevedere il risultato con ingresso 4. Distinguete il momento in cui cambiate il peso da quello in cui lo usate.','Start with trial and error. Ask the class to predict the result for input 4. Separate the moment when you change the weight from the moment when you use it.'),
+        t('Per iniziare basta osservare i gradini. Per approfondire, calcolate quanti valori si possono codificare con 2, 4 e 8 bit. La simulazione riguarda i numeri del modello. La qualità STL riguarda la geometria.','Start by observing the steps. Then calculate how many values 2, 4 and 8 bits can encode. This simulation concerns model numbers. STL quality concerns geometry.'),
+        t('Chiedi una traccia nel Diario di progetto. Ogni gruppo descrive una prova, un errore possibile e una verifica con una seconda fonte. Valuta il ragionamento anche se la stima AI è sbagliata.','Ask each group to write a project journal entry describing evidence, a possible error and a check using a second source. Assess the reasoning even if the AI estimate is wrong.')
+    ];
+}
+
 function render(focus = false) {
     const pages = chapters();
-    const page = pages[step];
+    const page = pages[step+1];
     document.documentElement.lang = lang.value;
     document.title = page.title + ' · ScholastiCAD';
-    get('subject').textContent = t('Come impara un’AI?', 'How does AI learn?');
+    get('subject').textContent = t('Dal modello al rilievo', 'From model to relief');
     get('back').textContent = t('Torna al laboratorio', 'Back to lab');
     nav.setAttribute('aria-label', t('Tappe della lezione','Lesson steps'));
-    nav.innerHTML = pages.map((p,i) => `<button data-step="${i}" aria-label="${i+1} · ${p.name}" ${step === i ? 'aria-current="step"' : ''}><b>${i+1}</b><span>${p.name}</span></button>`).join('');
+    nav.innerHTML = pages.map((p,i) => `<button data-step="${i-1}" aria-label="${i+1} · ${p.name}" ${step+1 === i ? 'aria-current="step"' : ''}><b>${i+1}</b><span>${p.name}</span></button>`).join('');
     article.innerHTML = `<section>
-        <div><small>${t('Tappa','Step')} 0${step+1} / 05 · ${page.name}</small>
+        <div><small>${t('Tappa','Step')} 0${step+2} / 06 · ${page.name}</small>
         <h1 tabindex="-1">${page.title}</h1>
-        <p>${page.body}</p><p>${page.idea}</p></div>
+        <p>${page.body}</p><p class="idea">${page.idea}</p></div>
         <figure><div id="chart">${step === 4 ? scene(false) : ''}</div>
             ${page.control}<output id="result" aria-live="polite"></output><figcaption>${page.caption}</figcaption>
         </figure>
     </section>
-    <details ${step === 4 ? 'open' : ''}><summary>${step === 4 ? t('Esperimento · Q8 e FP32','Experiment · Q8 and FP32') : t('Per approfondire','Look closer')}</summary><p>${page.more}</p></details>
-    <details><summary>${t('In classe · Una domanda da discutere','In class · A question to discuss')}</summary><p>${page.task}</p></details>`;
+    <details><summary>${step === 4 ? t('Esperimento · Q8 e FP32','Experiment · Q8 and FP32') : t('Per approfondire','Look closer')}</summary><p>${page.more}</p></details>
+    <details><summary>${t('In classe · Prova e discuti','In class · Try and discuss')}</summary><p>${page.task}</p></details>
+    <details><summary>${t('Per chi insegna · Guida alla discussione','Teacher guide · Discuss together')}</summary><p>${guide()[step+1]}</p></details>`;
     experiment();
     get('prev').textContent = t('← Indietro','← Previous');
-    get('prev').disabled = step === 0;
-    get('position').textContent = (step+1) + ' / ' + pages.length;
+    get('prev').disabled = step === -1;
+    get('position').textContent = (step+2) + ' / ' + pages.length;
     const finish = standaloneFile ? t('Prima tappa','First step') : t('Al laboratorio →','To the lab →');
     get('next').textContent = step === 4 ? finish : t('Avanti →','Next →');
     url.searchParams.set('lang',lang.value);
-    url.hash = step+1;
+    url.hash = step<0?'start':step+1;
     if (!standaloneFile) history.replaceState(null,'',url);
     if (focus) {
         article.querySelector('h1').focus({preventScroll:true});
@@ -182,7 +214,7 @@ function render(focus = false) {
 
 function returnToLab() {
     if (standaloneFile) {
-        step = 0;
+        step = -1;
         render(true);
         return;
     }
@@ -195,7 +227,7 @@ nav.onclick = event => {
     const button = event.target.closest('button');
     if (button) { step = Number(button.dataset.step); render(true); }
 };
-get('prev').onclick = () => { if (step) { step--; render(true); } };
+get('prev').onclick = () => { if (step>=0) { step--; render(true); } };
 get('next').onclick = () => { if (step === 4) returnToLab(); else { step++; render(true); } };
 get('back').onclick = returnToLab;
 lang.onchange = () => render();
@@ -206,7 +238,8 @@ article.oninput = ({target}) => {
     experiment();
 };
 article.onclick = ({target}) => {
-    if (target.id === 'switch') depth = !depth;
+    if (target.id === 'local' || target.id === 'cloud') local=target.id==='local';
+    else if (target.id === 'switch') depth = !depth;
     else if (target.hasAttribute('data-answer')) answer = Number(target.dataset.answer);
     else return;
     experiment();

@@ -32,9 +32,12 @@ def collect(php, scratch):
         sam-worker.mjs inference.mjs model-package.mjs laboratory.css strings-it.js
         strings-en.js localization.js examples.js raster.js mesh.js renderer.js
         corrections.js diagnostics.js depth-loader.js model-panel.js laboratory.js
-        lesson.html lesson.css lesson.js"""
+        lesson.html lesson.css lesson.js project.js header.js journal.js"""
     files.update({name: LAB / name for name in names.split()})
+    for asset in ("js/project-journal-core.js", "img/logo-schad.png", "img/schola-fabra-link.png", "fonts/lato/Lato-Light.ttf", "fonts/lato/OFL.txt"):
+        files[asset] = CAD / asset
     files["offline.js"] = HERE / "offline.js"
+    files["srelief.mjs"] = CAD / "js/helpers/srelief.mjs"
     html = subprocess.check_output(
         [php, "-r", "define('SCHOLASTICAD_OFFLINE_BUILD', true); require 'index.php';"],
         cwd=LAB, env={**os.environ, "SCHOLASTICAD_DEPTH_RELIEF_ALPHA": "1"})
@@ -88,7 +91,9 @@ def main():
             kit.write(scratch / "Aula.exe", "Aula.exe")
             kit.write(HERE / "LEGGIMI.txt", "LEGGIMI.txt")
             kit.write(CAD / "LICENSE", "LICENSE")
+            kit.write(CAD / "img/TRADEMARKS.md", "source/img/TRADEMARKS.md")
             for name in ("labs/depth-relief/index.php", "labs/depth-relief/install-assets.py",
+                         "labs/depth-relief/header.php", "includes/header-icons.php",
                          "labs/depth-relief/offline/Aula.cs", "labs/depth-relief/offline/build.py",
                          "includes/depth-relief-alpha.php", "includes/asset-version.php", "includes/version.php"):
                 kit.write(CAD / name, "source/" + name)
