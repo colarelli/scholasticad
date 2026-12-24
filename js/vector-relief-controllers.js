@@ -40,6 +40,7 @@ sugarcadApp.controller('vectorReliefController', function($scope, $element, $tim
     let imageGeneration = 0;
     let pendingBuild, pendingTrace, pendingRecovery, queuedBuild, buildingRequest, preparedCache, preparationKey, displayedPreparation;
     let lastColorPalette = [], paletteHistory = new WeakMap(), activePalette, recoveryPalette;
+    let checkSequence = 0, checking = false, thinMarker, shownRegions;
     $scope.reliefTypeHelp = {
         single: 'relief.singleHelp',
         parts: 'relief.partsHelp',
@@ -293,7 +294,7 @@ sugarcadApp.controller('vectorReliefController', function($scope, $element, $tim
         preview.children.forEach(child=>{ child.geometry.dispose(); child.material.dispose(); });
         preview.geometry.dispose();
         preview.material.dispose();
-        preview = null;
+        preview = thinMarker = null;
         viewport?.render();
     }
 
@@ -303,6 +304,7 @@ sugarcadApp.controller('vectorReliefController', function($scope, $element, $tim
         queuedBuild = null;
         result = null;
         $scope.hasRelief = false;
+        $scope.reliefCheckStale = true;
         removePreview();
     }
 
@@ -314,6 +316,7 @@ sugarcadApp.controller('vectorReliefController', function($scope, $element, $tim
     function fail(message, phase = 'trace', code, limit) {
         cancelRecovery();
         invalidate();
+        $scope.reliefCheck = null;
         $scope.busy = false;
         $scope.tracePending = false;
         if (limit) {
@@ -397,6 +400,8 @@ sugarcadApp.controller('vectorReliefController', function($scope, $element, $tim
             limiteLarghezzaMm: $scope.reliefWidthLimit,
             riduzioneAutomatica: $scope.reducedResolution,
             tentativoCampiture: attempts.findLastIndex(entry => entry.regioni !== undefined) + 1 || null,
+            controlloStampa: $scope.reliefCheck && !$scope.reliefCheckStale ?
+                {parti: $scope.reliefCheck.count ?? null, piuSottileMm: $scope.reliefCheck.width ?? null} : null,
             colori: trace?.palette.length ?? null,
             regioni: trace?.regions.length ?? null,
             punti: $scope.reliefPointCount ?? null,
@@ -502,12 +507,70 @@ sugarcadApp.controller('vectorReliefController', function($scope, $element, $tim
         return true;
     }
 
+    // The check runs after each new solid, so it never delays the preview. While the
+    // minimum changes quickly, only the latest value is measured.
+    function requestReliefCheck() {
+        checkSequence++;
+        $scope.reliefCheckStale = true;
+        if (!checking) sendReliefCheck();
+    }
+
+    function sendReliefCheck() {
+        if (!worker || !result || !$scope.formRelief?.$valid) return;
+        checking = true;
+        worker.postMessage({type:'check', request:generation, sequence:checkSequence, minWidth:$scope.draft.minWidth});
+    }
+
+    function receiveReliefCheck({request,sequence,check}) {
+        checking = false;
+        if (!result || request !== generation) return;
+        if (sequence !== checkSequence) { sendReliefCheck(); return; }
+        const format = value => new Intl.NumberFormat(ScholastiCADI18n.getLocale(),
+            {numberingSystem:'latn',maximumFractionDigits:2}).format(value);
+        $scope.reliefCheckStale = false;
+        $scope.reliefCheck = !check ? {failed:true} : {
+            count:check.count, limit:format(check.minWidth), positions:check.positions, indices:check.indices,
+            width:check.count ? format(Math.max(.1,Math.round(check.narrowest * 10) / 10)) : null,
+            path:regionPath(check.rings)
+        };
+        showThinParts();
+    }
+
+    function showThinParts() {
+        if (!preview) return;
+        if (thinMarker) {
+            preview.remove(thinMarker);
+            thinMarker.geometry.dispose();
+            thinMarker.material.dispose();
+            thinMarker = null;
+        }
+        if ($scope.reliefCheck?.count && !$scope.reliefCheckStale && $scope.draft.highlight) {
+            thinMarker = new THREE.Mesh(reliefGeometry($scope.reliefCheck), new THREE.MeshLambertMaterial({
+                color:'#ff6a13',flatShading:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1
+            }));
+            preview.add(thinMarker);
+        }
+        viewport?.render();
+    }
+    $scope.showThinParts = showThinParts;
+
+    const thickensRelief = () => $scope.draft.mode === 'bw' && $scope.draft.thicken;
+    $scope.changeReliefMinimum = () => thickensRelief() ? $scope.buildRelief() : requestReliefCheck();
+    // Without the thickening, the engine or the resolution chosen by a retry may no longer be needed.
+    $scope.changeReliefThickening = () => $scope.reliefAttempts.length > 1 ? $scope.traceRelief(true) : $scope.buildRelief();
+    $scope.showReliefCheck = function() {
+        $element[0].querySelector('#relief-print-check').scrollIntoView({block:'nearest'});
+        $element[0].querySelector('#relief-print-minimum').focus({preventScroll:true});
+    };
+
     function startWorker() {
         buildingRequest = null;
+        checking = false;
         worker = new Worker(vectorReliefWorkerUrl);
         const activeWorker = worker;
         worker.onmessage = ({data}) => $scope.$evalAsync(() => {
             if (worker !== activeWorker) return;
+            if (data.type === 'check') { receiveReliefCheck(data); return; }
             if (buildingRequest === data.request) {
                 buildingRequest = null;
                 dispatchBuild();
@@ -548,11 +611,13 @@ sugarcadApp.controller('vectorReliefController', function($scope, $element, $tim
             }
             cancelRecovery();
             result = data.mesh;
-            if (result.constructionRegions) showReliefPaths(result.constructionRegions,
+            const regions = result.constructionRegions || $scope.traceData.regions;
+            if (regions !== shownRegions) showReliefPaths(regions,
                 result.regularization && $scope.draft.mode === 'bw' ? ['#000000','#000000'] : $scope.traceData.palette);
             $scope.busy = false;
             $scope.hasRelief = true;
             showPreview();
+            requestReliefCheck();
         });
         worker.onerror = event => {
             event.preventDefault();
@@ -570,10 +635,11 @@ sugarcadApp.controller('vectorReliefController', function($scope, $element, $tim
         };
     }
 
+    const regionPath = rings => rings.map(ring=>'M'+ring.map(point=>point.join(',')).join('L')+'Z').join(' ');
     function showReliefPaths(regions,palette) {
+        shownRegions = regions;
         $scope.paths = regions.map(region => ({
-            id:region.id,classIndex:region.color,color:palette[region.color],
-            path:region.rings.map(ring=>'M'+ring.map(point=>point.join(',')).join('L')+'Z').join(' ')
+            id:region.id,classIndex:region.color,color:palette[region.color],path:regionPath(region.rings)
         }));
     }
 
@@ -618,6 +684,7 @@ sugarcadApp.controller('vectorReliefController', function($scope, $element, $tim
             })));
         }
         viewport.addMesh(preview);
+        showThinParts();
         $scope.reliefPreviewScene = viewport.getScene();
         if (!session.fitted) {
             $scope.fitRelief();
@@ -742,8 +809,9 @@ sugarcadApp.controller('vectorReliefController', function($scope, $element, $tim
     }
 
     function geometryOptions() {
-        const {width, base, invert, mode, extrusion, type} = $scope.draft;
+        const {width, base, invert, mode, extrusion, type, minWidth} = $scope.draft;
         return {width, base, invert: mode === 'bw' && invert,
+            ...(thickensRelief() ? {minWidth} : {}),
             ...(mode === 'color' && type !== 'single' ? {split:true} : {}),
             heights: mode === 'bw' ? [extrusion, 0] : $scope.palette.map(entry => entry.height)};
     }
@@ -799,6 +867,7 @@ sugarcadApp.controller('vectorReliefController', function($scope, $element, $tim
         $timeout.cancel(pendingTrace);
         cancelRecovery();
         invalidate();
+        $scope.reliefCheck = null;
         disposeViewport();
         $scope.reliefPreviewScene = null;
         if (worker) worker.terminate();
@@ -864,7 +933,8 @@ sugarcadApp.controller('vectorReliefController', function($scope, $element, $tim
         $scope.draft = {mode: 'bw', engine: 'auto', rightAngle: true,
             threshold: 128, count: 5, resolution: 'auto',
             ...neutralPreparation,filter:'bilateral',filterStrength:35,
-            extrusion: 3, base: 2, width: 100, mono: false, invert: false, type:'single'};
+            extrusion: 3, base: 2, width: 100, mono: false, invert: false, type:'single',
+            minWidth: .8, highlight: true, thicken: false};
         $scope.reliefWidthAdjusted = false;
         updateWidthLimit();
         $timeout(() => $element[0].querySelector('.relief-empty button')?.focus());
@@ -885,7 +955,7 @@ sugarcadApp.controller('vectorReliefController', function($scope, $element, $tim
                 const tool = $scope.reliefColorTool ?? 'pen';
                 $scope.chooseRasterTool(tool);
                 $element[0].querySelector('#relief-raster-tool-' + tool)?.focus();
-            } else if ($scope.reliefHelp && $element[0].querySelector('#relief-experimental[open]')) {
+            } else if ($scope.reliefHelp && $element[0].querySelector('#relief-info-' + $scope.reliefHelp)?.getClientRects().length) {
                 const key = $scope.reliefHelp;
                 $scope.reliefHelp = null;
                 $element[0].querySelector('#relief-info-' + key)?.focus();
@@ -923,6 +993,7 @@ sugarcadApp.controller('vectorReliefController', function($scope, $element, $tim
         worker?.terminate();
         worker = null;
         invalidate();
+        $scope.reliefCheck = null;
         raster = null;
         preparedCache = null;
         displayedPreparation = null;

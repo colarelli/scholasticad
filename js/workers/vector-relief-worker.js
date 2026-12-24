@@ -3,6 +3,7 @@
 const kernelUrl = new URL('../../lib/manifold/manifold.js', self.location);
 let kernelPromise;
 let currentTrace;
+let currentRelief, thickenedRelief;
 
 function getKernel() {
     if (!kernelPromise) {
@@ -557,19 +558,112 @@ function reliefEdgeReport(positions, indices, locations) {
     return {boundaryEdges, irregularEdges, verticalIrregularEdges, collapsedEdges};
 }
 
-function build(kernel, traceData, {width, base, heights, invert, split, repair = true}, metrics = {}) {
+const planarPolygons = rings => rings.map(ring => ring.map(([x, y]) => ({x, y})));
+
+// Black and white only: the raised strokes take room from the flat areas around them.
+// Changing a height does not change the drawing, so the last result is kept.
+function thickenRelief(kernel, traceData, regions, {width, heights, invert, minWidth}, metrics) {
+    const start = performance.now();
+    const {width: pixels, height} = traceData;
+    const isRaised = region => heights[invert ? 1 - region.color : region.color] > 0;
+    const raised = regions.filter(isRaised);
+    const flat = regions.filter(region => !isRaised(region));
+    if (!raised.length) return null;
+    const key = [minWidth * pixels / width, raised[0].color].join();
+    if (thickenedRelief?.traceData === traceData && thickenedRelief.key === key) return thickenedRelief.regions;
+    const resources = [];
+    const keep = resource => { resources.push(resource); return resource; };
+    const sectionOf = group => keep(kernel.CrossSection.ofPolygons(planarPolygons(group.flatMap(region => region.rings)), 'NonZero'));
+    let result = null;
+    try {
+        const frame = keep(kernel.CrossSection.square({x: pixels, y: height}));
+        const shape = thickenSection(kernel, sectionOf(raised), minWidth * pixels / width, frame);
+        if (shape) {
+            keep(shape);
+            const layers = [[raised[0].color, shape]];
+            if (flat.length) layers.push([flat[0].color, keep(sectionOf(flat).subtract(shape))]);
+            result = [];
+            for (const [color, layer] of layers) {
+                if (layer.isEmpty()) continue;
+                for (const component of layer.decompose()) result.push({id: result.length, color,
+                    rings: keep(component).toPolygons().map(ring => ring.map(({x, y}) => [x, y]))});
+            }
+        }
+    } finally {
+        resources.reverse().forEach(resource => resource.delete());
+    }
+    metrics.thickenMs = performance.now() - start;
+    thickenedRelief = {traceData, key, regions: result};
+    return result;
+}
+
+// Sections met by the printer going up. One solid keeps everything at least as high as the
+// level, while separate parts keep one colour each.
+function reliefLevels({regions, heights, invert, split}) {
+    const heightOf = region => heights[invert ? 1 - region.color : region.color] || 0;
+    if (split) return heights.map((top, color) => ({bottom: 0, top, regions: regions.filter(region => region.color === color)}))
+        .filter(level => level.top > 0 && level.regions.length);
+    const tops = [...new Set(regions.map(heightOf))].filter(Boolean).sort((a, b) => a - b);
+    return tops.map((top, index) => ({bottom: tops[index - 1] || 0, top, regions: regions.filter(region => heightOf(region) >= top)}));
+}
+
+function checkRelief(kernel, relief, minWidth) {
+    const {base, width, pixels, height} = relief;
+    const scale = width / pixels;
+    const parts = [], positions = [], indices = [], resources = [];
+    const keep = resource => { resources.push(resource); return resource; };
+    try {
+        let reported;
+        for (const level of reliefLevels(relief).reverse()) {
+            const section = keep(kernel.CrossSection.ofPolygons(planarPolygons(level.regions.flatMap(region => region.rings)), 'NonZero'));
+            const thin = checkSection(section, minWidth / scale).filter(part => {
+                // A stroke seen on a higher level continues below it: count it once.
+                if (!reported || relief.split) return true;
+                const shape = keep(kernel.CrossSection.ofPolygons(planarPolygons(part.rings), 'NonZero'));
+                return keep(shape.intersect(reported)).area() < part.area * .8;
+            });
+            if (!thin.length) continue;
+            parts.push(...thin);
+            const shapes = keep(kernel.CrossSection.ofPolygons(planarPolygons(thin.flatMap(part => part.rings)), 'NonZero'));
+            reported = reported ? keep(reported.add(shapes)) : shapes;
+            const placed = keep(kernel.CrossSection.ofPolygons(thin.flatMap(part => part.rings).map(ring => ring.map(([x, y]) =>
+                ({x: (x - pixels / 2) * scale, y: (height / 2 - y) * scale}))), 'NonZero'));
+            // The marker stands just outside the walls and the top of the part it covers.
+            const marker = keep(keep(placed.offset(.03, 'Miter')).extrude(level.top - level.bottom + .03));
+            const mesh = marker.getMesh();
+            const offset = positions.length / 3;
+            for (let i = 0; i < mesh.vertProperties.length; i += 3)
+                positions.push(mesh.vertProperties[i], mesh.vertProperties[i + 1], mesh.vertProperties[i + 2] + base + level.bottom);
+            for (const index of mesh.triVerts) indices.push(index + offset);
+        }
+        return {minWidth, count: parts.length, rings: parts.flatMap(part => part.rings),
+            narrowest: parts.length ? Math.min(...parts.map(part => part.width)) * scale : null,
+            positions: Float32Array.from(positions), indices: Uint32Array.from(indices)};
+    } finally {
+        resources.reverse().forEach(resource => resource.delete());
+    }
+}
+
+function build(kernel, traceData, {width, base, heights, invert, split, minWidth, repair = true}, metrics = {}) {
     let {regions} = traceData;
     const {palette, width: pixels, height} = traceData;
-    if (traceData.version >= 3) {
+    const checkSize = () => {
+        if (traceData.version < 3) return;
         if (regions.length > 1200) throw limitError('regions', regions.length, 1200);
         const points = regions.reduce((sum, region) => sum + region.rings.flat().length, 0);
         if (points > 32000) throw limitError('points', points, 32000);
-    }
+    };
+    checkSize();
     if (split) return buildReliefParts(kernel, traceData, {width,base,heights}, metrics);
     if (traceData.experimentalPlanar) {
         const start = performance.now();
         try { regions = normalizeReliefRegions(kernel, traceData, metrics); }
         finally { metrics.planarMs = performance.now() - start; }
+    }
+    const thickened = minWidth ? thickenRelief(kernel, traceData, regions, {width, heights, invert, minWidth}, metrics) : null;
+    if (thickened) {
+        regions = thickened;
+        checkSize();
     }
     const scale = width / pixels;
     const placedRings = rings => rings.map(ring => ring.map(([x, y]) =>
@@ -625,7 +719,7 @@ function build(kernel, traceData, {width, base, heights, invert, split, repair =
                 mesh.runIndex[index] / 3, mesh.runIndex[index + 1] / 3);
         });
         return {positions: mesh.vertProperties, indices: mesh.triVerts, colors,
-            ...(traceData.experimentalPlanar ? {constructionRegions: regions} : {})};
+            ...(traceData.experimentalPlanar || thickened ? {constructionRegions: regions} : {})};
     } finally {
         resources.reverse().forEach(resource => resource.delete());
     }
@@ -718,8 +812,17 @@ self.onmessage = async ({data}) => {
     try {
         const kernel = await getKernel();
         metrics.kernelMs = performance.now() - start;
-        if (type === 'trace') {
-            currentTrace = null;
+        // Saved construction regions already include the thickening made for that width.
+        const thickening = data.minWidth && (type === 'build' || data.renew);
+        if ((type === 'check' || thickening) && typeof checkSection === 'undefined')
+            importScripts('print-check.js' + self.location.search);
+        if (type === 'check') {
+            phase = 'check';
+            const check = checkRelief(kernel, currentRelief, data.minWidth);
+            self.postMessage({request, type, sequence: data.sequence, check, metrics: {...metrics, totalMs: performance.now() - start}},
+                [check.positions.buffer, check.indices.buffer]);
+        } else if (type === 'trace') {
+            currentTrace = currentRelief = thickenedRelief = null;
             phase = 'preparation';
             if (data.preparedCached) metrics.preparationCached = true;
             else if (data.preparation?.texture) {
@@ -756,9 +859,11 @@ self.onmessage = async ({data}) => {
             }
             const saved = data.type === 'rebuild' ? data.recipe : null;
             const traceData = saved ? {...saved,version:Math.max(2,saved.version),
-                regions:saved.constructionRegions || saved.regions,
+                regions:!data.renew && saved.constructionRegions || saved.regions,
                 experimentalPlanar:!saved.constructionRegions && saved.experimentalPlanar} : currentTrace;
-            const mesh = build(kernel, traceData, data, metrics);
+            const mesh = build(kernel, traceData, thickening ? data : {...data,minWidth:0}, metrics);
+            if (!saved) currentRelief = {width:data.width, base:data.base, heights:data.heights, invert:data.invert, split:data.split,
+                pixels:traceData.width, height:traceData.height, regions:mesh.constructionRegions || traceData.regions};
             const transfer = [mesh,...(mesh.parts || [])].flatMap(item =>
                 [item.positions.buffer, item.indices.buffer, item.colors.buffer]);
             self.postMessage({request, type, phase, mesh, metrics: {...metrics, totalMs: performance.now() - start}},
@@ -768,7 +873,7 @@ self.onmessage = async ({data}) => {
         if (!error?.code) console.error('Vector relief worker', error);
         const engineError = !error?.code && (phase === 'engine-load' ||
             (phase === 'trace' && metrics.tracePhase !== 'classification'));
-        self.postMessage({request, type, phase: phase === 'trace' ? metrics.tracePhase || phase : phase,
+        self.postMessage({request, type, sequence: data.sequence, phase: phase === 'trace' ? metrics.tracePhase || phase : phase,
             code: error?.code || (engineError ? 'RELIEF_ENGINE' : 'RELIEF_INTERNAL'),
             messageKey: error?.messageKey || (engineError ? 'relief.workerStopped' : undefined), limit: error?.limit,
             stack: error?.code ? undefined : error?.stack,

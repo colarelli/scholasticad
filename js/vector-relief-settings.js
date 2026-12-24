@@ -33,6 +33,8 @@ sugarcadApp.directive('vectorReliefSettings', function() {
             const original = mesh.geometry;
             const matrices = (mesh.transformations || []).map(matrix=>matrix.clone());
             const parameters = {...recipe.parameters,width:draft.width,base:draft.base,heights:draft.heights.slice()};
+            // A thickened relief keeps its minimum in millimetres, so another width needs a new drawing.
+            const renew = !!parameters.minWidth && parameters.width !== recipe.parameters.width;
             const requested = ++request;
             draft.busy = true;
             draft.error = '';
@@ -43,7 +45,7 @@ sugarcadApp.directive('vectorReliefSettings', function() {
                 draft.error = error || '';
                 stop();
             }
-            const send = values=>worker.postMessage({...values,recipe,type:'rebuild',request:requested,repair:false});
+            const send = (values,renew)=>worker.postMessage({...values,recipe,type:'rebuild',request:requested,renew,repair:renew});
             function placed(payload,anchor) {
                 const geometry = reliefGeometry(payload,true);
                 const center = anchor || geometry.boundingBox.getCenter(new THREE.Vector3()).toArray();
@@ -74,13 +76,16 @@ sugarcadApp.directive('vectorReliefSettings', function() {
                     geometry.dispose();
                     if (!matches) { finish(ScholastiCADI18n.t('relief.rebuildMismatch')); return; }
                     frame = center;
-                    send(parameters);
+                    send(parameters,renew);
                     return;
                 }
+                const {constructionRegions:savedRegions,regularization:savedRepair,...source} = recipe;
+                const {constructionRegions,regularization} = renew ? data.mesh : recipe;
                 try {
                     if (typeof ScholastiCADGeometryAuthority !== 'undefined')
                         ScholastiCADGeometryAuthority.assertLegacyMutation(mesh,'Vector relief settings');
-                    scope.replaceDrawingGeometry(mesh,geometry,{...mesh.userData,vectorRelief:{...recipe,
+                    scope.replaceDrawingGeometry(mesh,geometry,{...mesh.userData,vectorRelief:{...source,
+                        ...(constructionRegions ? {constructionRegions} : {}),...(regularization ? {regularization} : {}),
                         frameCenter:frame,parameters}});
                     finish();
                 } catch (error) {
@@ -91,7 +96,7 @@ sugarcadApp.directive('vectorReliefSettings', function() {
                 }
                 scope.render();
             });
-            send(recipe.parameters);
+            send(recipe.parameters,false);
         };
     }};
 });

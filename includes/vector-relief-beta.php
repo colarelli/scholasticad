@@ -167,6 +167,9 @@ function relief_info_note($key, $descriptionKey) { ?>
                                     ng-class="{'relief-region-active': activeReliefColor === region.classIndex, 'relief-region-selectable': draft.mode === 'color'}"
                                     ng-click="draft.mode === 'color' && pickReliefColor(region.classIndex, true)"></path>
                             </svg>
+                            <svg ng-if="traceData && reliefCheck.count && !reliefCheckStale && draft.highlight" class="relief-thin-map" vector-relief-map aria-hidden="true">
+                                <path class="relief-thin-part" ng-attr-d="[[reliefCheck.path]]" fill-rule="evenodd"></path>
+                            </svg>
                             <p ng-if="!traceData && !busy && !traceError">[[i18n.t('relief.awaitContours')]]</p>
                             <p ng-if="!traceData && busy">[[i18n.t('relief.processing')]]</p>
                             <p ng-if="!traceData && traceError">[[i18n.t('relief.conversionStopped')]]</p>
@@ -195,7 +198,13 @@ function relief_info_note($key, $descriptionKey) { ?>
                             class="btn btn-default relief-preview-color" ng-attr-aria-pressed="[[draft.mono]]"
                             ng-click="toggleReliefMonochrome()">[[i18n.t('relief.oneColor')]]</button>
                     </div>
-                    <div ng-show="reliefView === 'vector'"><?php relief_zoom_005('campiture'); ?></div>
+                    <div class="relief-raster-navigation relief-result-navigation" ng-show="sourceUrl">
+                        <button type="button" class="btn btn-default relief-thin-legend" ng-class="{'is-stale':reliefCheckStale}"
+                            ng-if="reliefCheck.count && draft.highlight" ng-attr-title="[[i18n.t('relief.printTitle')]]" ng-click="showReliefCheck()">
+                            <span class="relief-thin-swatch" aria-hidden="true"></span> [[i18n.t('relief.printLegend', {limit: reliefCheck.limit, count: reliefCheck.count})]]
+                        </button>
+                        <div class="relief-zoom-slot" ng-show="reliefView === 'vector'"><?php relief_zoom_005('campiture'); ?></div>
+                    </div>
                 </section>
             </div>
         </main>
@@ -269,6 +278,31 @@ function relief_info_note($key, $descriptionKey) { ?>
                 <div class="relief-row">
                     <label id="relief-base-label" for="relief-base" ng-attr-title="[[i18n.t('relief.baseHint')]]">[[i18n.t('relief.base')]]</label>
                     <?php relief_range_004('relief-base', 'draft.base', 0, 20, 'any', 'buildRelief', 'mm'); ?>
+                </div>
+            </section>
+
+            <section class="pyramid-inspector-v1-section" id="relief-print-check" aria-labelledby="relief-print-title">
+                <h3 id="relief-print-title">[[i18n.t('relief.printTitle')]]</h3>
+                <div class="relief-row">
+                    <div class="relief-help-label"><label id="relief-print-minimum-label" for="relief-print-minimum">[[i18n.t('relief.printMinimum')]]</label>
+                        <?php relief_info_button('print-minimum', 'relief.printMinimum'); ?></div>
+                    <?php relief_range_004('relief-print-minimum', 'draft.minWidth', 0.2, 3, 'any', 'changeReliefMinimum', 'mm'); ?>
+                </div>
+                <?php relief_info_note('print-minimum', 'relief.printMinimumNote'); ?>
+                <div class="relief-thin-status" role="status" ng-class="{'is-stale':reliefCheckStale}">
+                    <p ng-if="hasRelief && !reliefCheck">[[i18n.t('relief.printPending')]]</p>
+                    <p ng-if="reliefCheck.failed">[[i18n.t('relief.printFailed')]]</p>
+                    <p ng-if="reliefCheck.count === 0">[[i18n.t('relief.printOk', {limit: reliefCheck.limit})]]</p>
+                    <p ng-if="reliefCheck.count"><strong>[[i18n.t('relief.printThin', {limit: reliefCheck.limit, count: reliefCheck.count, width: reliefCheck.width})]]</strong></p>
+                    <p ng-if="reliefCheck.count && !(draft.mode === 'bw' && draft.thicken)">[[i18n.t(draft.mode === 'bw' ? 'relief.printHelpBw' : 'relief.printHelpColor')]]</p>
+                </div>
+                <label class="relief-check"><input class="cad-choice" type="checkbox" ng-model="draft.highlight" ng-change="showThinParts()"> [[i18n.t('relief.printHighlight')]]</label>
+                <div ng-if="draft.mode === 'bw'">
+                    <div class="relief-help-label">
+                        <label class="relief-check"><input id="relief-print-thicken" class="cad-choice" type="checkbox" ng-model="draft.thicken" ng-change="changeReliefThickening()"> [[i18n.t('relief.printThicken')]]</label>
+                        <?php relief_info_button('print-thicken', 'relief.printThicken'); ?>
+                    </div>
+                    <?php relief_info_note('print-thicken', 'relief.printThickenNote'); ?>
                 </div>
             </section>
 
