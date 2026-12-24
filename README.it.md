@@ -118,6 +118,8 @@ Ringraziamo **Oriana Persico**, **HER She Loves Data**, **Agnese Romano** e i pr
 
 Un grazie speciale alle studentesse e agli studenti dell’**IC Simonetta Salacone di Roma** e alle loro famiglie.
 
+Per lo sviluppo di ScholastiCAD abbiamo usato anche strumenti di intelligenza artificiale come **Codex**, **Claude** e, in locale, **Qwen** e **Mistral**.
+
 ## Licenza
 
 ScholastiCAD è distribuito secondo la **GNU Affero General Public License, versione 3 o successiva (AGPL-3.0-or-later)**. Consulta la [licenza](LICENSE) e le [condizioni d’uso dei marchi](img/TRADEMARKS.md).

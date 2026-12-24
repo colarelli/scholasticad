@@ -118,6 +118,8 @@ We thank **Oriana Persico**, **HER She Loves Data**, **Agnese Romano** and teach
 
 Special thanks to the students of **IC Simonetta Salacone** in Rome and their families.
 
+We also used AI tools to develop ScholastiCAD, including **Codex**, **Claude** and locally run models from **Qwen** and **Mistral**.
+
 ## Licence
 
 ScholastiCAD is distributed under the **GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later)**. See the [licence](LICENSE) and [trademark notice](img/TRADEMARKS.md).
