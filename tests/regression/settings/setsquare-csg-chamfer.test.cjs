@@ -148,3 +148,18 @@ test('positive residual floor below half a millimetre retains nominal depth',asy
     assert(Math.abs(section[0]+.5)<1e-6);
     assert(Math.abs(section[1]+.4)<1e-6);
 });
+
+test('an ordinary set square is not refused when the kernel folds one of its flat faces',async()=>{
+    const build=await builder();
+    const font=new THREE.Font(JSON.parse(source('fonts/modeler/lato/lato-bold.json')));
+    const p=recipes.creationParameters({legA:55,markSide:'legB',enableChamfer:true,showNumbers:true,
+        negativeMarks:false,withWindow:false});
+    assert.equal(recipes.validate(p),null);
+    const solid=build(p,font);
+    const section=(x,z)=>heightsAt(solid,x-p.legA/2,p.legB/2-z).map(h=>+(h+p.thickness/2).toFixed(5));
+    // The fold is less than a micrometre high and crosses the plate between these two points.
+    assert.deepEqual(section(7,12),[0,3]);
+    assert.deepEqual(section(7,12.4),[0,3]);
+    assert.deepEqual(section(.7,15),[0,1.81667]);
+    assert.deepEqual(section(.7,15.5),[0,1.46667]);
+});

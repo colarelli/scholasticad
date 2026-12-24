@@ -152,9 +152,54 @@ function build(M,p,font){
 }
 
 
+// The kernel only keeps its faces valid within a tolerance of a few micrometres.
+// Between nearly aligned vertices it can return a level face without area, or
+// folded back over its neighbour, which the exact gate rightly refuses. Carry
+// the vertex facing the longest side across it, exchanging the diagonal of the
+// two faces, until both look the way their level does. No vertex moves and the
+// material does not change; a fold that resists is still refused by the gate.
+function unfoldLevelFaces(positions,indices){
+    const at=(i,axis)=>positions[3*i+axis], key=(a,b)=>a+':'+b;
+    const face=f=>[...indices.subarray(3*f,3*f+3)];
+    const area=(a,b,c)=>(at(b,2)-at(a,2))*(at(c,0)-at(a,0))-(at(b,0)-at(a,0))*(at(c,2)-at(a,2));
+    const length=(a,b)=>Math.hypot(at(b,0)-at(a,0),at(b,2)-at(a,2));
+    const faces=[...Array(indices.length/3).keys()], facing=new Map();
+    const level=faces.filter(f=>{const [a,b,c]=face(f);return at(a,1)===at(b,1)&&at(b,1)===at(c,1);});
+    for(const f of level){
+        const [a,b,c]=face(f);
+        facing.set(at(a,1),(facing.get(at(a,1))||0)+area(a,b,c));
+    }
+    const folded=(a,b,c)=>area(a,b,c)*facing.get(at(a,1))<=0;
+    let pending=level.filter(f=>folded(...face(f)));
+    if(!pending.length)return;
+    const owner=new Map();
+    const claim=(f,v)=>{indices.set(v,3*f);v.forEach((a,k)=>owner.set(key(a,v[(k+1)%3]),f));};
+    for(const f of faces)claim(f,face(f));
+    for(let pass=0;pending.length&&pass<8;pass++){
+        for(let f of pending){
+            let [a,b,c]=face(f);
+            if(!folded(a,b,c))continue;
+            while(length(a,b)<Math.max(length(b,c),length(c,a)))[a,b,c]=[b,c,a];
+            for(let step=0;step<64;step++){
+                const g=owner.get(key(b,a)), d=face(g).find(i=>i!==a&&i!==b);
+                if(at(d,1)!==at(c,1)||owner.has(key(c,d))||owner.has(key(d,c)))break;
+                owner.delete(key(a,b));
+                owner.delete(key(b,a));
+                claim(f,[c,a,d]);
+                claim(g,[d,b,c]);
+                if(folded(c,a,d))b=d;
+                else if(folded(d,b,c)){a=d;f=g;}
+                else break;
+            }
+        }
+        pending=level.filter(f=>folded(...face(f)));
+    }
+}
+
 function validate(raw,triangles,parameters){
     const started=performance.now();
     const positions=new Float32Array(raw), indices=new Uint32Array(triangles);
+    unfoldLevelFaces(positions,indices);
     const edges=new Map();
     for(let i=0;i<indices.length;i+=3){
         for(let j=0;j<3;j++){
