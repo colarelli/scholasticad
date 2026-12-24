@@ -83,6 +83,17 @@ test('strokes, dots and links below the minimum are measured, wide shapes and co
     assert.equal(checkSection(rect(0, 0, 0, 0), minimum).length, 0);
 });
 
+test('a small dot counts however smooth its contour is', () => {
+    for (const sides of [12, 32, 48, 96, 512]) {
+        assert.equal(checkSection(kernel.CrossSection.circle(.42, sides), minimum).length, 0);
+        for (const stretch of [1, .7, .4]) for (const size of [.15, .5, .75]) {
+            const dot = kernel.CrossSection.circle(size / 2, sides).scale([1, stretch]);
+            assert.equal(checkSection(dot, minimum).length, 1, `${sides} sides, ${size} × ${size * stretch} mm`);
+            assert.equal(checkSection(thickenSection(kernel, dot, minimum), minimum).length, 0);
+        }
+    }
+});
+
 test('thickening reaches the minimum, keeps wide shapes and holes, and stays in the frame', () => {
     const body = rect(0, 0, 10, 10);
     const ring = kernel.CrossSection.circle(6, 96).subtract(kernel.CrossSection.circle(5.6, 96)).translate([30, 9]);

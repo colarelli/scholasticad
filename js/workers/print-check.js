@@ -103,11 +103,14 @@ function bodyContacts(bodies, cell) {
     };
 }
 
-// The excess covers the arcs, which are drawn as inscribed polygons.
+// The excess covers the arcs, which are drawn as inscribed polygons. Shrinking a small, very
+// smooth contour by more than its own radius turns it inside out instead of removing it, and
+// a tiny dot would pass as wide. With fewer points on its curves the kernel removes it.
 function reachableSection(section, minWidth, own, arc = printCheckArc) {
     const radius = minWidth * printCheckTolerance / 2;
     const excess = 1 + 2.4 * (1 - Math.cos(Math.PI / arc));
-    return own(own(section.offset(-radius, 'Round', 2, arc)).offset(radius * excess, 'Round', 2, arc));
+    const outline = own(section.simplify(minWidth * .01));
+    return own(own(outline.offset(-radius, 'Round', 2, arc)).offset(radius * excess, 'Round', 2, arc));
 }
 
 // Sharp corners always leave a small rest beside the disc. Report a rest when it is long,
