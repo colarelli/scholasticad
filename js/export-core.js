@@ -35,6 +35,25 @@
 			scope.diagnosticSessionReport.caseStatus = result && result.success ? ScholastiCADI18n.t("export.diagnostic.isometryDownloadSuccess") : ScholastiCADI18n.t("export.diagnostic.isometryDownloadFailure");
 		};
 
+		// A selected object hangs from the selection group, so its own pose is only a part of its place.
+		var parentPoseOf = function(object){
+			var chain = [], world = new THREE.Matrix4();
+			for(var parent = object.parent; parent; parent = parent.parent) chain.unshift(parent);
+			chain.forEach(function(node){
+				var local = node.matrixAutoUpdate ? new THREE.Matrix4().compose(node.position,node.quaternion,node.scale) : node.matrix;
+				world.multiply(local);
+			});
+			return world;
+		};
+
+		// Puts a copy where the original stands, as if the selection had been released.
+		var placeInScene = function(copy, original){
+			var world = parentPoseOf(original);
+			if(world.equals(new THREE.Matrix4())) return;
+			if(copy.matrixAutoUpdate) copy.updateMatrix();
+			copy.applyMatrix(world);
+		};
+
 		// esportazione in formato OBJ
 		scope.exportOBJ = function(onlySelected){
 			if(window.ScholastiCADGeometryAuthority && ScholastiCADGeometryAuthority.containsExact(onlySelected?scope.selectedObjects:scope.sceneObjects))return scope.requestExactMeshExport('obj',onlySelected);
@@ -47,27 +66,16 @@
 
 			sceneToSave.add(pivot);
 
-			if(onlySelected){
-				_.each(scope.selectedObjects,function(obj){
-					if(scope.isDefined(obj.parent)){
-						if(obj.parent.type != "Mesh" && !obj.hole){
-							var objClone = obj.clone();
-							objClone.geometry = obj.geometry.clone();
-							pivot.add(objClone);
-						}
+			_.each(onlySelected ? scope.selectedObjects : scope.sceneObjects,function(obj){
+				if(scope.isDefined(obj.parent)){
+					if(obj.parent.type != "Mesh" && !obj.hole){
+						var objClone = obj.clone();
+						objClone.geometry = obj.geometry.clone();
+						placeInScene(objClone, obj);
+						pivot.add(objClone);
 					}
-				});
-			}else{
-				_.each(scope.sceneObjects,function(obj){
-					if(scope.isDefined(obj.parent)){
-						if(obj.parent.type != "Mesh" && !obj.hole){
-							var objClone = obj.clone();
-							objClone.geometry = obj.geometry.clone();
-							pivot.add(objClone);
-						}
-					}
-				});
-			}
+				}
+			});
 
 			//ribalto la faccenda
 			pivot.quaternion.setFromEuler(new THREE.Euler(
@@ -1225,6 +1233,8 @@
 				clone.scale.copy(obj.scale);
 				clone.matrix.copy(obj.matrix);
 				clone.matrixAutoUpdate = obj.matrixAutoUpdate;
+				// The 3MF writer receives the pose of the parents on its own.
+				if(!onPreparedMesh) placeInScene(clone, obj);
 				tagPreserveThinChamferStrip(obj.geometry, clone.geometry);
 				sources.set(clone, obj);
 				pivot.add(clone);
@@ -1247,12 +1257,7 @@
 
 				var parentPose = null;
 				if(onPreparedMesh){
-					var chain = [], world = new THREE.Matrix4();
-					for(var parent = original.parent; parent; parent = parent.parent) chain.unshift(parent);
-					chain.forEach(function(node){
-						var local = node.matrixAutoUpdate ? new THREE.Matrix4().compose(node.position,node.quaternion,node.scale) : node.matrix;
-						world.multiply(local);
-					});
+					var world = parentPoseOf(original);
 					var determinant = world.determinant();
 					if(!world.elements.every(Number.isFinite) || !Number.isFinite(determinant) || determinant === 0){
 						throw new Error("Invalid fabrication parent transform");
