@@ -89,6 +89,14 @@ async function settle(page) {
     await page.waitForFunction(() => !main.cubeHelper.rotating && !TWEEN.getAll().length);
 }
 
+// Stops the clock of the ViewCube, so that a slow computer cannot end the turn before the next gesture.
+async function holdTurn(page, held) {
+    await page.evaluate(held => {
+        window.advanceTurn = window.advanceTurn || TWEEN.update;
+        TWEEN.update = held ? () => true : window.advanceTurn;
+    }, held);
+}
+
 function near(actual, expected) {
     assert.equal(actual.length, expected.length);
     assert.ok(actual.every((value, i) => Math.abs(value - expected[i]) < 1e-5),
@@ -212,12 +220,36 @@ test('ViewCube and CAD navigation in Chrome', async t => {
             near(after.target, before.target);
         }
         await setView(page, [170, 140, 230], 'perspective');
+        await holdTurn(page, true);
         await page.mouse.click(...await screenPoint(page, 'center-center-front'));
         assert.equal((await page.evaluate(cameraState)).moving, true);
         await drag(page, cubePoint, 'left');
+        await holdTurn(page, false);
         await settle(page);
         const interrupted = await page.evaluate(cameraState);
         assert.ok(Math.hypot(interrupted.position[0], interrupted.position[1]) > 1);
+
+        // The turn ends with the button already pressed: the drag that follows must still be drawn.
+        for (const point of [cubePoint, scenePoint]) {
+            await setView(page, [170, 140, 230], 'perspective');
+            await holdTurn(page, true);
+            await page.mouse.click(...await screenPoint(page, 'center-center-front'));
+            await page.mouse.move(...point);
+            await page.mouse.down();
+            await holdTurn(page, false);
+            await settle(page);
+            const turned = await page.evaluate(cameraState);
+            await page.mouse.move(point[0] + 35, point[1] + 25, {steps: 5});
+            const [drawn, redrawn] = await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => {
+                const drawn = main.camera.quaternion.toArray();
+                main.render();
+                resolve([drawn, main.camera.quaternion.toArray()]);
+            })));
+            assert.notDeepEqual(drawn, turned.rotation);
+            near(drawn, redrawn);
+            await page.mouse.up();
+            assert.equal(await page.evaluate(() => main.animationframe), undefined);
+        }
 
         const beforePan = await page.evaluate(cameraState);
         await drag(page, scenePoint, 'right');

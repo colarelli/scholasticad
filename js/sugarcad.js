@@ -16911,7 +16911,8 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 						cubeViewTween = null;
 						cubeViewTarget = null;
 						$scope.cubeHelper.rotating = false;
-						$scope.stopAnimation();
+						// A press made during the animation can still become a drag, drawn by this loop.
+						if($scope.orbit.getState() === -1 && $scope.orbitCube.getState() === -1) $scope.stopAnimation();
 					});
 					$scope.startAnimation();
 					$scope.cubeHelper.rotating = true;
