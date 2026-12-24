@@ -259,6 +259,8 @@ test('ViewCube and CAD navigation in Chrome', async t => {
         await setView(page, [170, 140, 230], 'perspective');
         await page.mouse.click(...await screenPoint(page));
         await page.waitForFunction(() => main.selectedObjects.includes(main.sceneObjects[0]));
+        // History is written shortly after a gesture: give an unwanted step the time to appear.
+        await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 20)));
         assert.deepEqual(await page.evaluate(modelState), original);
     });
 

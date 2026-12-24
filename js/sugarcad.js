@@ -16189,6 +16189,11 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	$scope.onObjectTransformationAttached = function(){
 		$scope.lastShiftHammer = $scope.transformer.object.position.clone();
 	}
+	var pressedPose, measureTyped = false;
+	function transformerPose(){
+		var object = $scope.transformer.object;
+		return [object.position.toArray(), object.quaternion.toArray(), object.scale.toArray()];
+	}
 	var stop = false;
 	//transformer : fine trasformazione
 	$scope.onObjectTransformationEnd = function(event){
@@ -16219,7 +16224,14 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		
 		$scope.render();
 		
-		$scope.initHistory();
+		// A click that moves nothing is not an Undo step. Typed measures have no step of their
+		// own: they still need this one when their editor opens and after they are entered.
+		var onlyClicked = event && _.isEqual(transformerPose(), pressedPose);
+		var opensEditor = onlyClicked && event.mode !== "translate" && $scope.transformer.axis !== "XYZ";
+		if(!onlyClicked || opensEditor || measureTyped){
+			measureTyped = false;
+			$scope.initHistory();
+		}
 
 		$scope.transformer.toggleLockProportions($scope.modelerSettings.lockProportions);
 		
@@ -16642,6 +16654,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				scale: target.scale.clone(), rawScale: target.rawTransform.scale.clone()};
 		}
 		if($scope.isDefined($scope.transformer.object)){
+			pressedPose = transformerPose();
 			$scope.orbit.setStateNone();
 			$scope.transforming = true;
 			$scope.totalShiftHammer = new THREE.Vector3();
@@ -18773,6 +18786,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 */
 			$scope.transformer.addEventListener("change",$scope.onObjectTransformationRunning,false);
 			$scope.transformer.addEventListener("attached",$scope.onObjectTransformationAttached,false);
+			$scope.transformer.addEventListener("objectChangedLabel",function(){ measureTyped = true; },false);
 			
 			$scope.scene.add($scope.transformer);
 			
