@@ -78,7 +78,7 @@ THREE.SelectionGroup = class extends THREE.Object3D {
 };
 sections(context, cad, [
     'THREE.LatheGeometry.prototype.toJSON =', 'THREE.ExtrudeGeometry.prototype.toJSON =',
-    'function sourceObjectsForClone(', '$scope.addObject =', '$scope.getMeshesForSave =',
+    'function sourceObjectsForClone(', '$scope.addObject =', '$scope.syncObjectOutline =', '$scope.getMeshesForSave =',
     'function removeObjectOutline(', '$scope.deleteObject =', '$scope.deselectAll =',
     '$scope.addImportedObjects =', 'function prepareSPJObjects(', 'function publishSPJProject(',
     '$scope.initHistory =', '$scope.parseSavedScene =', '$scope.loadObject =',
