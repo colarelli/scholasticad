@@ -13292,6 +13292,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				}
 				};
                 var drawWithWorkplane = function(){
+                    if(!options?.omitLessonReference && window.ScholastiCADPrintCheckView?.drawOnBed($scope,drawMainScene)) return;
                     if($scope.grid?.renderWithUnderside) $scope.grid.renderWithUnderside($scope.camera,$scope.plane2,drawMainScene);
                     else drawMainScene();
                 };

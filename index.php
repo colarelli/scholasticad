@@ -343,14 +343,15 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php script_tag('lib/ace/ace.js'); ?>
 <?php script_tag('lib/svgMesh3d/bundle.js'); ?>
 <script type="text/javascript">
+			// x width, y height, z depth
 			var presets = [
 				{"id":1,"printer_name":"Personalizzate","x":250,"y":250,"z":250},
 				{"id":2,"printer_name":"Bambulab P2S / X1C / A1","x":256,"y":256,"z":256},
-				{"id":2,"printer_name":"Bambulab H2S / H2D","x":340,"y":320,"z":340},
-				{"id":3,"printer_name":"Prusa MK4S","x":250,"y":210,"z":220},
-				{"id":4,"printer_name":"Prusa Core One","x":250,"y":220,"z":270},
-				{"id":5,"printer_name":"Ultimaker s3","x":230,"y":190,"z":200},
-				{"id":6,"printer_name":"Wasp 2040","x":200,"y":200,"z":400}
+				{"id":7,"printer_name":"Bambulab H2S / H2D","x":340,"y":340,"z":320},
+				{"id":3,"printer_name":"Prusa MK4S","x":250,"y":220,"z":210},
+				{"id":4,"printer_name":"Prusa Core One","x":250,"y":270,"z":220},
+				{"id":5,"printer_name":"Ultimaker s3","x":230,"y":200,"z":190},
+				{"id":6,"printer_name":"Wasp 2040","x":200,"y":400,"z":200,"round":true}
 			];
 			var journalPrintMaterialsAvailability = <?php echo json_encode($journalPrintMaterialsAvailability, JSON_UNESCAPED_SLASHES); ?>;
 			var version = "<?php echo get_version(); ?>";

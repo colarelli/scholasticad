@@ -57,18 +57,24 @@ body.print-check-open #draw-area #pyramid-settings-exit-area { left: 50%; }
     overflow-y: auto;
 }
 
-.print-check-minimum { display: flex; align-items: center; gap: 6px; min-height: 36px; }
-#print-check-panel .print-check-minimum label { font-weight: 400; }
-#print-check-panel .print-check-minimum .ss-reference-info { position: static; flex: none; padding: 0; }
-.print-check-minimum .inspector-thumb-value { flex: 0 0 46%; width: 46%; margin-inline-start: auto; }
-#print-check-panel .ss-reference-note { margin: 4px 0 8px; }
+.print-check-printer > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.print-check-printer > div > p { flex: 1 1 200px; }
+.print-check-printer > form { display: grid; grid-template-columns: 1fr 48%; align-items: center; gap: 6px 10px; }
+#print-check-panel .print-check-printer label { font: inherit; }
+.print-check-printer > form > span { display: flex; align-items: center; gap: 6px; }
+#print-check-panel .print-check-printer .ss-reference-info { position: static; flex: none; margin: 0; padding: 0; }
+.print-check-printer .cad-choice { justify-self: start; }
+.print-check-printer .cad-field[aria-invalid="true"] { border-color: #a84735; }
+.print-check-printer > form > :is(p, .btn) { grid-column: 1 / -1; }
+#print-check-panel .print-check-printer .btn[type="submit"] { justify-self: end; }
+#print-check-panel .ss-reference-note { margin: 0; }
 
 .print-check-pieces {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 10px;
-    margin-top: 6px;
+    margin-top: 12px;
     padding: 12px 0;
     border-top: 1px solid var(--cad-divider);
 }

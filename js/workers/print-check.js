@@ -66,7 +66,7 @@ function estimatedWidth({area, perimeter}) {
     return (half - Math.sqrt(Math.max(0, half * half - 4 * area))) / 2;
 }
 
-// Tells how many bodies a piece touches. Edges are stored by square cell, so the cost does
+// Tells which bodies a piece touches. Edges are stored by square cell, so the cost does
 // not grow with the number of pieces multiplied by the number of bodies.
 function bodyContacts(bodies, cell) {
     const cells = new Map();
@@ -99,7 +99,7 @@ function bodyContacts(bodies, cell) {
                 if (Math.hypot(x - ax - along * dx, y - ay - along * dy) <= near) touched.add(id);
             }
         }
-        return touched.size;
+        return touched;
     };
 }
 
@@ -116,7 +116,8 @@ function reachableSection(section, minWidth, own, arc = printCheckArc) {
 // Sharp corners always leave a small rest beside the disc. Report a rest when it is long,
 // when the whole part would vanish, or when it is the only link between two bodies.
 // Dots and links are compact: every bit of them counts, however short.
-function checkSection(section, minWidth) {
+// Sharp corners leave short rests beside a body: shorter than this, they are not parts.
+function checkSection(section, minWidth, shortest = 2 * minWidth) {
     return withSections(own => {
         const reach = reachableSection(section, minWidth, own);
         const pieces = sectionPieces(own(section.subtract(reach)))
@@ -129,8 +130,10 @@ function checkSection(section, minWidth) {
         return pieces.flatMap(({rings, area, width, length}) => {
             const touched = contacts(rings);
             const long = length >= 2 * minWidth;
-            if (touched === 1 && !long) return [];
-            return [{rings, area, width, compact: touched ? !long : length < minWidth}];
+            if (touched.size === 1 && length < shortest) return [];
+            // How much wide material is beside the part, to know whether it can hold it.
+            const held = [...touched].reduce((sum, id) => sum + bodies[id].area(), 0);
+            return [{rings, area, width, length, held, touched: touched.size, compact: touched.size ? !long : length < minWidth}];
         });
     });
 }

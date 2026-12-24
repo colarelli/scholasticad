@@ -4,7 +4,6 @@
 // join, and what can fail. Lengths are in millimetres and Y points up, as in the workspace.
 // Needs print-check.js, which measures flat sections.
 
-const printLayer = .2;
 const nearGap = 1;
 // Measured on CuraEngine: two solids 0.02 mm apart come out joined, 0.05 mm apart do not.
 const closedGap = .03;
@@ -12,20 +11,29 @@ const closedGap = .03;
 const firmContact = .1;
 const contactDepth = .005;
 const sameLevel = .02;
+const flatFace = .002;
 const smallestVolume = 1e-6;
 const smallestCut = 1e-3;
-const partLimit = 60;
+// Sections for each piece and for the whole work.
+const sectionLimit = 60;
+const sectionBudget = 1500;
+// A part that sticks out more than this many times its width breaks easily.
+const slender = 5;
 // Equal measures can differ in the last digits after a rotation. Rounding them to one step
 // keeps two touching faces in touch. The finer step is for tiny solids, the wider one for
 // imported files with open seams.
 const weldSteps = [2 ** -10, 2 ** -17, 2 ** -7];
 
+// On the plane counts the nozzle: slicers can drop what is narrower than a pass, and a slender
+// part needs two of them. Upwards counts the layer.
+const printerLimits = nozzle => ({line: nozzle, wall: nozzle * 2, layer: nozzle / 2});
+
 const axes = [0, 1, 2];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const scaled = (vector, factor) => vector.map(value => value * factor);
+const minus = (a, b) => a.map((value, axis) => value - b[axis]);
+const dot = ([ax, ay, az], [bx, by, bz]) => ax * bx + ay * by + az * bz;
+const cross = ([ax, ay, az], [bx, by, bz]) => [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
 const volumeOf = solid => solid.getProperties().volume;
-const flat = (kernel, rings) => kernel.CrossSection.ofPolygons(thinSectionPolygons(rings), 'Positive');
 
 function meshOf(solid) {
     const {vertProperties, triVerts} = solid.getMesh();
@@ -98,18 +106,98 @@ function weldedMesh({positions, indices}, step, id) {
     };
 }
 
+// A flat face can skip a point in the middle of a straight side, like the sign “#” of most fonts, and leave a slit there.
+// Letters can miss a whole triangle too, like many Bengali ones, but only on their two faces: it is safe to add it.
+// Null when any other solid has an opening wider than a slit: then a face is missing.
+function closedSlits(mesh, letters) {
+    const {vertProperties: points, triVerts: corners} = mesh, total = points.length / 3;
+    const open = new Map(), ways = new Map(), added = [];
+    // Two faces share every side of a closed surface, once each way. The sides left over go around the openings.
+    corners.forEach((from, index) => {
+        const to = corners[index % 3 < 2 ? index + 1 : index - 2], side = from * total + to, back = to * total + from;
+        const [key, times] = open.has(back) ? [back, open.get(back) - 1] : [side, (open.get(side) || 0) + 1];
+        if (times) open.set(key, times);
+        else open.delete(key);
+    });
+    for (const [side, times] of open) {
+        const from = Math.floor(side / total), to = side % total;
+        ways.set(to, [...ways.get(to) || [], ...Array(times).fill(from)]);
+    }
+    const edge = (from, to) => axes.map(axis => points[to * 3 + axis] - points[from * 3 + axis]);
+    // Openings can share a corner. The way back along a slit is the sharpest turn.
+    const wayOn = (before, corner) => {
+        const straight = to => dot(edge(before, corner), edge(corner, to)) / Math.hypot(...edge(corner, to));
+        return ways.get(corner).sort((a, b) => straight(b) - straight(a)).pop();
+    };
+    for (const [first, next] of ways) while (next.length) {
+        const loop = [first];
+        for (let corner = next.pop(); corner !== first; corner = wayOn(loop.at(-2), corner)) loop.push(corner);
+        let area = 0, around = 0;
+        loop.forEach((corner, index) => {
+            const after = loop[(index + 1) % loop.length];
+            area += Math.hypot(...cross(edge(first, corner), edge(first, after))) / 2;
+            around += Math.hypot(...edge(corner, after));
+            if (corner !== first && after !== first) added.push(first, corner, after);
+        });
+        if (!letters && area > around * around / 160) return null;
+    }
+    const triVerts = new Uint32Array(corners.length + added.length);
+    triVerts.set(corners);
+    triVerts.set(added, corners.length);
+    return {...mesh, triVerts, runIndex: Uint32Array.of(0, triVerts.length)};
+}
+
+// The two flat faces of a text: where they look and how far they are along that direction.
+// Null for any other shape, like a text that was tilted and then stretched.
+function facesOf({positions, indices}) {
+    const points = Array.from({length: positions.length / 3}, (_, corner) => axes.map(axis => positions[corner * 3 + axis]));
+    for (let index = 0; index < indices.length; index += 3) {
+        const [first, second, third] = [0, 1, 2].map(corner => points[indices[index + corner]]);
+        const across = cross(minus(second, first), minus(third, first)), normal = scaled(across, 1 / Math.hypot(...across));
+        const on = level => point => Math.abs(dot(point, normal) - level) < flatFace;
+        const near = dot(first, normal), other = points.find(point => !on(near)(point));
+        const far = other && dot(other, normal);
+        if (!other || !points.every(point => on(near)(point) || on(far)(point))) continue;
+        const opposite = first.map((value, axis) => value + normal[axis] * (far - near));
+        return points.some(point => Math.hypot(...minus(point, opposite)) < flatFace) ?
+            {normal, low: Math.min(near, far), high: Math.max(near, far)} : null;
+    }
+    return null;
+}
+
+// A letter can cross its own outline, like “&” in Roboto, and then it loses some parts when it joins another solid.
+// Drawn again from its section it is the same letter, without crossings.
+function redrawnText({Manifold}, solid, object, id, own) {
+    const faces = facesOf(object);
+    if (!faces) return solid;
+    // The kernel cuts across Z, so the faces are turned upwards, and back.
+    const {normal, low, high} = faces, [x, y, z] = normal.map(Math.abs);
+    const beside = cross(normal, x <= y && x <= z ? [1, 0, 0] : y <= z ? [0, 1, 0] : [0, 0, 1]);
+    const right = scaled(beside, 1 / Math.hypot(...beside)), up = cross(normal, right);
+    const turned = own(solid.transform([...axes.flatMap(axis => [right[axis], up[axis], normal[axis], 0]), 0, 0, 0, 1]));
+    // On a turned solid the last digits differ. A hair more on each face keeps every letter on its base.
+    const drawn = own(own(own(turned.slice((low + high) / 2)).extrude(high - low + 2 * flatFace)).translate(0, 0, low - flatFace));
+    const {vertProperties, triVerts} = own(drawn.transform([...right, 0, ...up, 0, ...normal, 0, 0, 0, 0, 1])).getMesh();
+    return own(new Manifold({numProp: 3, vertProperties, triVerts, runIndex: Uint32Array.of(0, triVerts.length), runOriginalID: Uint32Array.of(id)}));
+}
+
 // Null when the surface is open and nobody can tell the inside from the outside.
-function closedSolid({Manifold, status}, object, id, own) {
+function closedSolid(kernel, object, id, own) {
+    const {Manifold, status} = kernel;
     for (const step of weldSteps) {
-        const mesh = weldedMesh(object, step, id);
-        if (!mesh.triVerts.length) continue;
-        let solid;
-        try {
-            solid = own(new Manifold(mesh));
-        } catch {
-            continue;
+        const welded = weldedMesh(object, step, id);
+        for (const repair of [mesh => mesh, closedSlits]) {
+            const mesh = repair(welded, object.letters);
+            if (!mesh?.triVerts.length) continue;
+            let solid;
+            try {
+                solid = own(new Manifold(mesh));
+            } catch {
+                continue;
+            }
+            if (solid.status() !== status.NoError || volumeOf(solid) <= smallestVolume) continue;
+            return object.letters ? redrawnText(kernel, solid, object, id, own) : solid;
         }
-        if (solid.status() === status.NoError && volumeOf(solid) > smallestVolume) return solid;
     }
     return null;
 }
@@ -131,14 +219,15 @@ function shellsOf({Manifold}, solid, own) {
 // Where two pieces are closest. The way the distance changes when one of them moves gives the
 // direction; then the piece moves until it just enters the other, and what they share is the contact.
 function closestContact(a, b, gap, own) {
-    const probe = gap > 0 ? Math.min(gap / 5, .02) : .01;
+    // Two faces that touch can be some thousandths apart after a turn, and shorter steps would measure only the rounding.
+    const apart = gap > contactDepth, probe = apart ? Math.min(gap / 5, .02) : .01;
     const change = axes.map(axis => [probe, -probe].map(step => {
         const moved = own(b.translate(...axes.map(other => other === axis ? step : 0)));
         return (a.minGap(moved, nearGap * 2) - gap) / probe;
     }));
     let direction = change.map(([more, less]) => (more - less) / 2);
     const length = Math.hypot(...direction);
-    if (length > (gap > 0 ? .9 : .2)) {
+    if (length > (apart ? .9 : .2)) {
         direction = scaled(direction, 1 / length);
     } else {
         // Equally close on more sides: one of them is enough.
@@ -156,50 +245,135 @@ function closestContact(a, b, gap, own) {
     };
 }
 
-// A drawing raised to one height, like a text or a star, in whatever way it was turned: every
-// corner lies on one of its two ends, and the walls between them run along the axis.
-function extrusionOf({positions, indices}) {
-    const normalOf = index => {
-        const [a, b, c] = [indices[index] * 3, indices[index + 1] * 3, indices[index + 2] * 3];
-        const u = [positions[b] - positions[a], positions[b + 1] - positions[a + 1], positions[b + 2] - positions[a + 2]];
-        const v = [positions[c] - positions[a], positions[c + 1] - positions[a + 1], positions[c + 2] - positions[a + 2]];
-        const normal = cross(u, v), size = Math.hypot(...normal);
-        // Rounded corners turn a sliver around: it says nothing about the shape.
-        return size < Math.max(Math.hypot(...u), Math.hypot(...v)) * sameLevel ? null : scaled(normal, 1 / size);
-    };
-    const endsAlong = ([x, y, z]) => {
-        let first, second;
-        for (let index = 0; index < positions.length; index += 3) {
-            const level = positions[index] * x + positions[index + 1] * y + positions[index + 2] * z;
-            if (first === undefined || Math.abs(level - first) < sameLevel) first ??= level;
-            else if (second === undefined || Math.abs(level - second) < sameLevel) second ??= level;
-            else return null;
+// The heights where a piece changes. Between two flat faces with upright walls one section tells
+// everything. Slanted walls need more of them, down to one every two layers.
+function slabsOf({positions, indices}, {min: [, bottom], max: [, top]}, layer, most) {
+    const count = Math.max(1, Math.ceil((top - bottom) / layer - 1e-6));
+    const leaning = new Int32Array(count + 1), faces = new Map(), waists = new Map();
+    const cell = steps => Math.min(count - 1, Math.max(0, steps));
+    const mark = (level, side) => waists.set(Math.round(level / sameLevel), waists.get(Math.round(level / sameLevel)) | side);
+    for (let index = 0; index < indices.length; index += 3) {
+        const a = indices[index] * 3, b = indices[index + 1] * 3, c = indices[index + 2] * 3, y = positions[a + 1];
+        const ux = positions[b] - positions[a], uy = positions[b + 1] - y, uz = positions[b + 2] - positions[a + 2];
+        const vx = positions[c] - positions[a], vy = positions[c + 1] - y, vz = positions[c + 2] - positions[a + 2];
+        const up = uz * vx - ux * vz, size = Math.hypot(uy * vz - uz * vy, up, ux * vy - uy * vx);
+        const low = y + Math.min(0, uy, vy), high = y + Math.max(0, uy, vy);
+        if (high - low < flatFace) {
+            const key = Math.round(y / sameLevel), face = faces.get(key) || {area: 0, sum: 0};
+            face.area += size;
+            face.sum += size * y;
+            faces.set(key, face);
+        } else if (Math.abs(up) > size * .01) {
+            leaning[cell(Math.floor((low - bottom) / layer + 1e-6))]++;
+            leaning[cell(Math.ceil((high - bottom) / layer - 1e-6) - 1) + 1]--;
+            // Walls that lean inwards below a level and outwards above it leave a neck there.
+            mark(up > 0 ? high : low, up > 0 ? 1 : 2);
         }
-        return second === undefined ? null : {axis: [x, y, z], low: Math.min(first, second), high: Math.max(first, second)};
-    };
-    // The two ends hold at least a quarter of the triangles, so a sample always meets one.
-    const samples = Math.min(indices.length / 3, 64);
-    for (let sample = -1; sample < samples; sample++) {
-        const axis = sample < 0 ? [0, 1, 0] : normalOf(Math.floor(sample * indices.length / 3 / samples) * 3);
-        const ends = axis && endsAlong(axis);
-        if (!ends) continue;
-        let straight = true;
-        for (let index = 0; straight && index < indices.length; index += 3) {
-            const normal = normalOf(index), along = normal ? Math.abs(dot(normal, axis)) : 0;
-            straight = along < .01 || along > .999;
-        }
-        if (straight) return ends;
     }
-    return null;
+    let total = 0;
+    for (let index = 0; index < count; index++) {
+        leaning[index] += index ? leaning[index - 1] : 0;
+        if (leaning[index]) total++;
+    }
+    const leans = level => leaning[cell(Math.floor((level - bottom) / layer))] > 0;
+    const levels = [...faces.values()].sort((first, second) => second.area - first.area).slice(0, most)
+        .map(({area, sum}) => ({level: sum / area, step: true}));
+    const apart = level => levels.every(face => Math.abs(face.level - level) >= layer);
+    // The section of a neck falls on its narrowest point.
+    const necks = [...waists].filter(([, sides]) => sides === 3).map(([key]) => key * sameLevel)
+        .filter(level => level - bottom > layer && top - level > layer && apart(level));
+    for (const level of necks.length > most / 4 ? [] : necks) {
+        if (apart(level - layer / 2) && apart(level + layer / 2)) levels.push({level: level - layer / 2, step: false}, {level: level + layer / 2, step: false});
+    }
+    for (let index = 1; index < count; index++) {
+        const level = bottom + index * layer;
+        if (leaning[index - 1] > 0 !== leaning[index] > 0 && apart(level)) levels.push({level, step: false});
+    }
+    const edges = [{level: bottom, step: true}];
+    for (const edge of [...levels, {level: top, step: true}].sort((first, second) => first.level - second.level)) {
+        if (edge.level - edges.at(-1).level >= sameLevel) edges.push(edge);
+    }
+    const pitch = Math.max(2, total / most) * layer;
+    return edges.slice(1).flatMap(({level: high, step}, index) => {
+        const {level: low} = edges[index];
+        const slanted = leans((low + high) / 2), parts = slanted ? Math.ceil((high - low) / pitch - 1e-6) : 1;
+        return Array.from({length: parts}, (_, part) => {
+            const from = low + (high - low) * part / parts, to = low + (high - low) * (part + 1) / parts;
+            // True where a flat face ends the slab. Elsewhere the walls go on.
+            return {low: from, high: to, level: (from + to) / 2, slanted, step: part + 1 === parts && step};
+        });
+    });
 }
 
-// Turns the axis upright, because the kernel cuts sections across Z.
-function framesOf(axis) {
-    const side = Math.abs(axis[1]) > .9 ? [1, 0, 0] : [0, 1, 0];
-    const u = cross(side, axis), first = scaled(u, 1 / Math.hypot(...u)), second = cross(axis, first);
-    const rows = [first, second, axis];
-    const matrix = columns => [...columns.flatMap(column => [...column, 0]), 0, 0, 0, 1];
-    return {upright: matrix(axes.map(column => rows.map(row => row[column]))), back: matrix(rows)};
+// The part in the middle, when parts are sorted by width and each one has its weight.
+function byWidth(parts, weight, share) {
+    const sorted = [...parts].sort((a, b) => a.width - b.width), total = sorted.reduce((sum, part) => sum + weight(part), 0);
+    let reached = 0;
+    return sorted.find(part => (reached += weight(part)) >= total * share) || sorted.at(-1);
+}
+
+// Wider on every side. A small letter can come back from the kernel with a hole in it, so its own shape is added again.
+const widened = (shape, reach, own) => own(own(shape.offset(reach, 'Square')).add(shape));
+
+// Narrow parts of the sections, each one followed upwards as long as it goes on.
+function narrowRuns({CrossSection}, slabs, narrow, limit, own) {
+    const parts = narrow.flatMap((list, index) => list.map(part => {
+        const shape = own(CrossSection.ofPolygons(thinSectionPolygons(part.rings), 'Positive'));
+        return {...part, index, shape, bounds: shape.bounds()};
+    }));
+    // Leaning walls move aside from one section to the next.
+    const shift = index => slabs[index].step ? 0 : Math.min(2, (slabs[index + 1].level - slabs[index].level) * 3);
+    const wider = new Map();
+    const shared = (section, {shape}, aside) => {
+        const key = aside && wider.get(section)?.get(aside);
+        const reach = !aside ? section : key || widened(section, aside, own);
+        if (aside && !key) wider.set(section, new Map(wider.get(section)).set(aside, reach));
+        return own(shape.intersect(reach)).area();
+    };
+    const rows = slabs.map(() => []);
+    parts.forEach((part, position) => rows[part.index].push(position));
+    const links = parts.flatMap((part, position) => (rows[part.index - 1] || []).filter(below => {
+        const {bounds, shape, area} = parts[below], aside = shift(part.index - 1);
+        const apart = [0, 1].some(axis => bounds.min[axis] - part.bounds.max[axis] > aside || part.bounds.min[axis] - bounds.max[axis] > aside);
+        return !apart && shared(shape, part, aside) > Math.min(area, part.area) / 2;
+    }).map(below => [position, below]));
+    const runs = new Map();
+    groupsOf(parts.length, links).forEach((id, position) => runs.set(id, [...runs.get(id) || [], parts[position]]));
+    return [...runs.values()].map(members => {
+        const first = members[0].index, last = members.at(-1).index;
+        const tall = index => slabs[index].high - slabs[index].low;
+        // What holds the run at one end: a flat face, walls that go on, or nothing.
+        const heldBy = (index, edge, next, still) => {
+            if (!slabs[next]) return null;
+            const row = members.filter(part => part.index === index), aside = still ? 0 : shift(edge);
+            const covered = row.reduce((sum, part) => sum + shared(slabs[next].section, part, aside), 0);
+            return covered < row.reduce((sum, {area}) => sum + area, 0) / 2 ? null : slabs[edge].step ? 'face' : 'slope';
+        };
+        const main = new Map();
+        for (const part of members) if (!(main.get(part.index)?.area >= part.area)) main.set(part.index, part);
+        const ends = [heldBy(first, first - 1, first - 1), heldBy(last, last, last + 1)], sloping = ends.includes('slope');
+        const span = slabs[last].high - slabs[first].low, core = byWidth(members, part => part.area * tall(part.index), .5);
+        // True when the run stops and the wide body beside it goes on, like a notch in the outline of a standing letter.
+        const passed = (index, next) => slabs[next] && members.some(part => {
+            if (part.index !== index || !part.touched) return false;
+            const beside = own(own(slabs[index].section.intersect(widened(part.shape, limit / 2, own))).subtract(part.shape));
+            return own(beside.intersect(slabs[next].section)).area() > beside.area() / 2;
+        });
+        return {
+            members, core, ends, span,
+            ledge: () => !ends[0] && passed(first, first - 1) || !ends[1] && passed(last, last + 1),
+            // True when what holds it is right under and right above it, and not only near.
+            neck: () => !!heldBy(first, first - 1, first - 1, true) && !!heldBy(last, last, last + 1, true),
+            // The tip of a needle has no width of its own.
+            tapered: byWidth(main.values(), part => tall(part.index), .15).width < core.width / 2,
+            // Where walls narrow little by little, the run starts as wide as the limit, somewhere in the slab.
+            // The width of a whole letter is an average, and says nothing about its thinnest stroke.
+            widest: sloping ? limit : core.touched || slabs[core.index].slanted ? Math.max(...members.map(({width}) => width)) : 0,
+            height: span - (ends[0] === 'slope' ? tall(first) / 2 : 0) - (ends[1] === 'slope' ? tall(last) / 2 : 0),
+            // How far it goes from the wide body beside it. The crossing of two strokes holds nothing.
+            side: core.held >= core.area * slender ? core.length : Infinity
+        };
+    });
 }
 
 const holdsDisc = (section, width) => withSections(own => !reachableSection(section, width, own).isEmpty());
@@ -214,76 +388,18 @@ function passingWidth(minWidth, passes, steps = 8) {
     return low;
 }
 
+const strokesOnly = rests => (part, width) => !rests || !isJoint(part, width);
+
 // Letters that already pass are left out, so a long text takes little more than a short one.
-function strokeWidth(section, minWidth, steps) {
+function strokeWidth(section, minWidth, steps, counts = () => true) {
     return withSections(own => {
         let narrow = section.decompose().map(own);
         return passingWidth(minWidth, width => {
-            const failing = narrow.filter(part => checkSection(part, width).length);
+            const failing = narrow.filter(shape => checkSection(shape, width).some(part => counts(part, width)));
             if (failing.length) narrow = failing;
             return !failing.length;
         }, steps);
     });
-}
-
-// Thin from bottom to top, like a pin, a sheet standing on its edge or a vase with thin walls.
-function thinSolid({solid, box}, minWidth, own, merged) {
-    const {upright} = framesOf([0, 1, 0]);
-    const turned = own(solid.transform(upright));
-    let widest = 0;
-    for (const part of [.5, .25, .75, .1, .9]) {
-        const level = box.min[1] + (box.max[1] - box.min[1]) * part;
-        const section = own(turned.slice(level));
-        if (section.isEmpty()) continue;
-        if (holdsDisc(section, minWidth) || merged(upright, [level], section, thinSectionRings(section))) return null;
-        widest = Math.max(widest, passingWidth(minWidth, width => holdsDisc(section, width)));
-    }
-    return widest ? {type: 'small', width: widest * printCheckTolerance, mesh: meshOf(solid), box} : null;
-}
-
-// A drawing raised to one height is measured in its own plane, so every single stroke counts.
-function thinStrokes(kernel, solid, {axis, low, high}, minWidth, own, merged) {
-    const {upright, back} = framesOf(axis);
-    const turned = own(solid.transform(upright));
-    const section = own(turned.slice((low + high) / 2));
-    const thin = checkSection(section, minWidth);
-    if (!thin.length) return null;
-    const rings = thin.flatMap(piece => piece.rings);
-    if (merged(upright, [.15, .5, .85].map(part => low + (high - low) * part), section, rings)) return null;
-    const strokes = own(own(own(own(flat(kernel, rings)).extrude(high - low)).translate(0, 0, low)).transform(back));
-    const {min, max} = boxOf(turned);
-    // The drawing passes with this minimum. The growth it needs must hold also after rounding its corners.
-    const enough = strokeWidth(section, minWidth) - 2 * weldSteps[0];
-    return {
-        type: 'thin', count: thin.length, width: Math.min(...thin.map(piece => piece.width)), enough, stroke: enough * printCheckTolerance,
-        span: Math.max(max[0] - min[0], max[1] - min[1]), mesh: meshOf(strokes), box: boxOf(strokes)
-    };
-}
-
-function thinParts(kernel, {solid, box, extrusion}, minWidth, own, merged) {
-    const height = box.max[1] - box.min[1];
-    if (height < printLayer - sameLevel / 2) return {type: 'low', height, mesh: meshOf(solid), box};
-    if (!extrusion) return thinSolid({solid, box}, minWidth, own, merged);
-    // A slanted sheet shows its thickness along the plane of the printer.
-    const {axis, low, high} = extrusion, across = (high - low) / Math.hypot(axis[0], axis[2]);
-    const {upright} = framesOf(axis);
-    const section = own(own(solid.transform(upright)).slice((low + high) / 2));
-    const plain = section.numContour() === 1 && section.area() > own(section.hull()).area() * .95;
-    return across < minWidth * printCheckTolerance || plain ? thinSolid({solid, box}, minWidth, own, merged) :
-        thinStrokes(kernel, solid, extrusion, minWidth, own, merged);
-}
-
-// A thin part can lean on another solid and be thick enough together with it.
-function mergedWithin(kernel, work, minWidth, own) {
-    return (upright, levels, section, rings) => {
-        const thin = own(flat(kernel, rings));
-        const around = own(section.offset(minWidth * 1.5, 'Square'));
-        const turned = own(work.transform(upright));
-        return levels.every(level => {
-            const still = checkSection(own(around.intersect(own(turned.slice(level)))), minWidth).flatMap(piece => piece.rings);
-            return !still.length || own(own(flat(kernel, still)).intersect(thin)).area() < thin.area() / 4;
-        });
-    };
 }
 
 function groupsOf(count, links) {
@@ -293,8 +409,254 @@ function groupsOf(count, links) {
     return owner.map((_, index) => find(index));
 }
 
-function checkProject(kernel, objects, {minWidth, bed}) {
-    const {Manifold} = kernel;
+// A sharp corner narrows down to nothing: half the limit leaves a smaller copy of it, while a
+// stroke stays whole or goes away.
+const isCorner = ({CrossSection}, section, {shape, area, touched, compact}, limit) => touched === 1 && !compact && withSections(own => {
+    const around = own(section.intersect(widened(shape, limit, own)));
+    const rest = checkSection(around, limit / 2).reduce((sum, {rings}) =>
+        sum + own(own(CrossSection.ofPolygons(thinSectionPolygons(rings), 'Positive')).intersect(shape)).area(), 0);
+    return rest > area * .05 && rest < area / 2;
+});
+
+// Where two strokes meet at a point, like the arm and the stem of a “K”. With a base below, each of them stands by itself.
+const isJoint = ({touched, area}, width) => touched > 1 && area < width * width / 4;
+
+// Strokes, walls and necks that the nozzle cannot draw, or draws too weak.
+function weakRuns(kernel, turned, slabs, {line, wall, layer}, own) {
+    // What a wall would call short can be long enough for a line, like a letter on a front face.
+    const all = slabs.map(({section}) => checkSection(section, wall, 2 * line)), found = [];
+    if (!all.some(({length}) => length)) return found;
+    const narrow = all.map(parts => parts.filter(({touched, length}) => touched !== 1 || length >= 2 * wall));
+    const narrower = ({ends, core: {shape, index}}, width) => narrowerThan(kernel, slabs[index].section, shape, width, strokesOnly(ends.some(Boolean)));
+    // Not a stroke, but a sharp corner or the edge of a stroke that is almost wide enough.
+    const rest = (run, limit) => run.core.length <= slender * limit && isCorner(kernel, slabs[run.core.index].section, run.core, limit) ||
+        run.core.width < limit / 3 && !narrower(run, limit * .75);
+    // On the side of a taller body a layer or two do not show.
+    const hidden = run => run.span <= layer * 2.9 && run.ledge();
+    for (const run of narrowRuns(kernel, slabs, narrow, wall, own)) {
+        const enough = Math.min(run.ends.some(Boolean) ? run.height : Infinity, run.side) / slender;
+        // Up to one pass the next rule tells.
+        if (enough > Math.max(line, run.widest) && (enough >= wall || narrower(run, enough)) && !hidden(run) && !rest(run, wall)) found.push({...run, limit: wall, goal: wall});
+    }
+    // True when it is wider at the end that holds it, like the tip of a letter seen from the side.
+    const narrows = ({members, ends}) => {
+        const held = ends[0] ? members[0].index : members.at(-1).index, {low, high, slanted, section} = slabs[held];
+        if (!slanted) return false;
+        const [part] = members.filter(({index}) => index === held).sort((a, b) => b.area - a.area);
+        const window = widened(part.shape, line, own), base = own(turned.slice(ends[0] ? low + (high - low) * .02 : high - (high - low) * .02));
+        return own(base.intersect(window)).area() - own(section.intersect(window)).area() > part.area / 3;
+    };
+    const thinner = all.map((parts, index) => parts.length ? checkSection(slabs[index].section, line) : parts);
+    for (const run of narrowRuns(kernel, slabs, thinner, line, own)) {
+        const {core, span, height, ends, widest} = run;
+        // Between two wide parts even one layer counts, unless wide parts beside it hold them
+        // together. The tip of a cone narrows little by little, and only its very end is missing.
+        const missing = ends.every(Boolean) ? span > layer * 2.9 || span > layer * .95 && !(core.touched && core.compact) && run.neck() :
+            height > (ends.includes('slope') ? slender * widest : layer * .95) &&
+            (!ends.some(Boolean) || height > slender * widest || !narrows(run)) && !hidden(run);
+        // As wide as one pass, a tall stroke would still be too slender.
+        if (missing && !rest(run, line)) found.push({...run, limit: line, goal: height > slender * line && !isJoint(core, line) ? wall : line});
+    }
+    return found;
+}
+
+// Flat reliefs lower than a layer.
+function lowReliefs(slabs, layer, own) {
+    return slabs.flatMap(({section, low, high, step}, index) => {
+        const under = slabs[index - 1], above = slabs[index + 1];
+        if (!step || !under?.step || high - low > layer * .95) return [];
+        return section.decompose().map(own).map(shape => ({index, shape, area: shape.area(), bounds: shape.bounds()}))
+            .filter(({shape, area}) => !(above && own(shape.intersect(above.section)).area() > area * .05) &&
+                own(shape.intersect(under.section)).area() > area / 2 && area < under.section.area() * .9)
+            .map(part => ({height: high - low, members: [part]}));
+    });
+}
+
+// What does not print well in one piece of the work, for each solid and each text.
+function weakPlaces(kernel, piece, sources, objects, limits, most) {
+    const {CrossSection} = kernel, {line, layer} = limits;
+    // The kernel cuts across Z, so everything is turned upright.
+    const upright = solid => solid.rotate(90, 0, 0);
+    return withSections(own => {
+        const turned = own(upright(piece.solid));
+        const slabs = slabsOf(piece.mesh, piece.box, layer, most).map(slab => ({...slab, section: own(turned.slice(slab.level))}));
+        const solids = sources.map(source => ({...source, turned: own(upright(source.solid)), cuts: new Map()}));
+        // A long text has many strokes on the same level.
+        const cutOf = ({turned: solid, cuts}, index) => {
+            if (!cuts.has(index)) cuts.set(index, own(solid.slice(slabs[index].level)));
+            return cuts.get(index);
+        };
+        const ownerOf = ({shape, index, bounds}) => {
+            const {level} = slabs[index];
+            const [first, ...others] = solids.filter(({box: {min, max}}) => min[1] < level && max[1] > level &&
+                min[0] < bounds.max[0] && max[0] > bounds.min[0] && min[2] < -bounds.min[1] && max[2] > -bounds.max[1]);
+            if (!others.length) return first || solids[0];
+            return [first, ...others].map(solid => [own(shape.intersect(cutOf(solid, index))).area(), solid]).sort((a, b) => b[0] - a[0])[0][1];
+        };
+        const boxesOf = members => boxUnion(members.map(({index, bounds: {min, max}}) => (
+            {min: [min[0], slabs[index].low, -max[1]], max: [max[0], slabs[index].high, -min[1]]})));
+        // A union keeps the texts it was made of, and each one has its own size.
+        const textIn = ({index}, {min, max}) => {
+            const middle = min.map((value, axis) => (value + max[axis]) / 2), volume = box => axes.reduce((product, axis) => product * (box.max[axis] - box.min[axis]), 1);
+            const inside = (objects[index].texts || []).map((box, text) => ({box, text}))
+                .filter(({box}) => axes.every(axis => middle[axis] > box.min[axis] - .05 && middle[axis] < box.max[axis] + .05));
+            return inside.sort((a, b) => volume(a.box) - volume(b.box))[0]?.text;
+        };
+        const meshOfAll = members => {
+            const shapes = new Map();
+            for (const {index, shape} of members) shapes.set(index, [...shapes.get(index) || [], shape]);
+            return joinMeshes([...shapes].map(([index, list]) => {
+                const {low, high} = slabs[index];
+                return meshOf(own(own(own(own(CrossSection.union(list)).extrude(high - low)).translate(0, 0, low)).rotate(-90, 0, 0)));
+            }));
+        };
+        // A stroke can be too short to count now, and count when its letter grows.
+        const grownText = (runs, growth, {min, max}) => {
+            const levels = runs.flatMap(({members}) => members.map(({index}) => index));
+            const around = slabs.slice(Math.max(0, Math.min(...levels) - 1), Math.max(...levels) + 2);
+            for (let turn = 0; turn < 3; turn++) {
+                const grown = around.map(slab => ({...slab, section: own(slab.section.scale(growth))}));
+                const left = weakRuns(kernel, own(turned.transform([growth, 0, 0, 0, 0, growth, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])), grown, limits, own).filter(({core: {bounds}}) => {
+                    const [x, y] = [0, 1].map(axis => (bounds.min[axis] + bounds.max[axis]) / 2 / growth);
+                    return x > min[0] && x < max[0] && -y > min[2] && -y < max[2];
+                });
+                if (!left.length) break;
+                growth *= strokesOf(kernel, grown, left).growth || 1;
+            }
+            return growth;
+        };
+        const places = new Map();
+        for (const run of [...weakRuns(kernel, turned, slabs, limits, own), ...lowReliefs(slabs, layer, own)]) {
+            const owner = ownerOf(run.core || run.members[0]), text = textIn(owner, boxesOf(run.members)), key = [!run.core, owner.index, text].join();
+            if (!places.has(key)) places.set(key, {owner, text, relief: !run.core, runs: []});
+            places.get(key).runs.push(run);
+        }
+        return [...places.values()].map(({owner, text, relief, runs}) => {
+            const members = runs.flatMap(run => run.members);
+            const place = {objects: [owner.index], text, mesh: meshOfAll(members), box: boxesOf(members)};
+            if (relief) return {type: 'shallow', ...place, height: Math.min(...runs.map(({height}) => height))};
+
+            const {box: {min, max}} = owner, [{core: part}] = runs;
+            const drawn = cutOf(owner, part.index);
+            // A pin or a sheet, thin from bottom to top: only making it wider helps.
+            const plain = !objects[owner.index].letters && drawn.numContour() === 1 && drawn.area() > own(drawn.hull()).area() * .95 &&
+                part.area > drawn.area() * .8 && runs.some(({span}) => span > (max[1] - min[1]) * .9);
+            const limit = Math.max(...runs.map(run => run.limit));
+            if (plain) return {type: 'small', ...place, limit, width: passingWidth(limit, width => holdsDisc(part.shape, width)) * printCheckTolerance};
+            const strokes = strokesOf(kernel, slabs, runs), {letters, texts} = objects[owner.index];
+            // Up to two passes there is room to spare, up to one there is none.
+            if (strokes.growth && strokes.limit === line && (letters || text !== undefined)) {
+                strokes.growth = grownText(runs, strokes.growth, letters ? owner.box : texts[text]);
+            }
+            return {type: 'thin', ...place, ...strokes, lost: runs.some(run => run.limit === line), rests: runs.every(({ends}) => ends.some(Boolean)), span: Math.max(max[0] - min[0], max[2] - min[2])};
+        });
+    });
+}
+
+// Keeps the narrow parts that lie on some shapes.
+const partOf = ({CrossSection}, shapes) => ({rings, area}) => withSections(own =>
+    own(own(CrossSection.ofPolygons(thinSectionPolygons(rings), 'Positive')).intersect(shapes)).area() > area / 4);
+
+const narrowerThan = (kernel, section, shape, width, counts) => withSections(own => {
+    const inside = partOf(kernel, shape);
+    return checkSection(own(section.intersect(widened(shape, width * 1.5, own))), width).some(part => counts(part, width) && inside(part));
+});
+
+// How wide the strokes are and how much they have to grow, so that the notice goes away at the
+// size it asks for.
+function strokesOf(kernel, slabs, runs) {
+    const levels = new Map(), sizes = [];
+    for (const run of runs) {
+        if (run.tapered) continue;
+        const key = [run.core.index, run.goal, run.ends.some(Boolean)].join();
+        levels.set(key, [...levels.get(key) || [], run]);
+    }
+    for (const group of levels.values()) withSections(own => {
+        const [{goal: limit, ends, core: {index}}] = group, counts = strokesOnly(ends.some(Boolean));
+        const shapes = own(kernel.CrossSection.union(group.map(({core}) => core.shape)));
+        const around = own(slabs[index].section.intersect(widened(shapes, limit * 1.5, own)));
+        const inside = partOf(kernel, shapes);
+        const enough = strokeWidth(around, limit, 8, (part, width) => counts(part, width) && inside(part));
+        if (enough > limit * .05) sizes.push({limit, enough: enough - 2 * weldSteps[0]});
+    });
+    if (!sizes.length) return {width: Math.min(...runs.map(({core}) => core.width)), limit: Math.max(...runs.map(({goal}) => goal))};
+    const [{limit, enough}] = sizes.sort((a, b) => b.limit / b.enough - a.limit / a.enough);
+    return {width: Math.min(...sizes.map(size => size.enough)) * printCheckTolerance, limit, growth: limit / enough};
+}
+
+// The pieces of one text or one solid go together: its remedy is one.
+function mergedPlaces(places) {
+    const merged = new Map();
+    for (const place of places) {
+        const key = [place.type, place.objects[0], place.text].join(), known = merged.get(key);
+        merged.set(key, !known ? place : {
+            ...((place.growth || 0) > (known.growth || 0) ? place : known), lost: known.lost || place.lost,
+            width: Math.min(known.width, place.width), height: Math.min(known.height, place.height),
+            mesh: joinMeshes([known.mesh, place.mesh]), box: boxUnion([known.box, place.box])
+        });
+    }
+    return [...merged.values()];
+}
+
+// The smallest circle that holds the points: two or three of them are on it.
+function smallestCircle(points) {
+    const holds = ({x, z, radius}, [px, pz]) => Math.hypot(px - x, pz - z) <= radius + 1e-6;
+    const through = ([ax, az], [bx, bz], [cx, cz]) => {
+        const area = 2 * ((bx - ax) * (cz - az) - (cx - ax) * (bz - az));
+        const first = (bx - ax) ** 2 + (bz - az) ** 2, second = (cx - ax) ** 2 + (cz - az) ** 2;
+        const x = ((cz - az) * first - (bz - az) * second) / area, z = ((bx - ax) * second - (cx - ax) * first) / area;
+        return {x: ax + x, z: az + z, radius: Math.hypot(x, z)};
+    };
+    let circle = {x: 0, z: 0, radius: -1};
+    points.forEach(([ax, az], last) => {
+        if (holds(circle, [ax, az])) return;
+        circle = {x: ax, z: az, radius: 0};
+        points.slice(0, last).forEach(([bx, bz], middle) => {
+            if (holds(circle, [bx, bz])) return;
+            circle = {x: (ax + bx) / 2, z: (az + bz) / 2, radius: Math.hypot(ax - bx, az - bz) / 2};
+            for (const point of points.slice(0, middle)) if (!holds(circle, point)) circle = through([ax, az], [bx, bz], point);
+        });
+    });
+    return circle;
+}
+
+// Gives the place of the bed around the work, or null when there is no room. The work can be
+// turned, as a person would do in the slicer: a long ruler fits along the diagonal.
+function roomOnBed(points, [width, , depth], round) {
+    if (round) {
+        const farthest = Array.from({length: 360}, (_, degree) => {
+            const cos = Math.cos(degree * Math.PI / 180), sin = Math.sin(degree * Math.PI / 180);
+            let best = 0, most = -Infinity;
+            for (let index = 0; index < points.length; index += 3) {
+                const along = points[index] * cos + points[index + 2] * sin;
+                if (along > most) [best, most] = [index, along];
+            }
+            return [points[best], points[best + 2]];
+        });
+        if (farthest.every(([x, z]) => Math.hypot(x, z) <= width / 2 + sameLevel)) return {turn: 0, center: [0, 0]};
+        const {x, z, radius} = smallestCircle(farthest);
+        return radius <= width / 2 + sameLevel ? {turn: 0, center: [x, z]} : null;
+    }
+    for (const turn of [0, 90, ...Array.from({length: 180}, (_, degree) => degree)]) {
+        const cos = Math.cos(turn * Math.PI / 180), sin = Math.sin(turn * Math.PI / 180);
+        let left = Infinity, right = -Infinity, back = Infinity, front = -Infinity;
+        for (let index = 0; index < points.length; index += 3) {
+            const along = points[index] * cos - points[index + 2] * sin, across = points[index] * sin + points[index + 2] * cos;
+            left = Math.min(left, along); right = Math.max(right, along);
+            back = Math.min(back, across); front = Math.max(front, across);
+        }
+        if (right - left > width + sameLevel || front - back > depth + sameLevel) continue;
+        // As close to the middle of the workplane as the work allows.
+        const near = (low, high, size) => Math.min(Math.max(0, high - size / 2), low + size / 2);
+        const along = near(left, right, width), across = near(back, front, depth);
+        return {turn, center: [along * cos + across * sin, across * cos - along * sin]};
+    }
+    return null;
+}
+
+// Width, height and depth of the bed, in this order. A round bed is as wide as its diameter.
+function checkProject(kernel, objects, {nozzle, bed, round}) {
+    const {Manifold} = kernel, limits = printerLimits(nozzle), {layer} = limits;
     return withSections(own => {
         const notices = new Map();
         const report = (type, place) => notices.set(type, [...notices.get(type) || [], place]);
@@ -305,7 +667,6 @@ function checkProject(kernel, objects, {minWidth, bed}) {
             return solid && {index, solid, box: boxOf(solid)};
         }).filter(Boolean);
         const full = solids.filter(({index}) => !objects[index].hole);
-        for (const item of full) item.shells = shellsOf(kernel, item.solid, own);
 
         // Holes that cut the same solid go together: one union applies them all.
         const cuts = solids.filter(({index}) => objects[index].hole).map(hole => ({
@@ -323,25 +684,25 @@ function checkProject(kernel, objects, {minWidth, bed}) {
         }
         if (!full.length) return {pieces: [], notices: listed(notices)};
 
-        const work = own(Manifold.union(full.flatMap(({shells}) => shells.map(({solid}) => solid))));
+        const work = own(Manifold.union(full.flatMap(({solid}) => shellsOf(kernel, solid, own).map(shell => shell.solid))));
         const pieces = shellsOf(kernel, work, own).map(({solid, box}) => {
             const {vertProperties, triVerts, runIndex, runOriginalID} = solid.getMesh();
             const sources = [...runOriginalID].filter((_, run) => runIndex[run + 1] > runIndex[run]).map(id => id - first);
             return {solid, box, mesh: {positions: vertProperties, indices: triVerts}, objects: [...new Set(sources)]};
         });
 
-        // Letters and drawings leave small gaps on purpose. A union that leaves one, instead,
-        // looks like a single solid and is not.
+        // Letters and drawings leave small gaps on purpose, so only a true contact counts between
+        // them. A union that leaves a gap, instead, looks like a single solid and is not.
         const letters = piece => piece.objects.every(index => objects[index].letters);
         const drawn = (a, b) => letters(a) && letters(b) ||
             a.objects.some(index => !objects[index].assembled && b.objects.includes(index));
         const contacts = [];
         pieces.forEach((a, index) => {
             for (let other = 0; other < index; other++) {
-                const b = pieces[other];
-                if (!boxesWithin(a.box, b.box, nearGap) || drawn(a, b)) continue;
-                const gap = a.solid.minGap(b.solid, nearGap);
-                if (gap < nearGap) contacts.push({between: [index, other], gap, ...closestContact(a.solid, b.solid, gap, own)});
+                const b = pieces[other], meant = drawn(a, b), reach = meant ? closedGap : nearGap;
+                if (!boxesWithin(a.box, b.box, reach)) continue;
+                const gap = a.solid.minGap(b.solid, reach);
+                if (gap < reach) contacts.push({between: [index, other], gap, meant, ...closestContact(a.solid, b.solid, gap, own)});
             }
         });
         const firm = ({gap, width}) => gap <= closedGap && width >= firmContact;
@@ -355,7 +716,7 @@ function checkProject(kernel, objects, {minWidth, bed}) {
         const linked = new Set(), closest = new Map();
         for (const contact of contacts) {
             const ids = contact.between.map(index => group[index]).sort((a, b) => a - b);
-            if (ids[0] === ids[1]) continue;
+            if (ids[0] === ids[1] || contact.meant) continue;
             ids.forEach(id => linked.add(id));
             const key = ids.join(), known = closest.get(key);
             if (!known || contact.gap < known.gap) closest.set(key, contact);
@@ -369,52 +730,50 @@ function checkProject(kernel, objects, {minWidth, bed}) {
 
         // The lowest point rests on the printer. A solid that sinks under the plane is not cut:
         // it comes out whole and lifts everything else.
-        const sunk = groups.filter(({box}) => box.min[1] < -printLayer / 2);
+        const sunk = groups.filter(({box}) => box.min[1] < -layer / 2);
         const floor = sunk.length ? 0 : Math.min(...groups.map(({box}) => box.min[1]));
         for (const piece of sunk) {
             const under = piece.solids.map(solid => own(solid.trimByPlane({x: 0, y: -1, z: 0}, 0))).filter(solid => !solid.isEmpty());
             report('below', {objects: piece.objects, depth: -piece.box.min[1], lifts: sunk.length < groups.length,
                 mesh: joinMeshes(under.map(meshOf)), box: boxUnion(under.map(boxOf))});
         }
-        for (const piece of groups) {
-            const {box, mesh} = piece, size = axes.map(axis => box.max[axis] - box.min[axis]);
-            const height = box.min[1] - floor;
-            if (height > printLayer / 2 && !linked.has(piece.id)) report('floating', {objects: piece.objects, height, mesh, box});
-            const fits = size[1] <= bed[1] + sameLevel && [[size[0], size[2]], [size[2], size[0]]]
-                .some(([width, depth]) => width <= bed[0] + sameLevel && depth <= bed[2] + sameLevel);
-            if (!fits) report('large', {objects: piece.objects, size, mesh, box});
-            else if ([0, 2].some(axis => -box.min[axis] > bed[axis] / 2 + sameLevel || box.max[axis] > bed[axis] / 2 + sameLevel)) {
-                report('outside', {objects: piece.objects, mesh, box});
-            }
+        const roomFor = list => roomOnBed(own(Manifold.hull(list)).getMesh().vertProperties, bed, round);
+        const sizeOf = ({min, max}) => axes.map(axis => max[axis] - min[axis]);
+        for (const {id, box, mesh, solids: list, objects: members} of groups) {
+            const size = sizeOf(box), height = box.min[1] - floor;
+            if (height > layer / 2 && !linked.has(id)) report('floating', {objects: members, height, mesh, box});
+            if (size[1] > bed[1] + sameLevel || !roomFor(list)) report('large', {objects: members, size, mesh, box});
+            if (size[1] < layer - sameLevel / 2) report('low', {objects: members, height: size[1], mesh, box});
         }
+        // Slicers put the whole file in the middle of the bed, so only its size matters.
+        const box = boxUnion(groups.map(piece => piece.box)), room = roomFor(groups.flatMap(piece => piece.solids));
+        if (!room && !notices.has('large')) report('spread', {objects: [], size: sizeOf(box), box});
 
-        for (const {index, solid, box, shells} of full) {
-            const beside = full.some(other => other.index !== index && boxesWithin(box, other.box, sameLevel));
-            const merged = beside ? mergedWithin(kernel, work, minWidth, own) : () => false;
-            const extrusion = extrusionOf(meshOf(solid));
-            const parts = extrusion || shells.length === 1 || shells.length > partLimit ? [{solid, box, extrusion}] :
-                shells.map(shell => ({...shell, extrusion: extrusionOf(meshOf(shell.solid))}));
-            parts.map(part => thinParts(kernel, part, minWidth, own, merged)).filter(Boolean)
-                .forEach(({type, ...place}) => report(type, {objects: [index], ...place}));
-        }
-        return {pieces: groups.map(({box, mesh, objects: sources}) => ({box, mesh, objects: sources})), notices: listed(notices)};
+        const most = Math.max(6, Math.min(sectionLimit, Math.floor(sectionBudget / pieces.length)));
+        const weak = pieces.filter(({box: {min, max}}) => max[1] - min[1] >= layer - sameLevel / 2).flatMap(piece =>
+            weakPlaces(kernel, piece, full.filter(({index}) => piece.objects.includes(index)), objects, limits, most));
+        for (const {type, ...place} of mergedPlaces(weak)) report(type, place);
+        return {
+            pieces: groups.map(({box: around, mesh, objects: sources}) => ({box: around, mesh, objects: sources})),
+            size: sizeOf(box), bed: {...room || {turn: 0, center: [0, 2].map(axis => (box.min[axis] + box.max[axis]) / 2)}, floor, fits: !!room && !notices.has('large')},
+            notices: listed(notices)
+        };
     });
 }
 
-const noticeOrder = ['hole', 'near', 'touch', 'floating', 'below', 'large', 'outside', 'small', 'low', 'thin', 'loose', 'unchecked'];
+const noticeOrder = ['hole', 'near', 'touch', 'floating', 'below', 'large', 'spread', 'small', 'low', 'thin', 'shallow', 'loose', 'unchecked'];
 
-// Strokes need a different remedy for each drawing, so every solid has its own line.
+// Strokes need a different remedy for each drawing, so every solid and every text has its own line.
 function listed(notices) {
     return noticeOrder.filter(type => notices.has(type)).flatMap(type => {
         const places = notices.get(type);
-        if (type !== 'thin') return [{type, places}];
-        return [...new Set(places.map(({objects}) => objects[0]))].map(index => ({type, places: places.filter(({objects}) => objects[0] === index)}));
+        return type === 'thin' ? places.map(place => ({type, places: [place]})) : [{type, places}];
     });
 }
 
 // Narrowest stroke of the same text in different weights, to compare the sizes they need.
 // The limit is far from the strokes, so the search is finer.
-function compareStrokes(kernel, drawings, limit) {
+function compareStrokes(kernel, drawings, limit, rests) {
     return drawings.map(rings => withSections(own =>
-        strokeWidth(own(kernel.CrossSection.ofPolygons(thinSectionPolygons(rings), 'NonZero')), limit, 12)));
+        strokeWidth(own(kernel.CrossSection.ofPolygons(thinSectionPolygons(rings), 'NonZero')), limit, 12, strokesOnly(rests))));
 }

@@ -6,20 +6,40 @@
             ng-attr-aria-label="[[i18n.t('export.cancel')]]" ng-attr-title="[[i18n.t('export.cancel')]]"><span aria-hidden="true">&times;</span></button>
     </header>
     <div class="print-check-body">
-        <div class="print-check-minimum">
-            <label id="print-check-minimum-label" for="print-check-minimum">[[i18n.t('relief.printMinimum')]]</label>
-            <button type="button" class="ss-reference-info" aria-controls="print-check-minimum-note" ng-attr-aria-expanded="[[!!check.help]]"
-                ng-attr-aria-label="[[i18n.t('relief.info', {label: i18n.t('relief.printMinimum')})]]"
-                ng-attr-title="[[i18n.t('relief.info', {label: i18n.t('relief.printMinimum')})]]" ng-click="check.help = !check.help">i</button>
-            <?php relief_range_004('print-check-minimum', 'check.minimum', 0.2, 3, 'any', 'recheck', 'mm'); ?>
+        <div class="print-check-printer">
+            <div ng-if="!check.editing">
+                <p>[[i18n.t(check.printer.known ? 'printCheck.printer' : 'printCheck.askPrinter', printerSize())]]</p>
+                <button type="button" class="btn" ng-if="!check.printer.known" ng-click="keepPrinter()">[[i18n.t('printCheck.yes')]]</button>
+                <button type="button" class="btn" id="print-check-change" ng-click="editPrinter()">[[i18n.t('printCheck.change')]]</button>
+            </div>
+            <form ng-if="check.editing" novalidate ng-submit="keepPrinter()">
+                <label for="print-check-model">[[i18n.t('printCheck.model')]]</label>
+                <select id="print-check-model" class="cad-select" ng-model="check.form.model" ng-change="chooseModel()"
+                    ng-options="model.name as model.name for model in check.models"><option value="">[[i18n.t('printCheck.other')]]</option></select>
+                <?php foreach (['width', 'depth', 'height'] as $size): ?>
+                <label for="print-check-<?= $size ?>"<?= $size === 'depth' ? ' ng-if="!check.form.round"' : '' ?>>[[i18n.t('meshProperties.parameter.<?= $size ?>')]] (mm)</label>
+                <input id="print-check-<?= $size ?>" class="cad-field" type="number" min="20" max="1000" step="any" required<?= $size === 'depth' ? ' ng-if="!check.form.round"' : '' ?>
+                    ng-model="check.form.<?= $size ?>" ng-change="changePrinter(true)" ng-attr-aria-invalid="[[!check.form.<?= $size ?>]]">
+                <?php endforeach; ?>
+                <label for="print-check-round">[[i18n.t('printCheck.round')]]</label>
+                <input id="print-check-round" class="cad-choice" type="checkbox" ng-model="check.form.round" ng-change="changePrinter(true)">
+                <span><label for="print-check-nozzle">[[i18n.t('printCheck.nozzle')]] (mm)</label>
+                    <button type="button" class="ss-reference-info" aria-controls="print-check-nozzle-note" ng-attr-aria-expanded="[[!!check.help]]"
+                        ng-attr-aria-label="[[i18n.t('relief.info', {label: i18n.t('printCheck.nozzle')})]]"
+                        ng-attr-title="[[i18n.t('relief.info', {label: i18n.t('printCheck.nozzle')})]]" ng-click="check.help = !check.help">i</button></span>
+                <select id="print-check-nozzle" class="cad-select" ng-model="check.form.nozzle" ng-change="changePrinter()"
+                    ng-options="nozzle as decimal(nozzle) for nozzle in check.nozzles"></select>
+                <p id="print-check-nozzle-note" class="ss-reference-note" ng-show="check.help">[[i18n.t('printCheck.nozzleNote', nozzleLimits())]]</p>
+                <button type="submit" class="btn">[[i18n.t('printCheck.done')]]</button>
+            </form>
         </div>
-        <p id="print-check-minimum-note" class="ss-reference-note" ng-show="check.help">[[i18n.t('relief.printMinimumNote')]]</p>
         <div class="print-check-pieces">
             <div role="status">
                 <p ng-if="check.slow">[[i18n.t('relief.printPending')]]</p>
                 <p ng-if="check.failed">[[i18n.t('printCheck.failed')]]</p>
                 <div ng-if="check.pieces && !check.slow">
                     <p ng-if="check.count"><strong>[[i18n.t('printCheck.' + check.count, {count: check.pieces.length})]]</strong></p>
+                    <p ng-if="check.room">[[i18n.t('printCheck.' + check.room, workSize())]]</p>
                     <p ng-repeat="note in check.notes track by $index">[[i18n.t('printCheck.' + note.key, {name: note.name})]]</p>
                     <p ng-if="check.pieces.length && !check.rows.length">[[i18n.t('printCheck.clear')]]</p>
                     <span class="sr-only" ng-if="check.rows.length">[[i18n.t('printCheck.notices')]]: [[check.rows.length]]</span>

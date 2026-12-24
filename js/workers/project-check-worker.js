@@ -9,14 +9,14 @@ const kernelReady = import(kernelUrl.href).then(async ({default: factory}) => {
     return kernel;
 });
 
-self.onmessage = async ({data: {request, objects, row, drawings, limit, minWidth, bed}}) => {
+self.onmessage = async ({data: {request, objects, row, drawings, limit, rests, printer}}) => {
     try {
         const kernel = await kernelReady;
         if (drawings) {
-            self.postMessage({request, row, strokes: compareStrokes(kernel, drawings, limit)});
+            self.postMessage({request, row, strokes: compareStrokes(kernel, drawings, limit, rests)});
             return;
         }
-        const result = checkProject(kernel, objects, {minWidth, bed});
+        const result = checkProject(kernel, objects, printer);
         const meshes = [result, ...result.notices].flatMap(({pieces, places}) => pieces || places).map(({mesh}) => mesh).filter(Boolean);
         self.postMessage({request, ...result}, [...new Set(meshes.flatMap(({positions, indices}) => [positions.buffer, indices.buffer]))]);
     } catch (error) {
