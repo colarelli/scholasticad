@@ -42,7 +42,7 @@ The **Journal** collects notes, model views and audio recordings. Print it or do
 
 ### Saving and 3D printing
 
-Save an **SPJ project** to reopen the editable model and its Journal. For 3D printing, export an **STL** or, in the beta, a [3MF file with colours and components](docs/export-3mf.md).
+Save an **SPJ project** to reopen the editable model and its Journal. For 3D printing, export an **STL** or, in the beta, a [3MF file with colours and components](docs/export-3mf.md). Use [Before printing](docs/prima-di-stampare.md) to see how many separate pieces will come out and which parts are too thin.
 
 ## Four principles behind ScholastiCAD
 

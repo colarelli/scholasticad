@@ -13296,6 +13296,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
                     else drawMainScene();
                 };
                 window.ScholastiCADLessonOverlay.draw($scope,drawWithWorkplane,options?.omitLessonReference);
+                if(!options?.omitLessonReference) window.ScholastiCADPrintCheckView?.draw($scope.renderer,$scope.camera);
 				$scope.updateOverlapBadges();
 				
 				// Aggiorna posizioni etichette TapeMeasure (mantiene dimensione costante durante zoom)
@@ -17158,7 +17159,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			$(event.target).closest(".btn").length > 0 ||
 			$(event.target).hasClass("btn-group") || 
 			$(event.target).is("input") || 
-			$(event.target).closest("#mesh-properties-box").length > 0 ||
+			$(event.target).closest("#mesh-properties-box, #print-check-panel").length > 0 ||
 			$(event.target).closest(".overlay-panel").length > 0 ||
 			$(event.target).closest("#tools-area").length > 0 ||
 			$scope.activeContextualTool == "settings" || 
@@ -17760,7 +17761,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			return;
 		}
 		
-		if($(event.target).closest(".btn").length > 0 || $(event.target).hasClass("btn-group") || $(event.target).is("input") || $(event.target).closest("#mesh-properties-box").length > 0){
+		if($(event.target).closest(".btn").length > 0 || $(event.target).hasClass("btn-group") || $(event.target).is("input") || $(event.target).closest("#mesh-properties-box, #print-check-panel").length > 0){
 			return;
 		}
 		
@@ -19411,6 +19412,7 @@ sugarcadApp.controller('contextualToolsController',function($scope, $rootScope,l
 		"BoxGeometry": "sidebar.item.cube",
 		"CylinderGeometry": "sidebar.item.cylinder",
 		"SphereGeometry": "sidebar.item.sphere",
+		"HalfsphereGeometry": "sidebar.item.hemisphere",
 		"PyramidGeometry": "sidebar.item.pyramid",
 		"RoofGeometry": "sidebar.item.roof",
 		"RoundedroofGeometry": "sidebar.item.roundedRoof",
@@ -19418,7 +19420,7 @@ sugarcadApp.controller('contextualToolsController',function($scope, $rootScope,l
 		"TorusGeometry": "sidebar.item.torus",
 		"TubesegmentGeometry": "sidebar.item.tube",
 		"PrismapoligonaleGeometry": "sidebar.item.polygonalPrism",
-		"ImportedGeometry": "sidebar.item.import3d",
+		"ImportedGeometry": "context.imported",
 		"BlocklyGeometry": "sidebar.item.generateWithCode",
 		"LatheGeometry": "sidebar.item.solidOfRevolution",
 		"ArchGeometry": "arch.title",
@@ -19437,7 +19439,10 @@ sugarcadApp.controller('contextualToolsController',function($scope, $rootScope,l
 		if(selected.length !== 1 || !selected[0] || !selected[0].geometry){
 			return "";
 		}
-		var object = selected[0];
+		return $scope.$parent.getPrimitiveLabel(selected[0]);
+	};
+
+	$scope.$parent.getPrimitiveLabel = function(object, unknown){
 		if(object.geometry.type === "ImportedGeometry" && object.userData?.depthRelief){
             return ScholastiCADI18n.t("import.srelief.title");
         }
@@ -19454,7 +19459,7 @@ sugarcadApp.controller('contextualToolsController',function($scope, $rootScope,l
 				key = "context.union";
 			}
 		}
-		return ScholastiCADI18n.t(key || "tools.selection");
+		return ScholastiCADI18n.t(key || unknown || "tools.selection");
 	};
 
 	$scope.getContextualDimensions = function(){

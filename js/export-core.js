@@ -1485,6 +1485,30 @@
 			};
 		}
 
+		//esporta tutto il progetto nel formato scelto
+		scope.exportProjectAs = function(format){
+			if(format !== "3mf") recordDiagnostic("export", { result: "started", operation: "project", sourceArea: "export", format: format || "unknown" });
+
+			switch(format){
+				case "stl":
+					scope.exportSTL(false);
+					break;
+				case "3mf":
+					if(scope.export3MF) scope.export3MF(false);
+					break;
+				case "obj":
+					scope.exportOBJ(false);
+					break;
+				case "spj":
+					scope.exportSPJ(false);
+					break;
+				case "png":
+					scope.exportPNG(false);
+					break;
+			}
+			if(format !== "3mf") recordDiagnostic("export", { result: "success", operation: "project", sourceArea: "export", format: format || "unknown" });
+		};
+
 		//apre la modale per esportare un progetto
 		scope.exportProject = function(){
 			resetDiagnosticSessionReport();
@@ -1514,27 +1538,7 @@
 
 			modalInstance.result.then(
 				function (resp) {
-					var options = resp.options;
-					if(options.format !== "3mf") recordDiagnostic("export", { result: "started", operation: "project", sourceArea: "export", format: options.format || "unknown" });
-
-					switch(options.format){
-						case "stl":
-							scope.exportSTL(false);
-							break;
-						case "3mf":
-							if(scope.export3MF) scope.export3MF(false);
-							break;
-						case "obj":
-							scope.exportOBJ(false);
-							break;
-						case "spj":
-							scope.exportSPJ(false);
-							break;
-						case "png":
-							scope.exportPNG(false);
-							break;
-					}
-					if(options.format !== "3mf") recordDiagnostic("export", { result: "success", operation: "project", sourceArea: "export", format: options.format || "unknown" });
+					scope.exportProjectAs(resp.options.format);
 
 					if(isTouchFlag){
 						window.addEventListener( 'touchstart', scope.onWindowMouseDown, false );

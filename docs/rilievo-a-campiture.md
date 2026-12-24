@@ -35,7 +35,9 @@ Il controllo misura la larghezza delle forme viste dall’alto. La misura della
 parte più sottile è indicativa. Le punte degli angoli, i solchi, i fori stretti
 e le parti molto basse non vengono segnalati, quindi guarda anche l’anteprima
 dello slicer. Quando cambi la larghezza dalle Proprietà, un rilievo ispessito
-viene ricalcolato per conservare lo stesso minimo in millimetri.
+viene ricalcolato per conservare lo stesso minimo in millimetri. Per guardare
+insieme tutti i solidi del lavoro c’è un [controllo dalla finestra di
+esportazione](prima-di-stampare.md).
 
 **Due prove da fare con un tuo disegno.** Disegna una lettera con un foro
 interno e prova a rilevarla in bianco e nero senza base. Controlla il foro

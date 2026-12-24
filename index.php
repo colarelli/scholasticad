@@ -103,6 +103,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php css_link('css/arch-workspace.css'); ?>
 <?php css_link('css/line-workspace.css'); ?>
 <?php css_link('css/vector-relief-beta.css'); ?>
+<?php css_link('css/project-check.css'); ?>
 <?php css_link('css/project-collaboration.css'); ?>
 <?php css_link('css/diagnostics.css'); ?>
 <?php css_link('css/project-journal-print.css', 'print'); ?>
@@ -321,6 +322,8 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php script_tag('js/vector-relief-raster.js'); ?>
 <?php script_tag('js/vector-relief-controllers.js'); ?>
 <?php script_tag('js/vector-relief-settings.js'); ?>
+<?php script_tag('js/project-check-view.js'); ?>
+<?php script_tag('js/project-check-controllers.js'); ?>
 <?php script_tag('js/split-controllers.js'); ?>
 <?php script_tag('js/export-controllers.js'); ?>
 <?php script_tag('js/replica-controllers.js'); ?>
@@ -2848,6 +2851,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 </div>
 </div>
 </div>
+<?php include __DIR__ . '/includes/project-check.php'; ?>
 <div id="mesh-properties-box" ng-class=":mainBurp:{'open' : $parent.activeContextualTool == 'settings', 'mesh-properties-ready' : !!meshProperties.type, 'pyramid-inspector-active' : isInspectorV2Object(actualObject)}" ng-controller="meshPropertiesController" ng-style="isInspectorV2Object(actualObject) ? {'border-left-color': meshProperties.color} : {}">
 <div class="mesh-properties" ng-cloak ng-if=":mainBurp:$parent.activeContextualTool == 'settings' && meshProperties.type">
 <div class="pyramid-inspector-v1 pyramid-inspector-v2" ng-attr-data-inspector-primitive="[[meshProperties.type]]" ng-if=":mainBurp:isInspectorV2Object(actualObject)">
@@ -4565,6 +4569,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
     <strong>[[i18n.t('export.action.stl')]]</strong>
     <small>[[i18n.t('export.refine.stl')]]</small>
   </button>
+  <button type="button" class="btn btn-default file-print-check" ng-click="cancel();$root.$broadcast('openPrintCheck');">[[i18n.t('printCheck.open')]]</button>
 </section>
 </div>
 <details class="sc-saving-help"><summary>[[i18n.t('export.storage.title')]]</summary><p>[[i18n.t('export.storage.body')]]</p><p>[[i18n.t('export.storage.browser')]]</p></details>

@@ -210,6 +210,7 @@
     window.ScholastiCADLessonOverlay = {
         createSurfaceMaterial,
         createLabel,
+        sizeLabels,
         showNet(read){
             currentNet?.visual.dispose();
             currentNet={read,visual:window.ScholastiCADNetVisual.create(createSurfaceMaterial)};

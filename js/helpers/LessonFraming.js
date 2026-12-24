@@ -44,6 +44,15 @@
             recognizable:safe&&minSide>=34&&altitude>=18&&labelSeparation>=17&&squareReadable};
     }
 
+    // Distance and zoom that show a sphere whole, with some room around it.
+    function reach(radius,camera,width,height){
+        const factor=Math.max(1,height/width), perspective=!camera.isOrthographicCamera;
+        const distance=perspective ? radius*factor*(1+1.35*camera.zoom/Math.tan(camera.fov*Math.PI/360))
+            :Math.max(100,radius*3);
+        const zoom=perspective?camera.zoom:Math.max(distance,100)*Math.tan(Math.PI/8)/(radius*1.38*factor);
+        return {distance,zoom};
+    }
+
     function pose(reference,mesh,camera,width,height){
         const bounds=new THREE.Box3().setFromObject(mesh), solidCenter=bounds.getCenter(new THREE.Vector3());
         let geometry=plane(reference,solidCenter);
@@ -86,10 +95,7 @@
             (!internal||(alignment<.985&&toward.y>=0)))return null;
         const radius=Math.max(bounds.getSize(new THREE.Vector3()).length()*.46,
             ...geometry.points.map(p=>p.distanceTo(center)));
-        const factor=Math.max(1,height/width), perspective=!camera.isOrthographicCamera;
-        const distance=perspective ? radius*factor*(1+1.35*camera.zoom/Math.tan(camera.fov*Math.PI/360))
-            :Math.max(100,radius*3);
-        const zoom=perspective?camera.zoom:Math.max(distance,100)*Math.tan(Math.PI/8)/(radius*1.38*factor);
+        const {distance,zoom}=reach(radius,camera,width,height), perspective=!camera.isOrthographicCamera;
         const right=up().cross(normal);
         if(right.lengthSq()<1e-12)right.set(1,0,0);
         right.normalize();
@@ -118,5 +124,5 @@
         }
         return null;
     }
-    root.ScholastiCADLessonFraming={pose,plane,screen};
+    root.ScholastiCADLessonFraming={pose,plane,screen,reach};
 })(globalThis);
