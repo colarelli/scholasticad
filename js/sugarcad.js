@@ -15919,6 +15919,11 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			return false;
 		}
 
+		// The editor of a handle keeps Undo and Redo only while a number is being written in it.
+		if(keyCode === 90 && (event.ctrlKey || event.metaKey) && $(event.target).closest(".transform-label").length){
+			return $scope.transformer.isTyping(event.target);
+		}
+
 		return !(keyCode === 83 && (event.ctrlKey || event.metaKey));
 	}
 
@@ -16098,6 +16103,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			case 90: //Z
 				if(event.metaKey || event.ctrlKey){
 					event.preventDefault();
+					$scope.transformer.hideEditableQuotas();
 					if(!$scope.shiftPressed){
 						$scope.recoverHistory("-");
 					}else{
@@ -16189,7 +16195,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	$scope.onObjectTransformationAttached = function(){
 		$scope.lastShiftHammer = $scope.transformer.object.position.clone();
 	}
-	var pressedPose, measureTyped = false;
+	var pressedPose;
 	function transformerPose(){
 		var object = $scope.transformer.object;
 		return [object.position.toArray(), object.quaternion.toArray(), object.scale.toArray()];
@@ -16224,12 +16230,8 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		
 		$scope.render();
 		
-		// A click that moves nothing is not an Undo step. Typed measures have no step of their
-		// own: they still need this one when their editor opens and after they are entered.
-		var onlyClicked = event && _.isEqual(transformerPose(), pressedPose);
-		var opensEditor = onlyClicked && event.mode !== "translate" && $scope.transformer.axis !== "XYZ";
-		if(!onlyClicked || opensEditor || measureTyped){
-			measureTyped = false;
+		// A click that moves nothing is not an Undo step. The arrow keys end here without an event.
+		if(!event || !_.isEqual(transformerPose(), pressedPose)){
 			$scope.initHistory();
 		}
 
@@ -16242,8 +16244,30 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			
 	}
 	
+	//transformer : misura confermata in un editor delle maniglie
+	$scope.onObjectMeasureTyped = function(){
+		// At once: with Tab the next editor opens on the solid just recorded.
+		$scope.safeApply(function(){
+			$scope.initHistory(undefined, undefined, {commitImmediately: true});
+		});
+		pressedPose = transformerPose();
+	}
+
+	// The solids of the selection, without the wider box that a recorded turn leaves around them.
+	function selectedSolidsBox(){
+		var box = new THREE.Box3();
+		$scope.selectionGroup.updateMatrixWorld(true);
+		$scope.selectionGroup.children.forEach(function(object){
+			var points = $scope.isModifier(object) ? [new THREE.Vector3()] : object.geometry.vertices;
+			points.forEach(function(point){
+				box.expandByPoint(point.clone().applyMatrix4(object.matrixWorld));
+			});
+		});
+		return box;
+	}
+
 	//transformer : trasformazione in corso
-	$scope.onObjectTransformationRunning = function(){
+	$scope.onObjectTransformationRunning = function(event){
 		if($scope.transformer.getMode() === "scale" && !$scope.canScaleSelection()) return;
 		var suppressGroundClamp = !!$scope._suppressGroundClampOnce;
 		$scope._suppressGroundClampOnce = false;
@@ -16259,19 +16283,25 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				//sposto il gruppo di selezione
 				var meshSizes = $scope.computeMeshSizes($scope.transformer.object);
 				var posClone = $scope.transformer.object.position.clone();
-
+				// How far the selection reaches from its centre. A typed angle measures the solids themselves.
+				var reachMin = meshSizes.clone().divideScalar(2), reachMax = reachMin;
+				var solidsBox = event && event.typedAngle ? selectedSolidsBox() : null;
+				if(solidsBox && !solidsBox.isEmpty()){
+					reachMin = posClone.clone().sub(solidsBox.min);
+					reachMax = solidsBox.max.clone().sub(posClone);
+				}
 
 				//controlla se rimanere sempre all'interno del piano				
 				var boundsMin = new THREE.Vector3(
-					- $scope.gridSize.w/2 + (meshSizes.x/2),
-					(meshSizes.y/2),
-					- $scope.gridSize.h/2 + (meshSizes.z/2)
+					- $scope.gridSize.w/2 + reachMin.x,
+					reachMin.y,
+					- $scope.gridSize.h/2 + reachMin.z
 				);
 				
 				var boundsMax = new THREE.Vector3(
-					$scope.gridSize.w/2 - (meshSizes.x/2),
-					$scope.modelerSettings.maxPlaneHeight - (meshSizes.y/2),
-					$scope.gridSize.h/2 - (meshSizes.z/2)
+					$scope.gridSize.w/2 - reachMax.x,
+					$scope.modelerSettings.maxPlaneHeight - reachMax.y,
+					$scope.gridSize.h/2 - reachMax.z
 				);
 
 				//console.log(posClone.y,meshSizes.y,boundsMin.y,boundsMax.y);
@@ -16286,10 +16316,10 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				}
 				
 				var yDiff = 0;
-				if(!suppressGroundClamp && ($scope.transformer.object.position.y - (meshSizes.y/2)) <= 0){
+				if(!suppressGroundClamp && ($scope.transformer.object.position.y - reachMin.y) <= 0){
 					
-					yDiff = -($scope.transformer.object.position.clone().y - (meshSizes.y/2));
-					$scope.transformer.object.position.y = (meshSizes.y/2);
+					yDiff = -($scope.transformer.object.position.clone().y - reachMin.y);
+					$scope.transformer.object.position.y = reachMin.y;
 				}
 				
 				//salvo nel rawTransform
@@ -18786,7 +18816,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 */
 			$scope.transformer.addEventListener("change",$scope.onObjectTransformationRunning,false);
 			$scope.transformer.addEventListener("attached",$scope.onObjectTransformationAttached,false);
-			$scope.transformer.addEventListener("objectChangedLabel",function(){ measureTyped = true; },false);
+			$scope.transformer.addEventListener("objectChangedLabel",$scope.onObjectMeasureTyped,false);
 			
 			$scope.scene.add($scope.transformer);
 			

@@ -68,7 +68,7 @@ sugarcadApp.controller('projectCheckController', function($scope, $timeout) {
             checked.get(id).some((value, index) => Math.abs(value - trace[index]) > .001 + trace[1] * 1e-6));
     }
 
-    // A measure written on a handle, for one, changes a solid without entering the history.
+    // A drag, for one, changes a solid before entering the history.
     function watchScene() {
         clearTimeout(still);
         still = setTimeout(() => { if (check.open && sceneChanged()) $scope.$apply($scope.recheck); }, 300);

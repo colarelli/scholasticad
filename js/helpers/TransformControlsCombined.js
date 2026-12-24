@@ -768,7 +768,8 @@
 				this.traverse( function( child ) {
 					if(child.gizmoType == "quota"){
 					child.visible = false;
-					if(child.axis == axis && object.children && object.children[0] && object.children[0].rawTransform){
+					// An open editor stands in for the quota and keeps the number being written in it.
+					if(child.axis == axis && !$("#rotate-label-"+axis+".show.active").length && object.children && object.children[0] && object.children[0].rawTransform){
 						var newValue = scope.formatNumber(THREE.Math.radToDeg(object.children[0].rawTransform["rotation"][axis.toLowerCase()] + scope.rotation[axis.toLowerCase()],1));
 						scope.updateText(child,newValue+"°");
 						$("#rotate-label-"+axis+" .input-number").val(newValue);
@@ -1482,13 +1483,105 @@
 				!scope.object ||
 				!scope.object.rotation ||
 				!scope.object.children ||
-				!scope.object.children[0] ||
-				!scope.object.children[0].rawTransform
+				!scope.object.children[0]
 			) {
 				return null;
 			}
 
 			return scope.object;
+		}
+
+		//scrive in un editor la misura attuale
+		function fillLabel(mode, axis, value) {
+			// defaultValue tells the number shown by the CAD, often rounded, from the one written by the user.
+			$("#"+mode+"-label-"+axis+" .input-number").val(value).prop("defaultValue", value);
+		}
+
+		//scrive negli editor le misure attuali
+		function fillLabels() {
+			var target = getRotationLabelTarget();
+			if(!target) return;
+
+			var raw = target.children[0].rawTransform; // Vertices just selected have none.
+			var sizes = scope.computeMeshSizes(target);
+			axes.forEach(function(axis){
+				var name = axis.toLowerCase();
+				rotationLabels[axis].value = THREE.Math.radToDeg((raw ? raw.rotation[name] : 0) + target.rotation[name]);
+				fillLabel("rotate", axis, Math.round(rotationLabels[axis].value));
+				fillLabel("scale", axis, _gizmo["scale"].formatNumber(sizes[name],2));
+			});
+			turnCentre.set(0,0,0);
+		}
+
+		this.isTyping = function(input){
+			return input.value !== input.defaultValue;
+		}
+
+		//apre l'editor di una misura accanto alla sua quota
+		function openLabel(mode, axis, focus) {
+			var inputField = $("#"+mode+"-label-"+axis);
+
+			_gizmo[ mode ].traverse(function(child){
+				if(child.gizmoType == "quota" && child.axis == axis){
+					inputField.addClass("show active");
+					// Places the quota, even if its handle was never hovered, and hides it under the editor.
+					scope.update();
+
+					var childPos = new THREE.Vector3();
+					child.getWorldPosition(childPos);
+					childPos.add(scope.quotasTranslations[mode][axis]);
+
+					var pointDrag = scope.getScreenXY(childPos);
+					inputField.offset({
+						top 	: pointDrag.y - (inputField.height()) + $("#draw-area").offset().top,
+						left 	: pointDrag.x
+					});
+
+					if(focus){
+						inputField.find(".input-number").focus().select();
+					}
+				}
+			});
+		}
+
+		//passa all'editor dell'asse successivo
+		function openNextLabel(mode, axis, value) {
+			scope.endEvent.refreshLabels = false;
+			scope.hideEditableQuotas();
+			scope.axis = null;
+			fillLabel(mode, axis, value);
+			openLabel(mode, axis, true);
+			scope.dispatchEvent(changeEvent);
+		}
+
+		// The three angles shown by the editors, as one orientation.
+		function shownOrientation() {
+			return new THREE.Quaternion().setFromEuler(new THREE.Euler(
+				THREE.Math.degToRad(rotationLabels.X.value),
+				THREE.Math.degToRad(rotationLabels.Y.value),
+				THREE.Math.degToRad(rotationLabels.Z.value),
+				"XYZ"
+			));
+		}
+
+		// Every Undo step restarts the rotation of the selection from zero and gives it a new box, with
+		// another centre. The angles typed in the same editor go on from the first, about the same point.
+		var turnCentre = new THREE.Vector3();
+		function turnTo(target, axis, angle) {
+			var turn = shownOrientation().inverse();
+			rotationLabels[axis].value = angle;
+			turn.premultiply(shownOrientation());
+
+			target.updateMatrixWorld();
+			var centre = target.localToWorld(turnCentre.clone());
+			target.position.sub(centre).applyQuaternion(turn).add(centre);
+			target.quaternion.premultiply(turn);
+			// The scene can shift the solid, to keep it on the workplane.
+			scope.dispatchEvent({type: "change", typedAngle: true});
+			target.updateMatrixWorld();
+			centre = target.localToWorld(turnCentre.clone());
+			scope.dispatchEvent(objectChangedLabelsEvent);
+			turnCentre = target.worldToLocal(centre);
 		}
 
 		$("#main").on("keydown" + labelsEventNamespace, ".rotation-label .input-number", function(event){
@@ -1499,145 +1592,70 @@
 
 			// Hover can change the gizmo mode while the numeric editor is open.
 			_mode = "rotate";
-			var base = rotationTarget.children[0].rawTransform.rotation;
-			rotationTarget.rotation.set(
-				THREE.Math.degToRad($("#rotate-label-X .input-number").val()) - base.x,
-				THREE.Math.degToRad($("#rotate-label-Y .input-number").val()) - base.y,
-				THREE.Math.degToRad($("#rotate-label-Z .input-number").val()) - base.z,
-				"XYZ"
-			);
+			var axis = $(this).closest(".transform-label").data("axis");
+			if(scope.isTyping(this) && Math.abs((this.value - rotationLabels[axis].value) % 360) > 0.001){
+				turnTo(rotationTarget, axis, Number(this.value));
+			}
+			this.defaultValue = this.value;
 
 			if(event.keyCode === 9){
 				event.stopPropagation();
-				scope.endEvent.refreshLabels = false;
-				var axis = $(this).closest(".transform-label").data("axis");
-				scope.hideEditableQuotas();
-
-				_gizmo[ "rotate" ].traverse(function(child){
-					if(child.gizmoType == "quota" && child.axis == scope.nextForTab[axis]){
-						var childPos = new THREE.Vector3();
-						child.getWorldPosition(childPos);
-						childPos.add(scope.quotasTranslations["rotate"][scope.nextForTab[axis]]);
-
-						var pointDrag = scope.getScreenXY(childPos);
-						var inputField = $("#rotate-label-"+scope.nextForTab[axis]);
-						inputField
-							.addClass("show active")
-							.offset({
-								top 	: pointDrag.y - (inputField.height()) + $("#draw-area").offset().top,
-								left 	: pointDrag.x
-							});
-
-						inputField.find(".input-number").focus().select();
-					}
-				});
+				var next = scope.nextForTab[axis];
+				openNextLabel("rotate", next, Math.round(rotationLabels[next].value * 100) / 100);
 			}
-			scope.dispatchEvent(objectChangedLabelsEvent);
-			scope.dispatchEvent(changeEvent);
 		});
 
 		$("#main").on("keydown" + labelsEventNamespace, ".axis-label .input-number", function(event){
-			switch(event.keyCode){
-				case 9: //tab
-					event.preventDefault();
-					event.stopPropagation();
-					
-					scope.endEvent.refreshLabels = false;
-					
-					var axis = $(this).closest(".transform-label").data("axis");
-					var scaleTarget = getScaleLabelTarget();
-					if (!scaleTarget) {
-						return;
-					}
-					
-					var objScale = scaleTarget.scale.clone();
-					
-					var inputVal = Math.max(0.1,$(this).val());
-					var max = $(this).attr("max");
-					var min = $(this).attr("min");
-					
-					inputVal = Math.min(max,inputVal);
-					inputVal = Math.max(min,inputVal);
-					
-					var axis = $(this).closest(".axis-label").data("axis");
-					var currentMeasure = getScaleMeasureForAxis(scaleTarget, axis);
-					if (currentMeasure <= 0) {
-						return;
-					}
+			if(event.keyCode !== 9 && event.keyCode !== 13) return;
+			event.preventDefault();
+			event.stopPropagation();
 
-					//calcolo la nuova scala rispetto alla misura world corrente
-					var newScale = scaleTarget.scale[axis.toLowerCase()] * (inputVal / currentMeasure);
-					newScale = Math.max(0.01,newScale);
-					
-					objScale[axis.toLowerCase()] = newScale;
-					if(scope.settings.lockProportions){
-						objScale.copy(new THREE.Vector3(newScale,newScale,newScale));
-					}
-					scaleTarget.scale.copy(objScale);
+			var scaleTarget = getScaleLabelTarget();
+			if (!scaleTarget) {
+				return;
+			}
 
-					scope.hideEditableQuotas();
+			var axis = $(this).closest(".axis-label").data("axis");
+			var currentMeasure = getScaleMeasureForAxis(scaleTarget, axis);
+			if (currentMeasure <= 0) {
+				return;
+			}
 
-					_gizmo[ "scale" ].traverse(function(child){
-						if(child.gizmoType == "quota" && child.axis == scope.nextForTab[axis]){
-							var childPos = new THREE.Vector3();
-							child.getWorldPosition(childPos);
-							childPos.add(scope.quotasTranslations["scale"][scope.nextForTab[axis]]);
-							
-							var pointDrag = scope.getScreenXY(childPos);
-							var inputField = $("#scale-label-"+scope.nextForTab[axis]);
-							inputField
-								.addClass("show active")
-								.offset({ 
-									top 	: pointDrag.y - (inputField.height()) + $("#draw-area").offset().top, 
-									left 	: pointDrag.x 
-								});
-							inputField.find(".input-number").focus().select();
-						}
-					});
+			var inputVal = currentMeasure;
+			if(scope.isTyping(this)){
+				inputVal = Math.max(0.1,this.value);
+				inputVal = Math.min($(this).attr("max"),inputVal);
+				inputVal = Math.max($(this).attr("min"),inputVal);
+			}
 
-					scope.dispatchEvent(objectChangedLabelsEvent);
-					scope.dispatchEvent(changeEvent);
-				break;
-				case 13: //invio
-					event.preventDefault();
-					var scaleTarget = getScaleLabelTarget();
-					if (!scaleTarget) {
-						return;
-					}
-					var objScale = scaleTarget.scale.clone();
-			
-					var inputVal = Math.max(0.1,$(this).val());
-					var max = $(this).attr("max");
-					var min = $(this).attr("min");
-					
-					inputVal = Math.min(max,inputVal);
-					inputVal = Math.max(min,inputVal);
-					
-					var axis = $(this).closest(".axis-label").data("axis");
-					var currentMeasure = getScaleMeasureForAxis(scaleTarget, axis);
-					if (currentMeasure <= 0) {
-						return;
-					}
+			scope.hideEditableQuotas();
 
-					//calcolo la nuova scala rispetto alla misura world corrente
-					var newScale = scaleTarget.scale[axis.toLowerCase()] * (inputVal / currentMeasure);
-					newScale = Math.max(0.01,newScale);
-					
-					objScale[axis.toLowerCase()] = newScale;
-					if(scope.settings.lockProportions){
-						objScale.copy(new THREE.Vector3(newScale,newScale,newScale));
-					}
-					scaleTarget.scale.copy(objScale);
+			if(Math.abs(inputVal - currentMeasure) > 0.001){
+				//calcolo la nuova scala rispetto alla misura world corrente
+				var newScale = scaleTarget.scale[axis.toLowerCase()] * (inputVal / currentMeasure);
+				newScale = Math.max(0.01,newScale);
 
-					event.stopPropagation();
-					this.blur();
-					scope.hideEditableQuotas();
-					// Tab can move the editor to a different axis from the hovered handle.
-					scope.axis = axis;
-					scope.update();
-					scope.dispatchEvent(objectChangedLabelsEvent);
-					scope.dispatchEvent(changeEvent);
-				break;
+				if(scope.settings.lockProportions){
+					scaleTarget.scale.set(newScale,newScale,newScale);
+				}else{
+					scaleTarget.scale[axis.toLowerCase()] = newScale;
+				}
+
+				scope.axis = axis;
+				// The scene settles the solid before the measure becomes an Undo step.
+				scope.dispatchEvent(changeEvent);
+				scope.dispatchEvent(objectChangedLabelsEvent);
+			}
+
+			if(event.keyCode === 9){
+				var next = scope.nextForTab[axis];
+				openNextLabel("scale", next, _gizmo["scale"].formatNumber(getScaleMeasureForAxis(scaleTarget, next),2));
+			}else{
+				this.blur();
+				// Tab can move the editor to a different axis from the hovered handle.
+				scope.axis = axis;
+				scope.update();
+				scope.dispatchEvent(changeEvent);
 			}
 		});
 
@@ -2302,32 +2320,10 @@
 			
 			scope.dispatchEvent( changeEvent );
 
-			if(scope.object && scope.object.children && scope.object.children[0] && scope.object.children[0].rawTransform){
-				var rot = scope.object.rotation.clone();
-				var newX = parseInt(Math.round(THREE.Math.radToDeg(scope.object.children[0].rawTransform.rotation.x + rot.x)));
-				var newY = parseInt(Math.round(THREE.Math.radToDeg(scope.object.children[0].rawTransform.rotation.y + rot.y)));
-				var newZ = parseInt(Math.round(THREE.Math.radToDeg(scope.object.children[0].rawTransform.rotation.z + rot.z)));
-				
-				$("#rotate-label-X .input-number").val(newX);
-				$("#rotate-label-Y .input-number").val(newY);
-				$("#rotate-label-Z .input-number").val(newZ);
-
-				var objectDimensions = scope.computeMeshSizes(scope.object);
-
-				var newX = _gizmo["scale"].formatNumber(objectDimensions.x,2);
-				var newY = _gizmo["scale"].formatNumber(objectDimensions.y,2);
-				var newZ = _gizmo["scale"].formatNumber(objectDimensions.z,2);
-
-				$("#scale-label-X .input-number").val(newX);
-				$("#scale-label-Y .input-number").val(newY);
-				$("#scale-label-Z .input-number").val(newZ);
-			}
-			
-
-
 			if ( event.button !== undefined && event.button !== 0 ) return;
 
 			if ( _dragging && ( scope.axis !== null ) ) {
+				fillLabels();
 				
 				var point = {
 					x : 0,
@@ -2354,28 +2350,7 @@
 				$(".transform-label").removeClass("show");
 
 				if(_mode == "rotate" || _mode == "scale"){
-
-					var inputField = $("#"+_mode+"-label-"+scope.axis);
-
-					_gizmo[ _mode ].traverse(function(child){
-						if(child.gizmoType == "quota" && child.axis == scope.axis){
-							var childPos = new THREE.Vector3();
-							child.getWorldPosition(childPos);
-							childPos.add(scope.quotasTranslations[_mode][scope.axis]);
-
-							var pointDrag = scope.getScreenXY(childPos);
-							inputField
-								.addClass("show active")
-								.offset({ 
-									top 	: pointDrag.y - (inputField.height()) + $("#draw-area").offset().top, 
-									left 	: pointDrag.x 
-								});
-							
-							if(!isTouch){
-								inputField.find(".input-number").focus().select();
-							}
-						}
-					});	
+					openLabel(_mode, scope.axis, !isTouch);
 				}
 
 			}

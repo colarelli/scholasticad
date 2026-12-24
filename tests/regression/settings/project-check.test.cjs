@@ -223,9 +223,22 @@ test('notices follow the scene, whatever changes it', {timeout: 60_000}, async (
     assert.deepEqual(first.notices, ['floating', 'small']);
     assert.match(first.texts.floating, /30 mm.* \| Semisfera$/);
 
-    // A measure written on a handle does not enter the history.
     await notice(page, 'small').getByRole('button').click();
     await page.waitForTimeout(1500);
+
+    // Like a drag in progress, this change is not in the history. An automatic save can fall in between.
+    const widen = width => page.evaluate(width => {
+        const {min, max} = new THREE.Box3().setFromObject(main.selectedObjects[0]);
+        main.transformer.object.scale.x *= width / (max.x - min.x);
+        main.render();
+    }, width);
+    await widen(2);
+    await notice(page, 'small').waitFor({state: 'detached'});
+    await page.evaluate(() => { main.saveToLocalStorage(false, true); });
+    await widen(.3);
+    await notice(page, 'small').waitFor();
+
+    // A measure written on a handle.
     const point = await page.evaluate(() => {
         const {transformer} = main, picker = transformer.getGizmos().scale.pickers.children.find(({name}) => name === 'X');
         picker.geometry.computeBoundingSphere();
