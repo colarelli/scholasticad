@@ -179,7 +179,9 @@
     const clock = () => performance.now();
 
     function disjoint(a, b) {
-        return [0, 1, 2].some(axis => a.hi[axis] < b.lo[axis] || b.hi[axis] < a.lo[axis]);
+        return a.hi[0] < b.lo[0] || b.hi[0] < a.lo[0] ||
+            a.hi[1] < b.lo[1] || b.hi[1] < a.lo[1] ||
+            a.hi[2] < b.lo[2] || b.hi[2] < a.lo[2];
     }
 
     function tree(rows) {
@@ -199,6 +201,98 @@
         node.left = tree(rows.slice(0, middle));
         node.right = tree(rows.slice(middle));
         return node;
+    }
+
+    // Screen in double precision, ahead of the exact predicates. It settles a pair
+    // only when a plane certainly keeps the two triangles apart, save for a corner
+    // or an edge they share. classify answers DISJOINT or LEGAL to every such pair,
+    // so skipping it cannot change a verdict. All other pairs still go through it.
+    //
+    // ROUNDING is no geometric tolerance: it bounds the error of the computed signs.
+    // They are sums of products of coordinate differences. With Float32 coordinates
+    // nothing overflows or underflows, and no product meets more than 11 roundings,
+    // which keeps the result within 1.3e-15 times the sum of the absolute products.
+    const ROUNDING = 1e-14;
+
+    function doubleScreen(positions, indices) {
+        const corners = new Float64Array(3 * indices.length);
+        const planes = new Float64Array(8 * indices.length);
+        const axis = new Float64Array(6);
+        // Next to each component a vector carries the sum of its absolute products.
+        const edge = (from, to) => {
+            const x = corners[to] - corners[from];
+            const y = corners[to + 1] - corners[from + 1];
+            const z = corners[to + 2] - corners[from + 2];
+            return [x, y, z, Math.abs(x), Math.abs(y), Math.abs(z)];
+        };
+        const cross = (u, v) => [
+            u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0],
+            u[4] * v[5] + u[5] * v[4], u[5] * v[3] + u[3] * v[5], u[3] * v[4] + u[4] * v[3]
+        ];
+        // Side of the plane through corner `from` where corner `to` certainly lies, or 0.
+        const side = (normals, at, from, to) => {
+            const x = corners[to] - corners[from];
+            const y = corners[to + 1] - corners[from + 1];
+            const z = corners[to + 2] - corners[from + 2];
+            const value = normals[at] * x + normals[at + 1] * y + normals[at + 2] * z;
+            const error = ROUNDING * (normals[at + 3] * Math.abs(x) + normals[at + 4] * Math.abs(y) + normals[at + 5] * Math.abs(z));
+            return value > error ? 1 : value < -error ? -1 : 0;
+        };
+        indices.forEach((vertex, index) => {
+            for (let k = 0; k < 3; k++) corners[3 * index + k] = positions[3 * vertex + k];
+        });
+        // The planes of integerScreen: 0 is the face, k the one through the edge that
+        // faces corner k - 1. The latter are square to the face and point inwards.
+        for (let face = 0; 3 * face < indices.length; face++) {
+            const start = 9 * face;
+            const normal = cross(edge(start, start + 3), edge(start, start + 6));
+            planes.set(normal, 24 * face);
+            for (let k = 1; k <= 3; k++) {
+                planes.set(cross(normal, edge(start + 3 * (k % 3), start + 3 * ((k + 1) % 3))), 24 * face + 6 * k);
+            }
+        }
+
+        // The rule of integerScreen for one plane of `source`. A shared corner lies
+        // exactly on every plane of `source` but the one through the edge facing it.
+        function planeSeparates(source, plane, target) {
+            let positive = false;
+            let negative = false;
+            for (let i = 0; i < 3; i++) {
+                const sign = side(planes, 24 * source.face + 6 * plane, 9 * source.face + 3 * (plane % 3), 9 * target.face + 3 * i);
+                if (sign === 0) {
+                    const corner = source.ids.indexOf(target.ids[i]);
+                    if (corner < 0 || corner === plane - 1) return false;
+                } else if (sign < 0) negative = true;
+                else positive = true;
+                if (positive && (negative || plane > 0)) return false;
+            }
+            return positive || negative;
+        }
+
+        // The axes of classify, square to an edge of each triangle. When both third
+        // corners lie beyond their edge, away from the other triangle, the triangles
+        // are apart if the edges are, and edges that share a corner meet only there.
+        function edgesSeparate(a, b) {
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    const fromA = 9 * a.face + 3 * ((i + 1) % 3);
+                    const fromB = 9 * b.face + 3 * ((j + 1) % 3);
+                    axis.set(cross(edge(fromA, 9 * a.face + 3 * ((i + 2) % 3)), edge(fromB, 9 * b.face + 3 * ((j + 2) % 3))));
+                    const behind = side(axis, 0, fromA, 9 * a.face + 3 * i);
+                    if (behind === 0 || side(axis, 0, fromB, 9 * b.face + 3 * j) !== -behind) continue;
+                    if (side(axis, 0, fromA, fromB) === -behind) return true;
+                    if (a.ids.some((id, k) => k !== i && id !== b.ids[j] && b.ids.includes(id))) return true;
+                }
+            }
+            return false;
+        }
+
+        return (a, b) => {
+            for (let plane = 0; plane <= 3; plane++) {
+                if (planeSeparates(a, plane, b) || planeSeparates(b, plane, a)) return true;
+            }
+            return edgesSeparate(a, b);
+        };
     }
 
     function integerScreen(a, b, shared) {
@@ -309,6 +403,7 @@
                 lo: [0, 1, 2].map(axis => Math.min(...vertexIndices.map(index => positions[index * 3 + axis]))),
                 hi: [0, 1, 2].map(axis => Math.max(...vertexIndices.map(index => positions[index * 3 + axis]))) });
         }
+        const settled = doubleScreen(positions, indices);
         const bvh = tree(rows.slice());
         metrics.buildMs = clock() - started;
         const witnesses = [];
@@ -324,6 +419,7 @@
                 stopped = true;
                 return;
             }
+            if (settled(a, b)) return;
             const before = clock();
             const result = classify(a, b, metrics);
             metrics.narrowphaseMs += clock() - before;

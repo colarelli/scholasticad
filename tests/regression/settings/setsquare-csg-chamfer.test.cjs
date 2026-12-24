@@ -163,3 +163,13 @@ test('an ordinary set square is not refused when the kernel folds one of its fla
     assert.deepEqual(section(.7,15),[0,1.81667]);
     assert.deepEqual(section(.7,15.5),[0,1.46667]);
 });
+
+test('the set square with most marks is verified within the time limit of the exact gate',async()=>{
+    const build=await builder();
+    const font=new THREE.Font(JSON.parse(source('fonts/modeler/lato/lato-bold.json')));
+    const p=recipes.creationParameters({legA:160,showNumbers:true,negativeMarks:false,withWindow:false});
+    assert.equal(recipes.validate(p),null);
+    const solid=build(p,font);
+    assert(solid.profile.faces>15000);
+    assert.deepEqual(heightsAt(solid,60-80,80-20).map(h=>h+1.5),[0,3]);
+});

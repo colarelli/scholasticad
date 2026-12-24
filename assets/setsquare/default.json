@@ -8,7 +8,7 @@
     "js/helpers/setsquare-beta/SetSquareCSGRecipes.js": "fa83cbf7b408964ecf7e1d6bf8305a4ef95b0811d6a2e0eb799e5c1451fd0bd3",
     "js/helpers/setsquare-beta/SetSquareCSGGeometry.js": "ecece6a2f51f8d936a437c411b32f5b90e583d26812ecdf0b5f7549f218de0c5",
     "js/helpers/SetSquareGeometry.js": "77e7444687ef7231e3f92ee4552976e1749cc39a82791d93765efb6a968d9002",
-    "js/helpers/booleans/boolean-output-safety.js": "6e290cb78a328a73b1109fcb3cd4692dc996de98115eaca61233f1e34e80671c",
+    "js/helpers/booleans/boolean-output-safety.js": "4253c22f8f7ceb3c13984a72dceaac1b840808dbe8ccbc3d2c6f3bc6c2faaa51",
     "lib/threejs/three.js": "a80a0591b890c2ef0d8295d3c58c0ca60fea71b064a5b56bffc88226154b2eae",
     "lib/manifold/manifold.js": "37f8b35fe1bacee71fca9de6e4b1f52cd787617fdf29c1852ef49f1a781a6969",
     "lib/manifold/manifold.wasm": "a93b430bfd89dd3528a36461f725dfe23538c3162ef5d1887cc8c3bd7d57eba2",
