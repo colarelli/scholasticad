@@ -13,6 +13,9 @@
 
 	var THREE = global.THREE;
 	var utils = THREE.BooleanGeometryUtils;
+	// The worker takes the version of this file: without it the browser would keep an old copy after a release.
+	var currentScript = global.document && global.document.currentScript;
+	var assetVersion = currentScript && currentScript.src ? new URL(currentScript.src).search : global.location ? global.location.search : "";
 
 	function ManifoldBackend(options){
 		this.options = options || {};
@@ -181,7 +184,7 @@
 		}
 
 		var self = this;
-		this.worker = new Worker(this.workerUrl);
+		this.worker = new Worker(this.workerUrl + assetVersion);
 		this.worker.onmessage = function(event){
 			var payload = event && event.data ? event.data : {};
 			var pending = self._pending[payload.id];
@@ -278,13 +281,65 @@
 		}
 	};
 
+	// Null for a mesh that is not a text. Blockly works on copies, which lose the type, and marks them.
+	function textPayload(mesh, options){
+		if(!mesh || !mesh.geometry || (mesh.geometry.type !== "TextGeometry" && mesh.isText !== true)){
+			return null;
+		}
+		var prepared = utils.prepareWorkerPayloadForBoolean(mesh, Object.assign({}, options, {
+			skipWeld: true, skipDegenerateRemoval: true, degenerateEpsilon: 0, autoRepair: false
+		}));
+		return prepared ? prepared.payload : null;
+	}
+
+	function redrawnInput(payload){
+		var geometry = utils.workerPayloadToGeometry(payload, {skipWeld: true, skipDegenerateRemoval: true});
+		var report = utils.buildTopologyReport(geometry);
+		// The kernel itself made this closed solid, where two strokes can still touch in a point.
+		report.validForManifold = true;
+		return {ok: true, payload: payload, geometry: geometry, report: report, repaired: true, error: null};
+	}
+
+	// Letters made of overlapping strokes give a solid that crosses itself, and the exact check refuses
+	// what comes out of it: they enter drawn again. The other texts enter as they are, and are drawn again
+	// only when the operation fails, because small triangles can get lost while they are prepared.
 	ManifoldBackend.prototype.run = function(operation, meshA, meshB, options){
 		var opts = options || {};
+		var texts = [textPayload(meshA, opts), textPayload(meshB, opts)];
+		if(!texts[0] && !texts[1]){
+			return this._run(operation, meshA, meshB, opts, [null, null]);
+		}
+		var self = this;
+		return this._postRequest({
+			type: "redraw-texts",
+			config: {manifoldScriptUrl: this.manifoldScriptUrl, manifoldWasmUrl: this.manifoldWasmUrl},
+			texts: texts
+		}).then(function(response){
+			return response.texts;
+		}, function(error){
+			if(error && error.code === "MANIFOLD_ABORTED"){ throw error; }
+			console.warn("[BooleanPrep] text not redrawn", error);
+			// A crashed worker would leave the operation itself without an answer.
+			self.abort();
+			return [null, null];
+		}).then(function(redrawn){
+			var needed = redrawn.map(function(text){ return text && text.needed ? text : null; });
+			return self._run(operation, meshA, meshB, opts, needed).catch(function(error){
+				var allNeeded = redrawn.every(function(text, index){ return text === needed[index]; });
+				if(allNeeded || (error && error.code === "MANIFOLD_ABORTED")){ throw error; }
+				return self._run(operation, meshA, meshB, opts, redrawn).catch(function(retryError){
+					throw retryError && retryError.code === "MANIFOLD_ABORTED" ? retryError : error;
+				});
+			});
+		});
+	};
+
+	ManifoldBackend.prototype._run = function(operation, meshA, meshB, opts, redrawnTexts){
 		var meshAType = meshA && meshA.geometry ? meshA.geometry.type : null;
 		var meshBType = meshB && meshB.geometry ? meshB.geometry.type : null;
 
-		var preparedA = utils.prepareWorkerPayloadForBoolean ? utils.prepareWorkerPayloadForBoolean(meshA, opts) : null;
-		var preparedB = utils.prepareWorkerPayloadForBoolean ? utils.prepareWorkerPayloadForBoolean(meshB, opts) : null;
+		var preparedA = redrawnTexts[0] ? redrawnInput(redrawnTexts[0]) : utils.prepareWorkerPayloadForBoolean ? utils.prepareWorkerPayloadForBoolean(meshA, opts) : null;
+		var preparedB = redrawnTexts[1] ? redrawnInput(redrawnTexts[1]) : utils.prepareWorkerPayloadForBoolean ? utils.prepareWorkerPayloadForBoolean(meshB, opts) : null;
 		var payloadA = preparedA && preparedA.payload ? preparedA.payload : utils.geometryToWorkerPayload(meshA, opts);
 		var payloadB = preparedB && preparedB.payload ? preparedB.payload : utils.geometryToWorkerPayload(meshB, opts);
 
@@ -595,6 +650,7 @@
 					stats: response.stats || null,
 					inputA: preparedA && preparedA.report ? preparedA.report : null,
 					inputB: preparedB && preparedB.report ? preparedB.report : null,
+					redrawnTexts: redrawnTexts.filter(Boolean).length,
 					repairedInputs: !!((preparedA && preparedA.repaired) || (preparedB && preparedB.repaired)),
 					workerRepairAttempted: !!(allowWorkerRepairA || allowWorkerRepairB || (preparedInputsAreValid && isRulerLikeInput)), 
 					weldAttempts: attemptedWeldTolerances.slice(0),

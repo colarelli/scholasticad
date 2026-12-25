@@ -304,8 +304,27 @@
 		});
 	}
 
+	// Each text comes back drawn again from its outline, or null when it is not a flat one.
+	function redrawTexts(id, data){
+		initManifold(data.config || {}).then(function(api){
+			if(!self.TextOutline){
+				importScripts("../helpers/booleans/text-outline.js" + self.location.search);
+			}
+			var texts = data.texts.map(function(text){
+				return text && self.TextOutline.redraw(api, text);
+			});
+			postMessage({id: id, ok: true, texts: texts});
+		}).catch(function(error){
+			postError(id, error);
+		});
+	}
+
 	self.onmessage = function(event){
 		var data = event && event.data ? event.data : {};
+		if(data.type === "redraw-texts"){
+			redrawTexts(data.id, data);
+			return;
+		}
 		if(data.type !== "run"){
 			return;
 		}
@@ -322,7 +341,7 @@
 			if(config.boxUnionRecovery === true && operation === "union"){
 				var recoveryStarted = performance.now();
 				if(!self.BooleanDesignTolerance){
-					importScripts("../helpers/booleans/boolean-design-tolerance.js");
+					importScripts("../helpers/booleans/boolean-design-tolerance.js" + self.location.search);
 				}
 				result = self.BooleanDesignTolerance.recoverBoxUnion(cleanedA, cleanedB);
 				if(!result){
@@ -339,7 +358,7 @@
 			var validation;
 			try{
 				if(!self.BooleanOutputSafetyGate){
-					importScripts("../helpers/booleans/boolean-output-safety.js");
+					importScripts("../helpers/booleans/boolean-output-safety.js" + self.location.search);
 				}
 				validation = self.BooleanOutputSafetyGate.inspect(result);
 			}catch(validationError){
@@ -352,7 +371,7 @@
 			if(operation === "subtract" && validation.outcome === "DEFINITE_INVALID"){
 				try{
 					if(!self.BooleanDesignTolerance){
-						importScripts("../helpers/booleans/boolean-design-tolerance.js");
+						importScripts("../helpers/booleans/boolean-design-tolerance.js" + self.location.search);
 					}
 					var contact = self.BooleanDesignTolerance.prepareRoundoffContact(cleanedA, cleanedB, validation);
 					if(contact){

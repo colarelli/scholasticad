@@ -1214,6 +1214,8 @@ function meshForBackend(geometry, isHole) {
     var clone = (geometry && typeof geometry.clone === "function") ? geometry.clone() : geometry;
     var mesh = new THREE.Mesh(clone, new THREE.MeshNormalMaterial());
     mesh.hole = !!isHole;
+    // A copy does not keep the type of its source.
+    mesh.isText = !!(geometry && geometry.type === "TextGeometry");
     mesh.updateMatrix();
     mesh.updateMatrixWorld(true);
     return mesh;
@@ -1252,6 +1254,7 @@ function runBooleanSequenceWithBackend(backend, solids, holes) {
             sequence = sequence.then(function() {
                 var expanded = expandedHoleGeometry(holeGeometry, CSG_HOLE_EPSILON);
                 var nextHole = meshForBackend(expanded, true);
+                nextHole.isText = !!(holeGeometry && holeGeometry.type === "TextGeometry");
                 return backend.run("subtract", resultMesh, nextHole, {
                     autoRepair: true,
                     useWorldMatrix: false
