@@ -149,17 +149,33 @@ angular.element(document).ready(function(){
 	$("#collaboration-header-command").tooltip({ container: "body", trigger: "hover" });
     }
     
-    $("body").on("blur",".meshproperty-value",function(){
-	   if(!$(this).is(":valid") || isNaN($(this).val()) || $(this).val().length <= 0 ){
-		   $(this).val(parseFloat($(this).data("original-value")));
-		   $(this).trigger("input");
-	   }
+    // A position takes any number within its limits: the step only sets the pace of the arrows. Browsers count it
+    // from min, so with a decimal limit even a whole number falls off it.
+    function hasUsableValue(field){
+	    var validity = field.validity;
+	    return field.value.length > 0 && (validity.valid || (validity.stepMismatch &&
+			!validity.rangeUnderflow && !validity.rangeOverflow && $(field).is("[position-value]")));
+    }
+
+    // The last good value of a field is the one it shows on entering, then every one confirmed in it.
+    $("body").on("focus",".meshproperty-value",function(){
+	    if(this.value.length > 0){
+		    $(this).data("original-value",this.value);
+	    }
     });
     
     $("body").on("change",".meshproperty-value",function(){
-		if($(this).is(":valid") && $(this).val().length > 0){
-		   $(this).data("original-value",parseFloat($(this).val()));
-	   	}
+	    if(hasUsableValue(this)){
+		    $(this).data("original-value",this.value);
+	    }
+    });
+
+    $("body").on("blur",".meshproperty-value",function(){
+	    var lastValue = parseFloat($(this).data("original-value"));
+	    if(!hasUsableValue(this) && !isNaN(lastValue)){
+		    $(this).val(lastValue);
+		    $(this).trigger("input");
+	    }
     });
     
     $("body").on("input",".mesh-properties input.range-slider__range",function(){

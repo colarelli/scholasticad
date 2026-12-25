@@ -779,7 +779,8 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 			mesh.geometry.computeBoundingBox();
 			mesh.position.y += previousRulerBottom - mesh.geometry.boundingBox.min.y;
 			$scope.bounds.copy($scope.getBounds());
-			$scope.meshProperties.position.copy(mesh.position);
+			// Only the height can move here. Leave alone a height still being typed, and the other fields.
+			if(Number.isFinite($scope.meshProperties.position.y)) $scope.meshProperties.position.y = mesh.position.y;
 		}else if(!drawing && !rulerGeometry && !preserveLogoPosition && mesh.position.y - (meshSizes.y/2) <= 0){
 			mesh.position.y = meshSizes.y/2;
 		}
@@ -1546,12 +1547,15 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 			toReturn.max.y = ($scope.$parent.modelerSettings.planeBounds ?
 				$scope.$parent.modelerSettings.maxPlaneHeight : 1000) - $scope.actualObject.geometry.boundingBox.max.y;
 		}
-		if($scope.actualObject && (drawingSettings || !$scope.actualObject.geometry.parameters || $scope.actualObject.geometry.type === "ScholafabraLogoGeometry" || $scope.actualObject.geometry.type === "SimpleRulerGeometry" || $scope.actualObject.geometry.type === "HeartGeometry")){
-			// Final meshes and editable Logos may use an off-centre local frame or a legacy pose
-			// outside today's placement bounds. Reading Settings must not invalidate it.
-			toReturn.min.min($scope.actualObject.position);
-			toReturn.max.max($scope.actualObject.position);
-		}
+		// The binary dust of the sizes (5.000000000000002) would refuse the very number shown in the field.
+		["x","y","z"].forEach(function(axis){
+			toReturn.min[axis] = roundCoordinate(toReturn.min[axis]);
+			toReturn.max[axis] = roundCoordinate(toReturn.max[axis]);
+		});
+		// A solid may stand outside today's placement bounds, like a final mesh or an editable Logo
+		// with an off-centre local frame or a legacy pose. Reading Settings must not invalidate it.
+		toReturn.min.min($scope.actualObject.position);
+		toReturn.max.max($scope.actualObject.position);
 		
 		return toReturn;
 	}
@@ -1645,11 +1649,8 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 				taperPower : 1,
 				taperNormal : "Z",
 				taperDimensions : "widthDepth",
-				position: new THREE.Vector3(
-					usesExactConstructionDimensions(target.geometry.type) ? target.position.x : parseFloat(target.position.x).toFixed(2),
-					usesExactConstructionDimensions(target.geometry.type) ? target.position.y : parseFloat(target.position.y).toFixed(2),
-					usesExactConstructionDimensions(target.geometry.type) ? target.position.z : parseFloat(target.position.z).toFixed(2)
-				),
+				// Reading the construction model must not round its existing world pose.
+				position: target.position.clone(),
 				rotation: new THREE.Vector3(
 					THREE.Math.radToDeg($scope.actualObject.rawTransform.rotation.clone().x),
 					THREE.Math.radToDeg($scope.actualObject.rawTransform.rotation.clone().y),
@@ -1666,10 +1667,6 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 				roundSize : 0,
 				roundPrecision : 4
 			};
-			if(drawing || target.userData?.depthRelief || $scope.actualObject.geometry.type === "ScholafabraLogoGeometry" || $scope.actualObject.geometry.type === "SimpleRulerGeometry" || $scope.actualObject.geometry.type === "TextGeometry" || $scope.actualObject.geometry.type === "SimpleSetSquareGeometry" || $scope.actualObject.geometry.type === "BoxGeometry" || $scope.actualObject.geometry.type === "HeartGeometry"){
-				// Reading the construction model must not round its existing world pose.
-				$scope.meshProperties.position.copy($scope.actualObject.position);
-			}
 
 			if($scope.meshProperties.twisted){
 				$scope.meshProperties.twistAngle = $scope.actualObject.geometry.twist.angle;
@@ -2073,12 +2070,25 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		},0);
 	}
 	
+	// Where the form asks the solid to be. A coordinate without a number, or the one its field already shows,
+	// leaves the solid exactly where it is.
+	function requestedPosition(coordinates){
+		var position = $scope.actualObject.position.clone();
+		["x","y","z"].forEach(function(axis){
+			var value = parseFloat(coordinates[axis]);
+			if(!isNaN(value) && roundCoordinate(value) !== roundCoordinate(position[axis])) position[axis] = value;
+		});
+		return position;
+	}
+
 	$scope.iterate = function(obj){
     	for(var key in obj){
 	    	if(obj[key] instanceof THREE.Vector3){
-		    	obj[key].x = parseFloat(obj[key].x);
-		    	obj[key].y = parseFloat(obj[key].y);
-		    	obj[key].z = parseFloat(obj[key].z);
+				["x","y","z"].forEach(function(axis){
+					var value = parseFloat(obj[key][axis]);
+					// A number still being typed has no value yet. Writing NaN in its place would empty the field.
+					if(!isNaN(value)) obj[key][axis] = value;
+				});
 	    	}
         	else if(typeof(obj[key]) == "object"){
             	$scope.iterate(obj[key]);
@@ -2285,9 +2295,10 @@ $scope.$watch('meshProperties', function(newValue, oldValue) {
 				(isReliefConstruction($scope.actualObject) || $scope.actualObject.geometry.type === "TextGeometry" || $scope.actualObject.geometry.type === "SimpleRulerGeometry" || $scope.actualObject.geometry.type === "SimpleSetSquareGeometry" || usesExactConstructionDimensions($scope.actualObject.geometry.type) || $scope.actualObject.geometry.type === "BoxGeometry" || $scope.actualObject.geometry.type === "ScholafabraLogoGeometry" || $scope.actualObject.geometry.type === "BooledGeometry" || $scope.actualObject.geometry.type === "HeartGeometry");
 			// Populating a construction form is a read, not a geometry/History edit.
 			if(constructionView && (_.isEmpty(oldValue) || angular.equals(newValue, oldValue))){ return; }
-			// Reflecting the rebuilt Ruler's support-preserving position is a view refresh.
-			if($scope.actualObject && $scope.actualObject.geometry.type === "SimpleRulerGeometry" &&
-				angular.equals(newValue.position, $scope.actualObject.position) &&
+			// A position that leaves the solid where it is asks for nothing: a number still being typed or refused,
+			// or the height reflected by the rebuilt Ruler, which keeps its support level.
+			var newPosition = $scope.actualObject && newValue.position && requestedPosition(newValue.position);
+			if(newPosition && newPosition.equals($scope.actualObject.position) &&
 				angular.equals(angular.extend({}, newValue, {position: oldValue.position}), oldValue)){ return; }
 			if(constructionView){ $scope.settingsConstructionEdited = true; }
 			// Initialising a final mesh's generic form is not a geometry edit.
@@ -2337,12 +2348,6 @@ $scope.$watch('meshProperties', function(newValue, oldValue) {
 				$scope.actualObject.material.wireframe = newValue.wireframe;
 				$scope.$parent.wireframes[$scope.actualObject.name]["visible"] = newValue.edgesHelper;
 				
-				var newPosition = new THREE.Vector3(
-					newValue.position.x,
-					newValue.position.y,
-					newValue.position.z
-				);
-				
 				var newRotation = new THREE.Euler(
 					THREE.Math.degToRad(newValue.rotation.x),
 					THREE.Math.degToRad(newValue.rotation.y),
@@ -2357,8 +2362,7 @@ $scope.$watch('meshProperties', function(newValue, oldValue) {
 
 				//console.log(newScale);
 				
-				var drawingPositionChanged = drawingSettings && !angular.equals(controls.position, oldValue.position) &&
-					newPosition.toArray().every(Number.isFinite);
+				var drawingPositionChanged = drawingSettings && !angular.equals(controls.position, oldValue.position);
 				if(!drawingSettings || drawingPositionChanged){
 					$scope.actualObject.position.copy(newPosition);
 				}
@@ -2836,6 +2840,21 @@ $scope.$watch('meshProperties', function(newValue, oldValue) {
 		}		
 		
 	},true);
+});
+
+// Coordinates go down to a tenth of a micron. Below that there is only the binary dust of the geometry.
+function roundCoordinate(value){
+	return Math.round(value * 1e4) / 1e4;
+}
+
+// A position field shows the rounded coordinate, while its model keeps the exact pose of the solid.
+sugarcadApp.directive('positionValue', function() {
+	return {require: 'ngModel', link: function(scope, element, attrs, ngModel) {
+		ngModel.$formatters.push(function(value) {
+			var number = parseFloat(value);
+			return isNaN(number) ? value : roundCoordinate(number);
+		});
+	}};
 });
 
 // Mount only for saved height fields. Keep the samples outside Angular's digest.
