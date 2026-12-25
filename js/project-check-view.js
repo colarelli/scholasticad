@@ -2,8 +2,9 @@
 
 // Shows the bed of the printer and marks the result of the print check. Nothing here enters the model.
 (function() {
-    const markColor = 0xff6a13;
-    const markInk = 0x7a2500;
+    // Red comes out wrong, yellow is worth a look, and blue is only a forecast.
+    const markColors = {wrong: 0xd3302f, look: 0xffb300, support: 0x2f6fed};
+    const markInk = 0x5c1a12;
     const pieceInk = 0x24313a;
     const bedColors = {plate: 0x46525a, line: 0x5a6870, strong: 0x82919a, room: 0x7f8e97};
     // Easy to tell apart, also for colour-blind people. Neighbours never share a colour.
@@ -21,10 +22,10 @@
         return new THREE.Mesh(geometry, new THREE.MeshPhongMaterial({color, shininess: 0, flatShading: true}));
     }
 
-    function createRing(point) {
+    function createRing(point, mark) {
         const canvas = Object.assign(document.createElement('canvas'), {width: 128, height: 128});
         const paint = canvas.getContext('2d');
-        for (const [width, color] of [[14, '#fff'], [8, '#ff6a13']]) {
+        for (const [width, color] of [[14, '#fff'], [8, '#' + new THREE.Color(mark).getHexString()]]) {
             paint.beginPath();
             paint.arc(64, 64, 54, 0, Math.PI * 2);
             Object.assign(paint, {lineWidth: width, strokeStyle: color}).stroke();
@@ -47,6 +48,8 @@
 
     function clear() {
         discard(visual?.scene);
+        discard(visual?.veil?.scene);
+        discard(visual?.shade);
         visual = null;
     }
 
@@ -54,6 +57,47 @@
         const geometry = new THREE.BufferGeometry();
         geometry.addAttribute('position', new THREE.Float32BufferAttribute(points, 3));
         return new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({color, transparent: opacity < 1, opacity}));
+    }
+
+    // Four numbers for each post: X, Z and its two ends.
+    const postList = posts => Array.from({length: posts.length / 4}, (_, index) => posts.slice(index * 4, index * 4 + 4));
+
+    function createPosts(posts, width, color) {
+        const positions = [], half = width / 2, corners = [[-half, -half], [-half, half], [half, half], [half, -half]];
+        for (const [x, z, from, to] of postList(posts)) corners.forEach(([ax, az], corner) => {
+            const [bx, bz] = corners[(corner + 1) % 4];
+            const [a, b, c, d] = [[x + ax, from, z + az], [x + bx, from, z + bz], [x + bx, to, z + bz], [x + ax, to, z + az]];
+            positions.push(...a, ...b, ...c, ...a, ...c, ...d);
+        });
+        return createSolid({positions: Float32Array.from(positions), indices: Uint32Array.from({length: positions.length / 3}, (_, index) => index)}, color);
+    }
+
+    // Shown through the solids as one faint layer, however many posts are one behind the other.
+    function createShade(posts, width, color) {
+        const {geometry, material} = createPosts(posts, width, color), scene = new THREE.Scene();
+        material.dispose();
+        scene.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({colorWrite: false})),
+            new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({color, transparent: true, opacity: .25})));
+        return scene;
+    }
+
+    // Sixteen sides from which to look across a direction, the closest to the current view first.
+    function sidesAround(axis, current) {
+        const along = vector(axis), upright = Math.abs(along.y) > .9;
+        const first = new THREE.Vector3(upright ? 1 : 0, upright ? 0 : 1, 0).cross(along).normalize();
+        const second = along.clone().cross(first);
+        return Array.from({length: 16}, (_, index) => first.clone().multiplyScalar(Math.cos(index * Math.PI / 8))
+            .addScaledVector(second, Math.sin(index * Math.PI / 8)))
+            .filter(({y}) => y > -.1).sort((a, b) => b.dot(current) - a.dot(current));
+    }
+
+    const inSight = (point, side, solids) => !new THREE.Raycaster(vector(point), side).intersectObjects(solids).length;
+
+    // A white veil over the scene, so that the marked part stands out whatever its colour is.
+    function createVeil() {
+        const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+        scene.add(new THREE.Mesh(new THREE.PlaneBufferGeometry(2, 2), new THREE.MeshBasicMaterial({transparent: true, opacity: .5, depthTest: false, depthWrite: false})));
+        return {scene, camera};
     }
 
     // Seen from above, with the front of the printer towards the reader.
@@ -97,7 +141,7 @@
             }
         }
         const outline = round ? new THREE.CylinderBufferGeometry(width / 2, width / 2, height, 48, 1, true) : new THREE.BoxBufferGeometry(width, height, depth);
-        const room = createLines(Array.from(new THREE.EdgesGeometry(outline, 30).attributes.position.array), fits ? bedColors.room : markColor, .7);
+        const room = createLines(Array.from(new THREE.EdgesGeometry(outline, 30).attributes.position.array), fits ? bedColors.room : markColors.wrong, .7);
         outline.dispose();
         room.position.y = height / 2;
         const size = createSize(text, width, depth, round);
@@ -107,21 +151,21 @@
         return group;
     }
 
-    function show({solids = [], labels = [], ring, valid}) {
+    function show({solids = [], labels = [], ring, color, veil, shade, valid}) {
         clear();
         const scene = new THREE.Scene(), light = new THREE.DirectionalLight(0xffffff, .5);
         scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a8a, .75), light, ...solids);
         const tags = labels.map(({text, point, color, wide}) => {
             const tag = window.ScholastiCADLessonOverlay.createLabel(text, vector(point), color, false, wide);
-            // Beside the ring, or beside the point when there is no ring.
-            if (wide) tag.center.set(.5, ring ? -1.05 : .5);
+            // Above the ring, or on the right of the posts.
+            if (wide) tag.center.set(ring ? .5 : -.1, ring ? -1.05 : .5);
             tag.userData.wide = wide;
             return tag;
         });
-        const circle = ring ? createRing(vector(ring)) : null;
+        const circle = ring ? createRing(vector(ring), color) : null;
         if (circle) scene.add(circle);
         if (tags.length) scene.add(...tags);
-        visual = {scene, light, tags, circle, valid};
+        visual = {scene, light, tags, circle, valid, shade, veil: veil && createVeil()};
     }
 
     window.ScholastiCADPrintCheckView = {
@@ -138,11 +182,33 @@
             });
         },
 
-        showPlace({mesh, point, ring, text}, valid) {
+        showPlace({mesh, wrong, point, posts, width, ring, text}, valid) {
+            const color = wrong ? markColors.wrong : markColors.look;
             show({
-                valid, solids: mesh ? [createSolid(mesh, markColor)] : [], ring: ring && point,
-                labels: text ? [{text, point, color: markInk, wide: true}] : []
+                valid, color, veil: !!mesh, ring: ring && point, labels: text ? [{text, point, color: markInk, wide: true}] : [],
+                solids: [...mesh ? [createSolid(mesh, color)] : [], ...posts ? [createPosts(posts, width, color)] : []]
             });
+        },
+
+        // Among the solids, as in a slicer, and faintly also through them.
+        showSupports({posts, pitch}, valid) {
+            show({valid, solids: [createPosts(posts, pitch / 2, markColors.support)], shade: createShade(posts, pitch / 2, markColors.support)});
+        },
+
+        // Looks under a piece in the air, almost level. The point is where to write the gap: at the middle of a
+        // post as long as it, in front and on the right. Among the sides with nothing in the way, the closest to the current view.
+        under(posts, gap, current, solids) {
+            const list = postList(posts), views = sidesAround([0, 1, 0], current).map(side => {
+                const off = ([x, z, from, to]) => Math.abs(to - from - gap) * 1000 - x * (side.z + side.x) - z * (side.z - side.x);
+                const [x, z, from, to] = list.reduce((best, post) => off(post) < off(best) ? post : best);
+                return {side: side.setY(.15).normalize(), point: [x, (from + to) / 2, z]};
+            });
+            return views.find(({side, point}) => inSight(point, side, solids)) || views[0];
+        },
+
+        around(posts) {
+            const box = new THREE.Box3().setFromPoints(postList(posts).flatMap(([x, z, from, to]) => [vector([x, from, z]), vector([x, to, z])]));
+            return {min: box.min.toArray(), max: box.max.toArray()};
         },
 
         // Frames a box from one direction.
@@ -155,13 +221,8 @@
 
         // Looks across a gap: among the sides with nothing in the way, the closest to the current view.
         across(point, axis, current, solids) {
-            const along = vector(axis), upright = Math.abs(along.y) > .9;
-            const first = new THREE.Vector3(upright ? 1 : 0, upright ? 0 : 1, 0).cross(along).normalize();
-            const second = along.clone().cross(first);
-            const sides = Array.from({length: 16}, (_, index) => first.clone().multiplyScalar(Math.cos(index * Math.PI / 8))
-                .addScaledVector(second, Math.sin(index * Math.PI / 8)))
-                .filter(({y}) => y > -.1).sort((a, b) => b.dot(current) - a.dot(current));
-            return sides.find(side => !new THREE.Raycaster(vector(point), side).intersectObjects(solids).length) || sides[0];
+            const sides = sidesAround(axis, current);
+            return sides.find(side => inSight(point, side, solids)) || sides[0];
         },
 
         // The bed goes under the work, turned when this is the only way to make room.
@@ -198,7 +259,7 @@
                 clear();
                 return;
             }
-            const {clientWidth, clientHeight} = renderer.domElement, {scene, light, tags, circle} = visual;
+            const {clientWidth, clientHeight} = renderer.domElement, {scene, light, tags, circle, veil, shade} = visual;
             light.position.copy(camera.getWorldDirection(new THREE.Vector3())).negate();
             light.position.y += .4;
             window.ScholastiCADLessonOverlay.sizeLabels(tags, camera, Math.max(1, clientWidth), Math.max(1, clientHeight));
@@ -206,12 +267,17 @@
             // The sprite shader cancels depth attenuation in perspective only.
             const size = ringPixels * 2 / (Math.max(1, clientHeight) * Math.abs(camera.projectionMatrix.elements[5]));
             circle?.scale.set(size, size, 1);
-            // What is marked shows also through the solids in front of it.
+            // What is marked shows also through the solids in front of it. Supports stay among them.
             const autoClear = renderer.autoClear;
             renderer.autoClear = false;
-            renderer.clearDepth();
             try {
+                if (!shade) renderer.clearDepth();
+                if (veil) renderer.render(veil.scene, veil.camera);
                 renderer.render(scene, camera);
+                if (shade) {
+                    renderer.clearDepth();
+                    renderer.render(shade, camera);
+                }
             } finally {
                 renderer.autoClear = autoClear;
             }

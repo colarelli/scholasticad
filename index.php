@@ -103,7 +103,10 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php css_link('css/arch-workspace.css'); ?>
 <?php css_link('css/line-workspace.css'); ?>
 <?php css_link('css/vector-relief-beta.css'); ?>
-<?php css_link('css/project-check.css'); ?>
+<?php // The panel and the calculation it starts later always come from the same version. ?>
+<?php $printCheck = '?check=' . content_hash(['css/project-check.css', 'js/project-check-view.js', 'js/project-check-controllers.js',
+	'js/workers/project-check-worker.js', 'js/workers/project-check.js', 'js/workers/print-check.js', 'js/workers/print-support.js']); ?>
+<?php css_link('css/project-check.css' . $printCheck); ?>
 <?php css_link('css/project-collaboration.css'); ?>
 <?php css_link('css/diagnostics.css'); ?>
 <?php css_link('css/project-journal-print.css', 'print'); ?>
@@ -322,8 +325,8 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php script_tag('js/vector-relief-raster.js'); ?>
 <?php script_tag('js/vector-relief-controllers.js'); ?>
 <?php script_tag('js/vector-relief-settings.js'); ?>
-<?php script_tag('js/project-check-view.js'); ?>
-<?php script_tag('js/project-check-controllers.js'); ?>
+<?php script_tag('js/project-check-view.js' . $printCheck); ?>
+<?php script_tag('js/project-check-controllers.js' . $printCheck); ?>
 <?php script_tag('js/split-controllers.js'); ?>
 <?php script_tag('js/export-controllers.js'); ?>
 <?php script_tag('js/replica-controllers.js'); ?>

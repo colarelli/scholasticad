@@ -10,9 +10,10 @@ sugarcadApp.controller('projectCheckController', function($scope, $timeout, loca
     const nozzles = [.2, .4, .6, .8], sizes = ['width', 'depth', 'height'];
     // The first model is the custom one, and the project settings write on it.
     const models = modeler.presets.slice(1).map(({printer_name: name, x: width, y: height, z: depth, round = false}) => ({name, width, height, depth, round}));
-    const check = $scope.check = {open: false, rows: [], notes: [], models, nozzles, printer: readPrinter()};
+    const check = $scope.check = {open: false, rows: [], levels: [], notes: [], models, nozzles, printer: readPrinter()};
+    const measuringTools = ['SimpleRulerGeometry', 'SimpleSetSquareGeometry'];
     const boldFonts = {notosansbengali: 'NotoSansBengali_Bold', notoserifbengali: 'NotoSerifBengali_Bold', notosansarabic: 'NotoSansArabic_Bold'};
-    let worker, busy, request = 0, objects = [], waiting, slow, still, checked = new Map();
+    let worker, busy, asked, request = 0, objects = [], waiting, slow, still, checked = new Map();
 
     const t = (key, values) => ScholastiCADI18n.t('printCheck.' + key, values);
     const number = value => new Intl.NumberFormat(ScholastiCADI18n.getLocale(), {
@@ -30,7 +31,8 @@ sugarcadApp.controller('projectCheckController', function($scope, $timeout, loca
     function readPrinter() {
         const saved = localStorageService.get('printer');
         const valid = nozzles.includes(saved?.nozzle) && sizes.every(size => saved[size] >= 20 && saved[size] <= 1000);
-        return valid ? saved : {model: null, width: 200, depth: 200, height: 200, round: false, nozzle: .4, known: false};
+        const printer = valid ? saved : {model: null, width: 200, depth: 200, height: 200, round: false, nozzle: .4, known: false};
+        return {...printer, angle: saved?.angle >= 10 && saved.angle <= 80 ? saved.angle : 45};
     }
 
     $scope.decimal = number;
@@ -38,8 +40,10 @@ sugarcadApp.controller('projectCheckController', function($scope, $timeout, loca
     $scope.workSize = () => ({size: dimensions(check.size)});
     $scope.nozzleLimits = function() {
         const {nozzle} = check.printer;
-        return {line: number(nozzle), wall: number(nozzle * 2), layer: number(nozzle / 2)};
+        return {line: number(nozzle), detail: number(nozzle * 1.5), wall: number(nozzle * 2), layer: number(nozzle / 2)};
     };
+    // Some slicers count the angle from the bed.
+    $scope.angles = () => ({angle: check.printer.angle, other: 90 - check.printer.angle});
 
     $scope.editPrinter = function() {
         Object.assign(check, {editing: true, help: false, form: {...check.printer}});
@@ -51,8 +55,9 @@ sugarcadApp.controller('projectCheckController', function($scope, $timeout, loca
         $scope.changePrinter();
     };
 
+    // The angle has its own control, outside the form.
     function savePrinter(printer) {
-        check.printer = {...printer, known: true};
+        check.printer = {...printer, angle: check.printer.angle, known: true};
         localStorageService.set('printer', check.printer);
     }
 
@@ -89,6 +94,9 @@ sugarcadApp.controller('projectCheckController', function($scope, $timeout, loca
             : modeler.getPrimitiveLabel(object, 'printCheck.solid');
         return object.hole ? `${name} (${ScholastiCADI18n.t('context.hole')})` : name;
     }
+
+    // A text or a tool can be inside a union, which is what the scene selects.
+    const insideName = (part, object) => part === object ? nameOf(object) : t('inside', {text: nameOf(part), name: nameOf(object)});
 
     function namesOf(indices) {
         const counts = new Map();
@@ -142,30 +150,37 @@ sugarcadApp.controller('projectCheckController', function($scope, $timeout, loca
         worker?.terminate();
         worker = null;
         busy = false;
+        asked = null;
         $timeout.cancel(slow);
         check.slow = false;
     }
 
     function fail() {
         stop();
-        Object.assign(check, {failed: true, pending: false, pieces: null, room: null, rows: [], notes: []});
+        Object.assign(check, {failed: true, pending: false, pieces: null, supports: null, room: null, rows: [], levels: [], notes: []});
     }
 
-    // A union keeps the texts it was made of, and each one still has its own size.
-    function textsIn(object) {
-        const texts = [];
+    // A union keeps the solids it was made of: all of them, or only some types.
+    function partsIn(object, types) {
+        const found = [];
         const look = ({children}) => children.filter(child => !child.hole).forEach(child => {
-            if (child.geometry?.type === 'TextGeometry') texts.push(child);
+            if (types ? types.includes(child.geometry?.type) : !child.children.length) found.push(child);
             else look(child);
         });
         look(object);
-        return texts;
+        return found;
     }
+
+    // Each text still has its own size.
+    const textsIn = object => partsIn(object, ['TextGeometry']);
+    // The copies of an isometry are joined as well, but they keep their distances on purpose.
+    const assembled = object => object.geometry.type === 'BooledGeometry' && !object._isometrieMerge;
 
     const boxOf = object => {
         const {min, max} = new THREE.Box3().setFromObject(object);
         return {min: min.toArray(), max: max.toArray()};
     };
+    const meet = (a, b) => [0, 1, 2].every(axis => a.min[axis] <= b.max[axis] && b.min[axis] <= a.max[axis]);
 
     function run() {
         // An answer about the previous scene would be useless.
@@ -180,13 +195,14 @@ sugarcadApp.controller('projectCheckController', function($scope, $timeout, loca
         objects = solids.map(({object}) => object);
         const meshes = solids.map(({object, positions, indices}) => ({
             positions, indices, hole: !!object.hole, letters: object.geometry.type === 'TextGeometry', texts: textsIn(object).map(boxOf),
-            assembled: object.geometry.type === 'BooledGeometry' && !object._isometrieMerge
+            assembled: assembled(object)
         }));
         check.printable = meshes.some(({hole}) => !hole);
         busy = true;
         slow = $timeout(() => { check.slow = true; }, 500);
-        const {nozzle, round} = check.printer;
-        worker.postMessage({request: ++request, objects: meshes, printer: {nozzle, round, bed: bedSize()}},
+        const {nozzle, round, angle} = check.printer;
+        asked = angle;
+        worker.postMessage({request: ++request, objects: meshes, printer: {nozzle, round, angle, bed: bedSize()}},
             meshes.flatMap(({positions, indices}) => [positions.buffer, indices.buffer]));
     }
 
@@ -200,26 +216,50 @@ sugarcadApp.controller('projectCheckController', function($scope, $timeout, loca
             suggestBold(check.rows.find(({key}) => key === data.row), data.strokes);
             return;
         }
+        const known = asked;
+        asked = null;
+        if (data.angle) {
+            check.supports = data.supports;
+            if (check.supportsShown) drawSupports();
+            askSupports(known);
+            return;
+        }
         busy = false;
         $timeout.cancel(slow);
         const {pieces, size, bed, notices} = data;
         placeBed(bed);
         // An open surface is not among the pieces, so with nothing else there is no number to give.
         const count = pieces.length > 1 ? 'many' : pieces.length ? 'one' : check.printable ? null : 'none';
-        Object.assign(check, {pending: false, slow: false, failed: false, pieces, size, count, notes: looseParts(pieces),
-            room: !size ? null : !bed.fits ? 'size' : bed.turn ? 'turned' : 'fits'});
-        check.rows = notices.map(({type, places}) => {
-            const [{objects: [index], text = ''}] = places;
-            const row = {type, places, shown: null, key: type === 'thin' ? [type, objects[index].uuid, text].join('-') : type};
+        check.rows = notices.map(({type, wrong, places}) => {
+            const [{objects: [index], text = '', apart}] = places;
+            const row = {type, wrong, places, shown: null, key: [type, wrong, ...type === 'thin' ? [objects[index].uuid, text, apart] : []].join()};
             if (type === 'thin') measureStrokes(row);
             return describe(row);
         });
+        check.levels = [['fix', true], ['notices', false]].map(([key, wrong]) => ({key, rows: check.rows.filter(row => row.wrong === wrong)})).filter(({rows}) => rows.length);
+        Object.assign(check, {pending: false, slow: false, failed: false, pieces, size, count, notes: looseParts(pieces),
+            supports: data.supports, room: !size ? null : !bed.fits ? 'size' : bed.turn ? 'turned' : 'fits'});
+        askSupports(known);
     }
 
+    // The angle can move faster than the answers.
+    function askSupports(known) {
+        const {angle} = check.printer;
+        if (busy || asked || angle === known || !check.supports) return;
+        asked = angle;
+        worker.postMessage({request, angle});
+    }
+
+    $scope.changeAngle = function() {
+        localStorageService.set('printer', check.printer);
+        askSupports();
+    };
+
     // A text without a base comes out in loose letters, and a union can join solids that do not touch.
+    // Up in the air, another notice already asks for something under them.
     function looseParts(pieces) {
-        const counts = new Map();
-        for (const {objects: [index, ...others]} of pieces) if (!others.length) counts.set(index, (counts.get(index) || 0) + 1);
+        const counts = new Map(), flying = check.rows.filter(({type}) => ['floating', 'hanging'].includes(type)).flatMap(({places}) => places.flatMap(place => place.objects));
+        for (const {objects: [index, ...others]} of pieces) if (!others.length && !flying.includes(index)) counts.set(index, (counts.get(index) || 0) + 1);
         return [...counts].filter(([, count]) => count > 1).slice(0, 3).map(([index]) => ({
             key: objects[index].geometry.type === 'TextGeometry' ? 'letters' : 'parts', name: nameOf(objects[index])
         }));
@@ -227,10 +267,12 @@ sugarcadApp.controller('projectCheckController', function($scope, $timeout, loca
 
     // A text lying on the bed grows with its size. Any other shape grows as a whole.
     function measureStrokes(row) {
-        const [{objects: [index], text, growth, span, rests}] = row.places, object = objects[index];
-        const drawing = text === undefined ? object : textsIn(object)[text], {type, textParams} = drawing.geometry;
-        Object.assign(row, {drawing, inside: drawing !== object});
-        if (!growth) return;
+        const [{objects: [index], text, growth, span, rests, box}] = row.places, object = objects[index];
+        // On a ruler or a set square a larger size would change the scale.
+        const tool = text === undefined && [object, ...partsIn(object, measuringTools)].find(part => measuringTools.includes(part.geometry.type) && meet(box, boxOf(part)));
+        const drawing = tool || (text === undefined ? object : textsIn(object)[text]), {type, textParams} = drawing.geometry;
+        Object.assign(row, {drawing, tool: !!tool, inside: drawing !== object});
+        if (!growth || tool) return;
         // Turns and stretches already are in the points of a solid. A text rises along Y before them.
         const axes = [0, 1, 2].map(() => new THREE.Vector3());
         window.ScholastiCADLessonReferences.frame(drawing).extractBasis(...axes);
@@ -274,7 +316,6 @@ sugarcadApp.controller('projectCheckController', function($scope, $timeout, loca
     const layer = () => number(check.printer.nozzle / 2);
     const measures = {
         near: ({gap}) => ({gap: number(gap)}),
-        floating: ({height}) => ({height: number(height)}),
         below: ({depth}) => ({depth: number(depth)}),
         large: ({size}) => ({size: dimensions(size), bed: bedText()}),
         spread: ({size}) => ({size: dimensions(size), bed: bedText()}),
@@ -283,10 +324,34 @@ sugarcadApp.controller('projectCheckController', function($scope, $timeout, loca
         shallow: ({height}) => ({height: number(height), layer: layer()})
     };
 
-    function strokeText({places: [{lost, width, limit}], inside, size, bold, length}) {
-        const remedy = !size ? length ? 'scale' : 'widen' : bold < size ? 'bold' : 'size';
-        return [lost ? 'lost' : 'weak', remedy, ...inside && size ? ['split'] : []]
-            .map(part => t('thin.' + part, {width: number(width), limit: number(limit), size, bold, length})).join(' ');
+    function strokeText({places: [{lost, fine, width, limit}], drawing, tool, inside, size, bold, length}) {
+        const marks = tool && !drawing.geometry.parameters?.negativeMarks;
+        const remedy = size ? bold < size ? 'bold' : 'size' : marks ? 'marks' : fine ? 'engrave' : length ? 'scale' : 'widen';
+        const values = {
+            width: number(width), limit: number(limit), size, bold, length,
+            panel: ScholastiCADI18n.t('context.shapeOptions'), option: ScholastiCADI18n.t('meshProperties.measurement.negativeMarksNumbers')
+        };
+        return [lost ? 'lost' : fine ? 'fine' : 'weak', remedy, ...inside && (size || marks) ? ['split'] : []].map(part => t('thin.' + part, values)).join(' ');
+    }
+
+    // True when one or more of the solids in a union fill the box, and not just some letters or a piece of a solid.
+    function madeOfParts(union, {min, max}) {
+        const box = new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max)), found = new THREE.Box3();
+        // Joining a text moves it by .05 mm.
+        const slack = .05 + Math.max(...box.getSize(new THREE.Vector3()).toArray()) * .02;
+        box.expandByScalar(slack);
+        partsIn(union).map(part => new THREE.Box3().setFromObject(part)).filter(part => box.containsBox(part)).forEach(part => found.union(part));
+        return found.expandByScalar(2 * slack).containsBox(box);
+    }
+
+    // A whole solid can go down, and once separated also one that was joined to others. Of anything else, only the base can change.
+    function airText(type, {objects: [index, ...others], drop, onto, beside, box}) {
+        const object = objects[index];
+        const remedy = type === 'hanging' ? assembled(object) && madeOfParts(object, box) ? [t('hanging.lower')]
+            : [t('hanging.widen'), ...object.geometry.type === 'BooledGeometry' ? [t('thin.split')] : []]
+            : beside ? [t('floating.beside', {gap: number(beside.gap), name: namesOf(beside.objects)})]
+            : [others.length ? t('floating.together') : onto < 0 ? t('floating.bed') : t('floating.onto', {name: nameOf(objects[onto])}), t('floating.keys')];
+        return [t('floating.text', {gap: number(drop)}), ...remedy].join(' ');
     }
 
     // The text always speaks of the place on screen, and of the first one when none is.
@@ -294,15 +359,16 @@ sugarcadApp.controller('projectCheckController', function($scope, $timeout, loca
         const {type, places, shown} = row, place = places[shown ?? 0], thin = type === 'thin';
         // Several holes in the same solid are one place, but the title counts the holes.
         const count = places.reduce((sum, {holes = 1}) => sum + holes, 0);
-        row.title = thin ? t(row.inside ? 'thin.inside' : 'thin.title', {name: namesOf(place.objects), text: nameOf(row.drawing)}) : t(type + (count > 1 ? '.many' : '.one'), {count});
-        row.text = thin ? strokeText(row) : t(type + '.text', measures[type]?.(place)) + (place.lifts ? ' ' + t('below.lifts') : '');
-        row.names = thin ? '' : namesOf(place.objects);
+        const object = objects[place.objects[0]];
+        row.title = thin ? t(place.fine && !row.size ? 'thin.raised' : 'thin.title', {name: insideName(row.drawing, object)}) : t(type + (count > 1 ? '.many' : '.one'), {count});
+        row.text = thin ? strokeText(row) : place.posts ? airText(type, place) : t(type + '.text', measures[type]?.(place)) + (place.lifts ? ' ' + t('below.lifts') : '');
+        row.names = thin ? '' : place.text === undefined ? namesOf(place.objects) : insideName(textsIn(object)[place.text], object);
         row.action = t(shown === null ? 'show' : shown + 1 < places.length ? 'next' : 'hide');
         return row;
     }
 
     function hide() {
-        check.piecesShown = false;
+        check.piecesShown = check.supportsShown = false;
         for (const row of check.rows) {
             if (row.shown === null) continue;
             row.shown = null;
@@ -336,27 +402,35 @@ sugarcadApp.controller('projectCheckController', function($scope, $timeout, loca
         modeler.moveLessonCamera(view.pose(box, direction, least, modeler.camera, modeler.renderer.domElement), () => check.token === token);
     }
 
-    function mark(type, place) {
-        const {gap, direction, point, height} = place, marked = place.objects.map(index => objects[index]);
+    function mark({type, wrong}, place) {
+        const {gap, direction, point, posts, drop} = place, marked = place.objects.map(index => objects[index]);
         select(marked);
         // The selection shows whole solids. A part of one, like a stroke or a loose letter, needs its own colour.
         const partial = ['thin', 'shallow', 'below'].includes(type) || place.objects.some(index => check.pieces.filter(piece => piece.objects.includes(index)).length > 1);
-        const mesh = partial ? place.mesh : null;
+        const mesh = partial || posts ? place.mesh : null, solids = objects.filter(object => !object.hole);
         let {box} = place, side = currentView(), least = 10;
         if (!box) box = boxOf(marked[0]);
-        const measure = {mesh, point, ring: !!point};
+        const measure = {mesh, wrong, point, posts, ring: !!point};
         if (point) {
             box = {min: point, max: point};
             least = Math.min(15, Math.max(3, gap * 14));
-            side = view.across(point, direction, side, objects.filter(object => !object.hole));
+            side = view.across(point, direction, side, solids);
             if (type === 'near') measure.text = number(gap) + ' mm';
-        } else if (type === 'floating') {
-            // From the side, with the empty space underneath.
-            box = {min: [box.min[0], box.min[1] - height, box.min[2]], max: box.max};
-            side.setY(Math.min(side.y, .25)).normalize();
-            Object.assign(measure, {point: [(box.min[0] + box.max[0]) / 2, box.min[1] + height / 2, (box.min[2] + box.max[2]) / 2], text: number(height) + ' mm'});
+        } else if (posts) {
+            // From the side, with the empty space underneath. Of a large solid only one corner, or a small gap would not show.
+            const {side: level, point: end} = view.under(posts, drop, side, solids), reach = Math.max(4, drop * 25);
+            side = level;
+            box = {
+                min: box.min.map((value, axis) => Math.max(value - (axis === 1 ? drop : 0), end[axis] - reach)),
+                max: box.max.map((value, axis) => Math.min(value, end[axis] + reach))
+            };
+            least = 4;
+            Object.assign(measure, {point: end, width: Math.max(...box.max.map((value, axis) => value - box.min[axis])) / 100, text: number(drop) + ' mm'});
         } else if (type === 'below') {
             side.setY(-.3).normalize();
+        } else if (['thin', 'shallow'].includes(type)) {
+            // Narrow parts are drawn on the plane, so they show from above.
+            side.setY(Math.max(side.y, .8)).normalize();
         }
         view.showPlace(measure, watchPlaces(marked));
         moveCamera(box, side, least);
@@ -369,7 +443,7 @@ sugarcadApp.controller('projectCheckController', function($scope, $timeout, loca
         if (next === row.places.length) return;
         row.shown = next;
         describe(row);
-        mark(row.type, row.places[next]);
+        mark(row, row.places[next]);
     };
 
     $scope.showPieces = function() {
@@ -384,6 +458,25 @@ sugarcadApp.controller('projectCheckController', function($scope, $timeout, loca
             min: [0, 1, 2].map(axis => Math.min(...pieces.map(({box}) => box.min[axis]))),
             max: [0, 1, 2].map(axis => Math.max(...pieces.map(({box}) => box.max[axis])))
         }, currentView(), 10);
+    };
+
+    $scope.supported = () => ({names: namesOf(check.supports.objects)});
+
+    const drawSupports = () => {
+        view.showSupports(check.supports, watchPlaces(objects));
+        modeler.render();
+    };
+
+    // Low enough to look under the solids.
+    $scope.showSupports = function() {
+        if (check.pending) return;
+        const {supportsShown, supports: {posts}} = check;
+        hide();
+        if (supportsShown) return;
+        check.supportsShown = true;
+        select([]);
+        drawSupports();
+        if (posts.length) moveCamera(view.around(posts), currentView().setY(.2).normalize(), 10);
     };
 
     // Waits a moment, because one action can change the scene more than once.
@@ -409,7 +502,7 @@ sugarcadApp.controller('projectCheckController', function($scope, $timeout, loca
         view.onDraw(null);
         clearTimeout(still);
         $timeout.cancel(waiting);
-        Object.assign(check, {open: false, pending: false, failed: false, editing: false, help: false, pieces: null, room: null, rows: [], notes: []});
+        Object.assign(check, {open: false, pending: false, failed: false, editing: false, help: false, angleHelp: false, pieces: null, supports: null, room: null, rows: [], levels: [], notes: []});
         resize();
         document.querySelector('.export-icon')?.focus();
     };
@@ -423,7 +516,7 @@ sugarcadApp.controller('projectCheckController', function($scope, $timeout, loca
     // The scene keeps its other keys, so a solid just shown can be moved, deleted or joined to a selection.
     $scope.panelKey = function(event) {
         if (event.key === 'Escape') {
-            if (check.help) check.help = false;
+            if (check.help || check.angleHelp) check.help = check.angleHelp = false;
             else if (check.editing) closeForm();
             else $scope.close();
         }

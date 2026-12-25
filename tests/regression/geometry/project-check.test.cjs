@@ -11,15 +11,15 @@ const THREE = require('../../../lib/threejs/three.js');
 const root = path.resolve(__dirname, '../../..');
 const workers = path.join(root, 'js/workers');
 const read = file => readFileSync(file, 'utf8');
-const nozzle = .4, line = nozzle, wall = 2 * nozzle, layer = nozzle / 2, bed = [200, 200, 200];
-let kernel, checkProject, compareStrokes;
+const nozzle = .4, line = nozzle, detail = 1.5 * nozzle, wall = 2 * nozzle, layer = nozzle / 2, bed = [200, 200, 200], angle = 45;
+let kernel, checkProject, compareStrokes, supportsOf;
 
 before(async () => {
     const {default: factory} = await import(pathToFileURL(path.join(root, 'lib/manifold/manifold.js')));
     kernel = await factory();
     kernel.setup();
-    ({checkProject, compareStrokes} = vm.runInNewContext(['print-check.js', 'project-check.js']
-        .map(name => read(path.join(workers, name))).join('\n') + '\n({checkProject, compareStrokes});'));
+    ({checkProject, compareStrokes, supportsOf} = vm.runInNewContext(['print-check.js', 'print-support.js', 'project-check.js']
+        .map(name => read(path.join(workers, name))).join('\n') + '\n({checkProject, compareStrokes, supportsOf});'));
 });
 
 // Y points up, as in the workspace, and every solid stands on its base.
@@ -36,8 +36,8 @@ const near = (actual, expected, tolerance) =>
     assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} instead of ${expected} ± ${tolerance}`);
 
 function check(objects, options) {
-    const {pieces, notices, size, bed: place} = checkProject(kernel, objects, {nozzle, bed, ...options});
-    return {pieces, notices, size, bed: place, count: pieces.length, types: Array.from(notices, ({type}) => type).join(' '),
+    const {pieces, notices, bed: place, ...result} = checkProject(kernel, objects, {nozzle, bed, angle, ...options});
+    return {...result, pieces, notices, bed: place, count: pieces.length, types: Array.from(notices, ({type}) => type).join(' '),
         places: type => notices.filter(notice => notice.type === type).flatMap(({places}) => [...places])};
 }
 const area = (...points) => kernel.CrossSection.ofPolygons([points]);
@@ -55,6 +55,8 @@ const drawn = ({vertices, faces}, extra) => ({
 // Lying on a base 10 mm high.
 const lying = (name, text, size, height = 3, x = 0) => drawn(textOf(name, text, size).scale(1, 1, height / 3).center()
     .rotateX(-Math.PI / 2).translate(x, 10 + height / 2, 0), {letters: true});
+// The posts under a face in the air: X, Z and the two ends of each one.
+const postsOf = ({posts}) => Array.from({length: posts.length / 4}, (_, index) => [...posts.slice(index * 4, index * 4 + 4)]);
 // Drawn on a cube 20 mm wide: lying on its top, or standing on its front.
 const onTop = (width, height, length = 8) => [solid(union(block(20, 20, 20), block(width, length, height).translate([0, 0, 20])))];
 const onFront = (width, height, depth) => [solid(union(block(20, 20, 20), block(width, depth, height).translate([0, -10 - depth / 2, 5])))];
@@ -93,13 +95,13 @@ test('a gap is reported once, with its measure and the smaller piece to move', (
     }
     assert.equal(check([cube(), cube(21.01)]).types, '');
 
-    // A short leg is one gap; a top that touches no leg is one gap for each leg.
+    // A short leg is one gap; a top that touches no leg is in the air, and goes down once.
     const short = check(table(30, 30, 30, 30, 29.4));
     assert.deepEqual([short.count, short.types], [2, 'near']);
     assert.deepEqual([...short.places('near')[0].objects], [4]);
     assert.equal(check(table(30, 30, 30, 30, 30)).count, 1);
     const loose = check(table(30.6, 30, 30, 30, 30));
-    assert.deepEqual([loose.count, loose.types, loose.places('near').length], [5, 'near', 4]);
+    assert.deepEqual([loose.count, loose.types, loose.places('floating').length], [5, 'floating', 1]);
 });
 
 test('an edge or a point does not hold two pieces together', () => {
@@ -130,10 +132,6 @@ test('letters keep their gaps, while a union that leaves one is reported', () =>
 
 test('the lowest point rests on the printer', () => {
     assert.equal(check([cube(0, 10)]).types, '');
-    const high = check([cube(), cube(40, 10)]);
-    assert.deepEqual([high.types, high.places('floating')[0].height], ['floating', 10]);
-    // What hangs by a hair is reported as a gap only.
-    assert.equal(check([cube(), cube(0, 20.5)]).types, 'near');
     // A ball closed in a cavity comes out loose.
     const shell = solid(kernel.Manifold.cube([20, 20, 20], true).subtract(kernel.Manifold.sphere(6, 32)).translate([0, 10, 0]));
     assert.deepEqual([check([shell]).count, check([shell]).types], [1, '']);
@@ -142,6 +140,75 @@ test('the lowest point rests on the printer', () => {
     const [alone] = check([cube(0, -5)]).places('below'), [among] = check([cube(0, -5), cube(50)]).places('below');
     assert.deepEqual([alone.depth, alone.lifts, among.lifts], [5, false, true]);
     assert.ok(alone.box.max[1] <= 1e-6 && alone.mesh.indices.length >= 36);
+});
+
+test('a piece in the air knows how much empty space is under it, and what comes next', () => {
+    const {Manifold} = kernel, ball = base => solid(Manifold.sphere(5, 64).translate([0, base + 5, 0]));
+    const marked = solid(union(block(40, 20, 3), ...[-3, 0, 3].map(x => block(1, 6, .4).translate([x, 0, 3]))));
+    for (const [name, objects, expected] of [
+        ['down to the bed', [cube(), cube(40, 10)], [[1], 10, -1]],
+        ['down to the bed, wherever that is', [cube(0, 30), cube(40, 40)], [[1], 10, -1]],
+        ['a hair above another one', [cube(), cube(0, 20.5)], [[1], .5, 0]],
+        ['far above another one', [cube(), cube(5, 35, 5)], [[1], 15, 0]],
+        ['round, until it touches', [cube(), ball(22)], [[1], 2, 0]],
+        ['flat, past some marks', [marked, box(0, 3.9, 0, 12, 2, 12)], [[1], .9, 0]],
+        ['two of them together', [cube(), cube(0, 21), box(0, 41, 0, 10, 10, 10)], [[1, 2], 1, 0]]
+    ]) {
+        const {types, places, bed: {floor}} = check(objects), [place] = places('floating');
+        assert.equal(types, 'floating', name);
+        assert.deepEqual([[...place.objects], place.onto, place.beside], [expected[0], expected[2], undefined], name);
+        near(place.drop, expected[1], .02);
+        // The posts fill the empty space, and nothing else.
+        const posts = postsOf(place);
+        assert.ok(posts.length > 4, name);
+        for (const [x, z, from, to] of posts) {
+            assert.ok(from >= floor && from < to && to >= place.box.min[1] - .01 && x > place.box.min[0] && x < place.box.max[0] && z > place.box.min[2] && z < place.box.max[2], name);
+        }
+    }
+    // Under a wide piece the empty space shows only from the outline, so some of them are there.
+    const posts = postsOf(check([cube(), cube(0, 20.5)]).places('floating')[0]);
+    assert.ok(posts.every(([, , from, to]) => Math.abs(from - 20) < .001 && Math.abs(to - 20.5) < .001));
+    for (const axis of [0, 1]) for (const side of [-1, 1]) assert.ok(Math.max(...posts.map(post => post[axis] * side)) > 9.8);
+    // Slicers put what is alone on the bed, and close a gap of a few hundredths.
+    for (const objects of [[cube(0, 30)], [cube(), cube(0, 20.02)]]) {
+        const {types, supports} = check(objects);
+        assert.deepEqual([types, supports.area], ['', 0]);
+    }
+
+    // It could also reach the solid at its side, but not another one that is in the air too.
+    const [{beside, drop, onto}] = check([cube(), box(15.6, 10, 0, 10, 5, 20)]).places('floating');
+    near(beside.gap, .6, .01);
+    assert.deepEqual([[...beside.objects], drop, onto], [[0], 10, -1]);
+    const both = check([box(0, 0, 0, 20, 5, 20), box(0, 10, 0, 5, 5, 5), box(5.5, 10, 0, 5, 5, 5)]);
+    assert.deepEqual([both.types, Array.from(both.places('floating'), place => place.beside)], ['floating', [undefined, undefined]]);
+});
+
+test('a part of a solid that nothing holds is in the air as well', () => {
+    const {Manifold} = kernel, base = Manifold.cube([20, 10, 20]), loose = (x, base) => Manifold.cube([5, 3, 5]).translate([x, base, 0]);
+    const hanging = (object, ...others) => {
+        const {types, places} = check([...others, object]);
+        return [types, ...Array.from(places('hanging'), ({objects, text, drop, onto}) => [[...objects], text, Math.round(drop * 100) / 100, onto])];
+    };
+    assert.deepEqual(hanging(solid(Manifold.compose([base, loose(25, 8)]), {assembled: true})), ['hanging', [[0], undefined, 8, -1]]);
+    // Far from the rest of the solid, even if inside the box around it.
+    const corner = Manifold.union([base, Manifold.cube([3, 30, 20])]);
+    for (const kind of ['drawing', 'assembled', 'letters']) {
+        assert.deepEqual(hanging(solid(Manifold.compose([corner, loose(10, 18)]), {[kind]: true})), ['hanging', [[0], undefined, 8, 0]], kind);
+    }
+    // The parts of the same text go together, and each text has its own place.
+    const texts = [[24, 36], [49, 56]].map(([left, right]) => ({min: [left, 7, -1], max: [right, 12, 6]}));
+    const written = solid(Manifold.compose([base, loose(25, 8), loose(31, 8), loose(50, 8)]), {assembled: true, texts});
+    assert.deepEqual(hanging(written), ['hanging', [[0], 0, 8, -1], [[0], 1, 8, -1]]);
+    // In the air together with its base, a text still has its own empty space: going down, the base takes it along.
+    const lifted = solid(Manifold.compose([base, loose(3, 10.3), loose(12, 10.3)]).translate([0, 30, 0]),
+        {assembled: true, texts: [{min: [3, 40.3, 0], max: [17, 43.3, 5]}]});
+    const {types, places} = check([box(10, 0, 10, 20, 25, 20), lifted]), [below] = places('floating');
+    assert.deepEqual([types, [...below.objects], below.drop, below.onto], ['floating hanging', [1], 5, 0]);
+    assert.deepEqual(hanging(lifted, box(10, 0, 10, 20, 25, 20)), ['floating hanging', [[1], 0, .3, 1]]);
+    // A text that leans out of its base: the last letter hangs, the first one does not.
+    const text = solid(Manifold.compose([loose(0, 20), loose(16, 20)]), {letters: true});
+    assert.deepEqual(hanging(text, box(0, 0, 0, 12, 20, 12)), ['hanging', [[1], undefined, 20, -1]]);
+    assert.deepEqual(hanging(text, box(9, 0, 0, 30, 20, 12)), ['']);
 });
 
 test('the whole work is compared with the bed, turned when that makes room', () => {
@@ -180,9 +247,9 @@ test('the whole work is compared with the bed, turned when that makes room', () 
 test('the nozzle counts on the plane, the layer counts upwards', () => {
     // Narrower than the nozzle a stroke disappears, but the same measure is enough for its height.
     const [thin] = check(onTop(.38, .8)).places('thin');
-    assert.deepEqual([thin.limit, thin.lost], [line, true]);
+    assert.deepEqual([thin.limit, thin.lost], [detail, true]);
     near(thin.width, .38, .01);
-    for (const work of [onTop(line, .8), onTop(8, .4), onFront(8, .38, .8), onFront(.7, 8, .8)]) assert.equal(check(work).types, '');
+    for (const work of [onTop(detail, .8), onTop(8, .4), onFront(8, .38, .8), onFront(.7, 8, .8)]) assert.equal(check(work).types, '');
     for (const depth of [.8, 1.3, 3]) assert.equal(check(onFront(.38, 8, depth)).types, 'thin', `${depth} mm`);
 
     // One pass alone is enough for a low stroke, and breaks when it is five times higher than wide.
@@ -193,7 +260,8 @@ test('the nozzle counts on the plane, the layer counts upwards', () => {
     assert.equal(check(onTop(wall, 5)).types, '');
 
     // Another nozzle has other limits.
-    assert.deepEqual([check(onTop(.38, .8), {nozzle: .2}).types, check(onTop(.5, .8), {nozzle: .6}).places('thin')[0].limit], ['', .6]);
+    assert.equal(check(onTop(.38, .8), {nozzle: .2}).types, '');
+    near(check(onTop(.5, .8), {nozzle: .6}).places('thin')[0].limit, .9, 1e-6);
     // A relief lower than a layer may not come out, and a sheet as low as that may not hold.
     const shallow = check(onTop(8, .1));
     assert.equal(shallow.types, 'shallow');
@@ -202,6 +270,91 @@ test('the nozzle counts on the plane, the layer counts upwards', () => {
     const low = check([box(0, 0, 0, 30, .1, 20)]);
     assert.equal(low.types, 'low');
     near(low.places('low')[0].height, .1, .001);
+});
+
+test('raised marks come out uneven up to one pass and a half, and engraved ones do not', () => {
+    const plate = block(60, 20, 3), marks = (width, height, base = 3) => Array.from({length: 12}, (_, index) => block(width, 6, height).translate([index * 4 - 22, 0, base]));
+    const engraved = upright(plate.subtract(kernel.Manifold.union(marks(line, 1, 2.6))));
+    for (const work of [union(plate, ...marks(detail, line)), engraved]) assert.equal(check([solid(work)]).types, '');
+    for (const width of [line, .5]) {
+        const {notices} = check([solid(union(plate, ...marks(width, line)))]), [{type, wrong, places: [place]}, ...others] = notices;
+        // Twelve marks are one notice.
+        assert.deepEqual([type, wrong, place.lost, place.fine, place.apart, place.limit, others.length], ['thin', false, false, true, true, detail, 0]);
+        near(place.width, width, .01);
+        near(place.box.max[0] - place.box.min[0], 44 + width, .01);
+    }
+    // The ones that go missing come first, and do not hide the others.
+    const mixed = check([solid(union(plate, ...marks(.3, line).slice(0, 6), ...marks(.5, line).slice(6)))]).notices;
+    assert.deepEqual(Array.from(mixed, ({type, wrong, places: [{fine}]}) => [type, wrong, fine]), [['thin', true, false], ['thin', false, true]]);
+    // A high one needs two passes, and that is the only thing to say.
+    assert.deepEqual(Array.from(check([solid(union(plate, ...marks(.5, 4)))]).notices, ({places: [{limit, fine}]}) => [limit, fine]), [[wall, false]]);
+});
+
+test('what comes out wrong goes before what is only worth a look', () => {
+    const drawn = (width, height, x) => solid(union(block(20, 20, 20), block(width, 8, height).translate([0, 0, 20])).translate([x, 0, 0]));
+    const levels = objects => Array.from(check(objects).notices, ({type, wrong}) => (wrong ? '!' : '') + type);
+    assert.deepEqual(levels([drawn(.6, 5, 0), drawn(.3, .8, 40), cube(80), cube(100.6), cube(140, 10)]), ['!floating', '!thin', 'near', 'thin']);
+    // A pin as wide as a pass still comes out, a narrower one does not.
+    assert.deepEqual([levels([box(0, 0, 0, .5, 10, .5)]), levels([box(0, 0, 0, .3, 10, .3)])], [['small'], ['!small']]);
+    // A solid under the plane matters when it lifts the others.
+    assert.deepEqual([levels([cube(0, -5)]), levels([cube(0, -5), cube(50)])], [['below'], ['!below']]);
+    assert.deepEqual([levels([cube(), box(0, 5, 0, 4, 30, 4, {hole: true})]), levels([box(0, 0, 0, 300, 20, 25)]), levels([cube(), cube(300)])], [['!hole'], ['!large'], ['spread']]);
+    assert.deepEqual([levels(onTop(8, .1)), levels([box(0, 0, 0, 30, .1, 20)]), levels([cube(), cube(20, 0, 20)])], [['!shallow'], ['!low'], ['touch']]);
+});
+
+test('supports are expected under wide ledges, long bridges and steep slopes', () => {
+    const {Manifold} = kernel, needed = (objects, angle) => check(objects, angle && {angle}).supports;
+    const ledge = out => [box(0, 0, 0, 10, 20, 20), box(5 + out / 2, 15, 0, out, 5, 20)];
+    const bridge = reach => [box(0, 0, 0, 5, 15, 20), box(5 + reach, 0, 0, 5, 15, 20), box((5 + reach) / 2, 15, 0, 10 + reach, 5, 20)];
+    const run = degrees => 20 * Math.tan(degrees * Math.PI / 180), slope = degrees => [solid(area([0, 0], [10, 0], [10 + run(degrees), 20], [run(degrees), 20]).extrude(20))];
+    const tunnel = width => [solid(Manifold.cube([40, 40, 10]).subtract(Manifold.cylinder(10, width / 2, width / 2, 64).translate([20, 20, 0])))];
+    const ball = [solid(Manifold.sphere(10, 64).translate([0, 10, 0]))];
+    const firm = {
+        'a cube': [cube()], 'a cube alone in the air': [cube(0, 30)], 'a cube on an edge': [standing(block(20, 20, 20).rotate([45, 0, 0]))],
+        'a short ledge': ledge(.8), 'a short bridge': bridge(9.5), 'an easy slope': slope(44), 'a small tunnel': tunnel(14),
+        'a crumb': [box(0, 0, 0, 10, 20, 20), box(6, 15, 0, 2, 5, .8)]
+    };
+    for (const [name, objects] of Object.entries(firm)) assert.equal(needed(objects).area, 0, name);
+    // What is close to a wall holds by itself, so it is left out.
+    for (const [name, objects, expected] of [['ledge', ledge(5), 4.1 * 20], ['bridge', bridge(11), 9.2 * 20], ['long bridge', bridge(20), 18.2 * 20], ['slope', slope(60), (run(60) - .9) * 20], ['tunnel', tunnel(22), 13.6 * 10]]) {
+        const {area: found} = needed(objects);
+        assert.ok(Math.abs(found - expected) < expected * .04, `${name}: ${found} instead of ${expected}`);
+    }
+    // The angle decides, and another one does not need the solids again.
+    const areas = [45, 60, 80].map(angle => needed(ball, angle).area);
+    assert.ok(areas[0] > areas[1] && areas[1] > 0 && areas[2] === 0, areas.join());
+    const {columns} = check(ball);
+    assert.deepEqual([45, 60, 80].map(angle => supportsOf(columns, angle).area), areas);
+    assert.deepEqual([30, 50].map(angle => needed(slope(40), angle).area > 0), [true, false]);
+
+    // Every post goes from what is under the face to the face, and the solids with a face to hold are named.
+    const under = needed([...ledge(5), box(20, 0, 0, 30, 3, 40)]), posts = postsOf(under);
+    assert.deepEqual([[...under.objects], posts.length > 10], [[1], true]);
+    for (const [x, z, from, to] of posts) {
+        assert.ok(x > 5 && x < 10 && Math.abs(z) < 10, `${x}, ${z}`);
+        near(from, 3, .001);
+        near(to, 15, .001);
+    }
+    assert.deepEqual([...needed([cube(), cube(40, 10)]).objects], [1]);
+});
+
+test('a relief is low only when the face under it goes on around it', () => {
+    const base = block(20, 20, 20), low = (width, depth, x = 0, y = 0, height = .1) => block(width, depth, height).translate([x, y, 20]);
+    const reliefs = {'in the middle': low(8, 6), 'a line': low(.8, 10), 'from side to side': low(20, 4), 'against one side': low(8, 6, 0, 7), 'in a corner': low(8, 6, 6, 7),
+        'a frame on the edge': low(20, 20).subtract(block(16, 16, 9).translate([0, 0, 18])), 'very low': low(8, 6, 0, 0, .05)};
+    for (const [name, relief] of Object.entries(reliefs)) assert.equal(check([solid(union(base, relief))]).types, 'shallow', name);
+    // Two blocks side by side, or two posts, can end at slightly different heights.
+    const blocks = [cube(), box(20, 0, 0, 20, 20.1, 20)], posts = [box(0, 0, 0, 40, 4, 20), box(-15, 4, 0, 6, 20, 6), box(15, 4, 0, 6, 20.1, 6)];
+    for (const objects of [blocks, posts]) assert.equal(check(objects).types, '');
+    // So do the strokes of a standing letter.
+    for (const [name, letters] of [['lato/lato-regular', 'mnprt'], ['lato/lato-bold', 'w'], ['roboto/roboto-regular', 'gmq'], ['optimer/optimer-regular', 'dhuAIWX'], ['gentilis/gentilis-regular', 'zYZ']]) {
+        for (const letter of letters) for (const size of [10, 20, 50]) {
+            const geometry = textOf(name, letter, size);
+            geometry.computeBoundingBox();
+            const {types} = check([drawn(geometry.translate(0, -geometry.boundingBox.min.y, 0), {letters: true})]);
+            assert.doesNotMatch(types, /shallow/, `${name} ${letter} ${size}`);
+        }
+    }
 });
 
 test('points, curves and slopes are not strokes', () => {
@@ -244,10 +397,10 @@ test('small letters lose their strokes on a top and keep them on a front', () =>
     const onFace = (...text) => check([standing(write(...text).rotate([90, 0, 0]))]).types;
     const onPlate = (...text) => check([standing(write(...text))]);
     const [{limit, lost, growth}] = onPlate('lato/lato', 'Scuola', 6, 1.3).places('thin');
-    assert.deepEqual([limit, lost, onFace('lato/lato', 'Scuola', 6, 1.3)], [line, true, '']);
+    assert.deepEqual([limit, lost, onFace('lato/lato', 'Scuola', 6, 1.3)], [detail, true, '']);
     assert.equal(onPlate('lato/lato', 'Scuola', Math.ceil(6 * growth), 1.3).types, '');
     // Joints between strokes leave slivers along strokes that are wide enough.
-    for (const [letter, size] of [['K', 14], ['g', 8]]) assert.equal(onPlate('optimer/optimer', letter, size, 1.3).types, '', `${letter} ${size}`);
+    for (const [letter, size] of [['K', 14], ['g', 8]]) assert.ok(onPlate('optimer/optimer', letter, size, 1.3).places('thin').every(({lost}) => !lost), `${letter} ${size}`);
     // Round bottoms, short links and tips beside a stem, seen from the side.
     for (const [letters, size] of [['u', 10], ['b', 10], ['c', 6], ['c', 8]]) assert.equal(onFace('gentilis/gentilis', letters, size, 3), '', `${letters} ${size}`);
     // Upright strokes still need the nozzle, and two passes when they stand far out.
@@ -419,16 +572,24 @@ test('a small text asks for the same size, whatever its own is', () => {
     }
     // At size 8 every letter is narrower than two passes, and its average width would hide the thin strokes.
     for (const size of [7, 8, 9]) assert.equal(check([box(0, 0, 0, 50, 10, 20), lying('lato/lato-regular', 'Scuola', size)]).types, 'thin', `${size}`);
-    // In a low relief one pass is enough. The tail of the “e” is too short to count, and counts when the letter grows.
+    // In a low relief one full pass is enough. The tail of the “e” is too short to count, and counts when the letter grows.
     for (const [font, letter, size] of [['gentilis/gentilis-regular', 'e', 4], ['lato/lato-regular', 't', 4]]) {
         const [{growth, limit}] = check([base, lying(font, letter, size, 1)]).places('thin');
-        assert.equal(limit, line);
+        assert.equal(limit, detail);
         assert.equal(check([base, lying(font, letter, Math.ceil(size * growth), 1)]).types, '', `${letter} ${size * growth}`);
     }
     // Without a base that point is what keeps the letter in one piece.
     const meeting = lying('gentilis/gentilis-regular', 'K', 12), [{growth, limit, lost}] = check([meeting]).places('thin');
     assert.deepEqual([limit, lost, check([base, meeting]).types], [line, true, '']);
     assert.equal(check([lying('gentilis/gentilis-regular', 'K', Math.ceil(12 * growth))]).types, '', `${growth}`);
+});
+
+test('a text in the air is measured as if it were in its place', () => {
+    const base = box(0, 0, 0, 20, 10, 20), letter = lying('lato/lato-regular', 'e', 6, 1), up = {...letter, positions: letter.positions.map((value, index) => index % 3 === 1 ? value + 2 : value)};
+    const [there, above] = [letter, up].map(text => check([base, text])), measures = ({places}) => Array.from(places('thin'), ({width, limit, growth, lost, rests}) => [width, limit, growth, lost, rests]);
+    assert.deepEqual([there.types, above.types], ['thin', 'floating thin']);
+    assert.deepEqual(measures(above), measures(there));
+    near(above.places('floating')[0].drop, 2, .01);
 });
 
 test('texts on the same base are measured one by one', () => {
@@ -447,14 +608,15 @@ test('all languages have the same texts and values', () => {
     const values = entries => Object.entries(entries).filter(([key]) => key.startsWith('printCheck.'))
         .map(([key, text]) => [key, [...text.matchAll(/\{\{(\w+)\}\}/g)].map(([, name]) => name).sort()]);
     const expected = values(texts('it.js'));
-    assert.equal(expected.length, 76);
+    assert.equal(expected.length, 96);
     const files = readdirSync(catalogs).filter(file => file.endsWith('.js'));
     assert.equal(files.length, 11);
     for (const file of files) {
         const entries = texts(file);
         assert.deepEqual(values(entries), expected, file);
         // The remedies name the commands as the reader sees them.
-        for (const [key, command] of [['hole.text', 'context.union'], ['hole.text', 'printCheck.show'], ['below.text', 'context.split'], ['thin.split', 'context.separate']]) {
+        for (const [key, command] of [['hole.text', 'context.union'], ['hole.text', 'printCheck.show'], ['below.text', 'context.split'], ['thin.split', 'context.separate'], ['floating.keys', 'printCheck.show'],
+            ['hanging.lower', 'printCheck.show'], ['hanging.lower', 'context.separate']]) {
             const text = entries['printCheck.' + key].toLocaleLowerCase(), word = entries[command].toLocaleLowerCase();
             assert.ok(text.includes(word.slice(0, 5)), `${file}: ${key} without ${word}`);
         }

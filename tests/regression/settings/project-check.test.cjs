@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const {after, before, test} = require('node:test');
 
@@ -24,10 +25,12 @@ async function boot(missing) {
     const page = await browser.newPage({viewport: {width: 1366, height: 768}, locale: 'it-IT'});
     page.setDefaultTimeout(20_000);
     page.errors = [];
+    page.asked = [];
     page.on('pageerror', error => page.errors.push(error.message));
     page.on('dialog', dialog => dialog.accept());
     await page.route('**/*', route => {
         const url = new URL(route.request().url());
+        page.asked.push(url);
         if (url.origin !== host) return route.abort();
         if (missing && url.pathname.endsWith(missing)) return route.fulfill({status: 404});
         if (url.pathname === '/index.php') return route.fulfill({body: html, contentType: 'text/html; charset=utf-8'});
@@ -109,6 +112,7 @@ const buildWork = page => page.evaluate(() => build(() => {
 const panel = page => page.locator('#print-check-panel');
 const printer = page => panel(page).locator('.print-check-printer');
 const notice = (page, type) => page.locator(`#print-check-panel li[data-notice=${type}]`);
+const supports = page => panel(page).locator('[data-level=supports]');
 
 async function openCheck(page) {
     await page.locator('a.export-icon').click();
@@ -126,9 +130,10 @@ async function settled(page) {
     return page.evaluate(() => {
         const node = document.getElementById('print-check-panel');
         const [status, room] = node.querySelector('[role=status]').innerText.trim().split(/\s*\n+\s*/);
-        return {status, room,
-            notices: [...node.querySelectorAll('li')].map(item => item.dataset.notice),
-            texts: Object.fromEntries([...node.querySelectorAll('li')].map(item => [item.dataset.notice, item.innerText.replace(/\s*\n+\s*/g, ' | ')]))};
+        const items = [...node.querySelectorAll('li[data-notice]')], types = list => list.map(item => item.dataset.notice);
+        return {status, room, notices: types(items),
+            levels: ['fix', 'notices'].map(level => types(items.filter(item => item.closest('section').dataset.level === level))),
+            texts: Object.fromEntries(items.map(item => [item.dataset.notice, item.innerText.replace(/\s*\n+\s*/g, ' | ')]))};
     });
 }
 
@@ -162,10 +167,12 @@ test('the work is checked from the export window and every notice leads to its r
     await openCheck(page);
     const first = await withBold(page);
     assert.equal(first.status, 'Usciranno 4 pezzi separati.');
-    assert.deepEqual(first.notices, ['hole', 'near', 'thin']);
+    // What would come out wrong goes first.
+    assert.deepEqual(first.levels, [['hole', 'thin'], ['near']]);
+    assert.match(await panel(page).locator('[role=status]').innerText(), /Da correggere: 2\.\s+Da guardare: 1\./);
     assert.match(first.texts.hole, /^Un vuoto non è applicato \| Mostra \| .*Unione\. \| Cilindro \(Vuoto\), Cubo$/);
     assert.match(first.texts.near, /Tra loro ci sono 0,6 mm/);
-    assert.match(first.texts.thin, /^“Testo” ha tratti sottili \| Mostra \| Circa 0,33 mm: meno di una passata dell’ugello\. Possono sparire\. Arrivano a 0,4 mm con dimensione \d+, oppure \d+ in grassetto\.$/);
+    assert.match(first.texts.thin, /^“Testo” ha tratti sottili \| Mostra \| Circa 0,33 mm: meno di una passata dell’ugello\. Possono sparire\. Arrivano a 0,6 mm con dimensione \d+, oppure \d+ in grassetto\.$/);
     assert.equal(await page.evaluate(() => document.activeElement.id), 'print-check-title');
     assert.equal(await page.evaluate(() => innerWidth - document.getElementById('draw-area').getBoundingClientRect().right), 360);
 
@@ -195,7 +202,7 @@ test('the work is checked from the export window and every notice leads to its r
     assert.equal(await page.evaluate(() => main.selectedObjects.length), 2);
     await page.locator('#contextual-tools-area button.sc-union').click();
     await notice(page, 'hole').waitFor({state: 'detached'});
-    assert.deepEqual((await settled(page)).notices, ['near', 'thin']);
+    assert.deepEqual((await settled(page)).notices, ['thin', 'near']);
     await page.locator('a.undo-icon').click();
     await notice(page, 'hole').waitFor();
     assert.deepEqual((await withBold(page)).texts, first.texts);
@@ -242,8 +249,8 @@ test('notices follow the scene, whatever changes it', {timeout: 60_000}, async (
         place(main.addHalfsphere(), 60, 30, 0);
     }));
     const first = await settled(page);
-    assert.deepEqual(first.notices, ['floating', 'small']);
-    assert.match(first.texts.floating, /30 mm.* \| Semisfera$/);
+    assert.deepEqual(first.levels, [['floating', 'small'], []]);
+    assert.equal(first.texts.floating, 'Un pezzo è sospeso nel vuoto | Mostra | Sotto ci sono 30 mm di vuoto. Abbassalo fino al piano. Premi Mostra, poi Ctrl e ↓. | Semisfera');
 
     await notice(page, 'small').getByRole('button').click();
     await page.waitForTimeout(1500);
@@ -306,7 +313,7 @@ test('a union says which of its texts is too thin, and how to reach it', {timeou
     await openCheck(page);
     const {status, notices, texts} = await withBold(page);
     assert.deepEqual([status, notices], ['Uscirà un pezzo unico.', ['thin']]);
-    assert.match(texts.thin, /^“Testo” in Unione ha tratti sottili \| Mostra \| Circa 0,2\d mm: meno di una passata dell’ugello\. Possono sparire\. Arrivano a 0,4 mm con dimensione 15, oppure 11 in grassetto\. Per cambiarla premi prima Separa\.$/);
+    assert.match(texts.thin, /^“Testo” in Unione ha tratti sottili \| Mostra \| Circa 0,2\d mm: meno di una passata dell’ugello\. Possono sparire\. Arrivano a 0,6 mm con dimensione \d+, oppure \d+ in grassetto\. Per farlo premi prima Separa\.$/);
     assert.deepEqual(page.errors, []);
     await page.close();
 });
@@ -322,7 +329,8 @@ test('the printer is asked once, and its bed and nozzle change the answer', {tim
     await work();
     const first = await openCheck(page);
     assert.equal(await line(), 'La tua stampante ha un piatto da 200 × 200 × 200 mm e un ugello da 0,4 mm?');
-    assert.deepEqual([first.room, first.notices], ['In tutto misura 215 × 20 × 11 mm: entra nel piatto se lo giri come nel disegno.', []]);
+    assert.deepEqual([first.room, first.levels], ['In tutto misura 215 × 20 × 11 mm: entra nel piatto se lo giri come nel disegno.', [[], ['thin']]]);
+    assert.match(first.texts.thin, /Circa 0,5 mm: una passata sola\. Possono uscire irregolari\./);
     await printer(page).getByRole('button', {name: 'Sì'}).click();
     assert.equal(await line(), 'Piatto 200 × 200 × 200 mm, ugello 0,4 mm.');
 
@@ -333,7 +341,7 @@ test('the printer is asked once, and its bed and nozzle change the answer', {tim
     assert.equal((await settled(page)).room, 'In tutto misura 215 × 20 × 11 mm ed entra nel piatto.');
     await page.locator('#print-check-nozzle').selectOption({label: '0,6'});
     const wide = await settled(page);
-    assert.deepEqual(wide.notices, ['thin']);
+    assert.deepEqual(wide.levels, [['thin'], []]);
     assert.match(wide.texts.thin, /Circa 0,5 mm: meno di una passata dell’ugello/);
     await page.locator('#print-check-nozzle').selectOption({label: '0,4'});
 
@@ -345,7 +353,7 @@ test('the printer is asked once, and its bed and nozzle change the answer', {tim
     assert.equal(await page.locator('#print-check-depth').count(), 0);
     assert.equal(await page.locator('#print-check-model option:checked').innerText(), 'Altra');
     const small = await settled(page);
-    assert.deepEqual([small.room, small.notices], ['In tutto misura 215 × 20 × 11 mm.', ['large']]);
+    assert.deepEqual([small.room, small.levels], ['In tutto misura 215 × 20 × 11 mm.', [['large'], ['thin']]]);
     assert.match(small.texts.large, /il piatto Ø 150 × 220 mm/);
 
     // The note closes first, then the form, then the panel.
@@ -364,9 +372,194 @@ test('the printer is asked once, and its bed and nozzle change the answer', {tim
     await page.reload();
     await ready(page);
     await work();
-    assert.deepEqual((await openCheck(page)).notices, ['large']);
+    assert.deepEqual((await openCheck(page)).levels, [['large'], ['thin']]);
     assert.equal(await line(), 'Piatto Ø 150 × 220 mm, ugello 0,4 mm.');
     assert.equal(await focused(), 'print-check-title');
+    assert.deepEqual(page.errors, []);
+    await page.close();
+});
+
+test('a text in the air comes down with the keys the notice names', {timeout: 60_000}, async () => {
+    const page = await boot();
+    await page.evaluate(() => build(() => {
+        place(main.addCube(), 0, 0, 0, 60, 4, 30);
+        place(main.addText(), 0, 6.4, 0, undefined, 1);
+    }));
+    await openCheck(page);
+    const {status, levels, texts} = await withBold(page);
+    assert.deepEqual([status, levels], ['Usciranno 6 pezzi separati.', [['floating'], ['thin']]]);
+    assert.equal(texts.floating, 'Un pezzo è sospeso nel vuoto | Mostra | Sotto ci sono 2,4 mm di vuoto. Abbassalo finché poggia su Cubo. Premi Mostra, poi Ctrl e ↓. | “Testo”');
+    await notice(page, 'floating').getByRole('button').click();
+    assert.deepEqual(await page.evaluate(() => main.selectedObjects.map(({geometry}) => geometry.type)), ['TextGeometry']);
+    await page.keyboard.press('Control+ArrowDown');
+    assert.match((await settled(page)).texts.floating, /1,4 mm di vuoto/);
+    for (let step = 0; step < 2; step++) await page.keyboard.press('Control+ArrowDown');
+    await notice(page, 'floating').waitFor({state: 'detached'});
+    const last = await withBold(page);
+    assert.deepEqual([last.status, last.levels], ['Uscirà un pezzo unico.', [[], ['thin']]]);
+
+    // On a base one full pass is enough, and the size it asks for gives it.
+    const [, regular] = last.texts.thin.match(/Arrivano a 0,6 mm con dimensione (\d+), oppure \d+ in grassetto\.$/);
+    for (const [size, notices] of [[regular - 1, ['thin']], [Number(regular), []]]) {
+        await page.evaluate(() => main.$apply(() => {
+            main.selectedObjects = main.sceneObjects.filter(({geometry}) => geometry.type === 'TextGeometry');
+            main.selectObjects();
+        }));
+        await page.locator('button[data-tool="settings"]:visible').click();
+        await page.locator('#text-size-v2').fill(String(size));
+        await page.locator('#text-size-v2').press('Enter');
+        await page.waitForFunction(value => main.sceneObjects.some(({geometry}) => geometry.textParams?.size === value), size);
+        await page.locator('.pyramid-inspector-v2-back').click();
+        assert.deepEqual((await settled(page)).notices, notices, `${size}`);
+    }
+    assert.deepEqual(page.errors, []);
+    await page.close();
+});
+
+test('a text joined to what is below it is separated first, and loose letters need a base', {timeout: 60_000}, async () => {
+    const page = await boot();
+    const count = value => page.waitForFunction(value => main.sceneObjects.filter(({parent}) => parent.type !== 'Mesh').length === value, value);
+    const unite = async () => {
+        await page.evaluate(() => main.$apply(() => {
+            main.selectedObjects = main.sceneObjects.filter(({parent}) => parent.type !== 'Mesh');
+            main.selectObjects();
+        }));
+        await page.locator('#contextual-tools-area button.sc-union').click();
+        await count(1);
+    };
+    const separate = async pieces => {
+        await notice(page, 'hanging').getByRole('button').click();
+        await page.locator('#contextual-tools-area button.sc-ungroup').click();
+        await count(pieces);
+    };
+    // A block with a text a hair above it, joined to a longer plate in a second union.
+    await page.evaluate(() => build(() => {
+        place(main.addCube(), 0, 1, 0, 40, 3, 20);
+        place(main.addText(), 0, 4.3, 0, undefined, 1);
+    }));
+    await unite();
+    await page.evaluate(() => build(() => place(main.addCube(), 10, 0, 0, 60, 2, 20)));
+    await unite();
+    await openCheck(page);
+    for (const pieces of [2, 3]) {
+        assert.equal((await withBold(page)).texts.hanging,
+            'Alcune parti sono sospese nel vuoto | Mostra | Sotto ci sono 0,3 mm di vuoto. Premi Mostra, poi Separa: così puoi abbassarle finché poggiano. | “Testo” in Unione');
+        await separate(pieces);
+    }
+    await notice(page, 'floating').waitFor();
+    assert.equal((await withBold(page)).texts.floating,
+        'Un pezzo è sospeso nel vuoto | Mostra | Sotto ci sono 0,3 mm di vuoto. Abbassalo finché poggia su Cubo. Premi Mostra, poi Ctrl e ↓. | “Testo”');
+    await notice(page, 'floating').getByRole('button').click();
+    await page.keyboard.press('Control+ArrowDown');
+    await notice(page, 'floating').waitFor({state: 'detached'});
+    assert.equal((await withBold(page)).status, 'Uscirà un pezzo unico.');
+
+    // Of a text that leans out of the block, only the last letters hang above the plate. Beyond both, the whole text can go down.
+    for (const [x, drop, remedy] of [[18, '1,5', 'Allarga la base o aggiungi un solido che le sostenga, oppure spostale. Per farlo premi prima Separa.'],
+        [60, '3,5', 'Premi Mostra, poi Separa: così puoi abbassarle finché poggiano.']]) {
+        await page.evaluate(x => build(() => place(main.sceneObjects.find(({geometry}) => geometry.type === 'TextGeometry'), x, 3.5, 0)), x);
+        await unite();
+        assert.equal((await withBold(page)).texts.hanging,
+            `Alcune parti sono sospese nel vuoto | Mostra | Sotto ci sono ${drop} mm di vuoto. ${remedy} | “Testo” in Unione`);
+        if (x === 18) await separate(3);
+    }
+    // One copy of an isometry cannot go down alone.
+    await page.evaluate(() => {
+        main.sceneObjects.find(({geometry}) => geometry.type === 'BooledGeometry')._isometrieMerge = true;
+        angular.element(document.getElementById('print-check-panel')).scope().recheck();
+    });
+    assert.match((await withBold(page)).texts.hanging, /3,5 mm di vuoto\. Allarga la base/);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+});
+
+test('the raised marks of a ruler lead to the option that engraves them', {timeout: 60_000}, async () => {
+    const page = await boot();
+    await page.evaluate(() => build(() => main.addRuler()));
+    const {levels, texts} = await openCheck(page);
+    assert.deepEqual(levels, [[], ['thin']]);
+    assert.equal(texts.thin, 'Righello ha rilievi sottili | Mostra | Circa 0,4 mm: una passata sola. Possono uscire irregolari. ' +
+        'In Proprietà attiva “Segni e numeri in negativo”: una scanalatura sottile viene meglio di un rilievo.');
+    await notice(page, 'thin').getByRole('button').click();
+    await page.locator('button[data-tool="settings"]:visible').click();
+    await page.locator('.checkbox', {has: page.locator('#ruler-negativeMarks-v2')}).locator('.checkbox-material').click();
+    await notice(page, 'thin').waitFor({state: 'detached'});
+    assert.deepEqual((await settled(page)).notices, []);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+});
+
+test('the expected supports follow the angle, and stay on the screen', {timeout: 60_000}, async () => {
+    const page = await boot();
+    const work = () => page.evaluate(() => build(() => {
+        place(main.addSphere(), 0, 0, 0, 20, 20, 20);
+        place(main.addCube(), 50, 0, 0, 20, 20, 20);
+    }));
+    const text = async () => (await supports(page).innerText()).replace(/\s*\n+\s*/g, ' | ');
+    const project = () => page.evaluate(() => {
+        main.deselectAll();
+        const {objects, ...rest} = main.buildSPJData(false);
+        return JSON.stringify([objects.map(({object: {uuid, ...object}}) => object), rest.backgrounds]);
+    });
+    await work();
+    await page.locator('a.export-icon').click();
+    await page.locator('[data-format=stl]').click();
+    await page.waitForFunction(() => files.length === 1);
+    const saved = await project();
+    assert.deepEqual((await openCheck(page)).notices, []);
+    assert.match(await text(), /Probabilmente servono supporti \| Mostra \| Sotto Sfera\. Le colonne blu mostrano dove\./);
+    const angle = page.locator('#print-check-angle'), slider = supports(page).locator('input[type=range]');
+    assert.deepEqual([await angle.inputValue(), await slider.inputValue()], ['45', '45']);
+
+    // Pictures and files never hold the posts.
+    await supports(page).getByRole('button', {name: 'Mostra: Supporti'}).click();
+    await page.waitForTimeout(900);
+    const [posts, picture] = [await canvas(page), await canvas(page, {omitLessonReference: true})];
+    await supports(page).getByRole('button', {name: 'Nascondi: Supporti'}).click();
+    const [plain, bare] = [await canvas(page), await canvas(page, {omitLessonReference: true})];
+    assert.notEqual(posts, plain);
+    assert.equal(picture, bare);
+    await supports(page).getByRole('button', {name: 'Mostra: Supporti'}).click();
+    await panel(page).getByRole('button', {name: 'Esporta per stampa 3D (.stl)'}).click();
+    await page.waitForFunction(() => files.length === 2);
+    const [direct, checked] = (await page.evaluate(() => Promise.all(files))).map(triangles);
+    assert.deepEqual(checked, direct);
+    assert.equal(await project(), saved);
+
+    // Another angle answers without a new check, also while the posts are on screen.
+    await supports(page).getByRole('button', {name: 'Mostra: Supporti'}).click();
+    const checks = await page.evaluate(() => {
+        const {check} = angular.element(document.getElementById('print-check-panel')).scope();
+        window.seen = check.pieces;
+        return check.supports.posts.length;
+    });
+    await slider.focus();
+    for (let step = 0; step < 3; step++) await page.keyboard.press('ArrowRight');
+    assert.equal(await angle.inputValue(), '60');
+    const now = await page.waitForFunction(before => {
+        const {check} = angular.element(document.getElementById('print-check-panel')).scope();
+        return check.supports.posts.length < before && [check.pieces === seen, check.supportsShown];
+    }, checks);
+    assert.deepEqual(await now.jsonValue(), [true, true]);
+    await angle.fill('80');
+    await angle.press('Enter');
+    await supports(page).getByText('Con questo angolo non dovrebbero servire.').waitFor();
+    assert.equal(await supports(page).getByRole('button', {name: /Supporti$/}).count(), 0);
+
+    // The note tells how other programs count the same angle, and closes before the panel.
+    await supports(page).locator('.ss-reference-info').click();
+    assert.match(await page.locator('#print-check-angle-note').innerText(), /80° in Cura e 10° in Bambu Studio, OrcaSlicer e PrusaSlicer/);
+    await page.keyboard.press('Escape');
+    await page.locator('#print-check-angle-note').waitFor({state: 'hidden'});
+    assert.ok(await panel(page).isVisible());
+
+    // The angle belongs to the computer, and says nothing about the printer.
+    await page.reload();
+    await ready(page);
+    await work();
+    await openCheck(page);
+    assert.equal(await angle.inputValue(), '80');
+    assert.match(await printer(page).innerText(), /^La tua stampante ha un piatto/);
     assert.deepEqual(page.errors, []);
     await page.close();
 });
@@ -390,7 +583,7 @@ test('language, file and closing', {timeout: 60_000}, async () => {
     await page.waitForTimeout(300);
     const english = await settled(page);
     assert.equal(english.status, 'It will print as 4 separate pieces.');
-    assert.match(english.texts.thin, /^“Testo” has thin strokes \| Show \| About 0\.33 mm: less than one pass of the nozzle\. They may disappear\. They reach 0\.4 mm at size \d+, or \d+ in bold\.$/);
+    assert.match(english.texts.thin, /^“Testo” has thin strokes \| Show \| About 0\.33 mm: less than one pass of the nozzle\. They may disappear\. They reach 0\.6 mm at size \d+, or \d+ in bold\.$/);
     assert.match(await printer(page).innerText(), /^Does your printer have a 200 × 200 × 200 mm bed and a 0\.4 mm nozzle\?/);
 
     // The scene takes its room and its workplane back, also when a slow computer moves the panel late.
@@ -406,11 +599,39 @@ test('language, file and closing', {timeout: 60_000}, async () => {
     await page.close();
 });
 
+// A browser keeps every script for a year, and a forced reload does not renew the ones a worker asks for later.
+test('the panel and its calculation change address together with any of their files', {timeout: 60_000}, async () => {
+    const page = await boot();
+    await page.evaluate(() => build(() => place(main.addCube(), 0, 0, 0)));
+    await openCheck(page);
+    const asked = page.asked.filter(({pathname}) => /\/(project-check|print-check|print-support)[^/]*$/.test(pathname));
+    await page.close();
+    assert.deepEqual(asked.map(({pathname}) => path.basename(pathname)).sort(), ['print-check.js', 'print-support.js', 'project-check-controllers.js',
+        'project-check-view.js', 'project-check-worker.js', 'project-check.css', 'project-check.js']);
+    const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'scholasticad-'));
+    try {
+        for (const part of ['index.php', 'includes', 'js/i18n/locales', ...asked.map(({pathname}) => pathname)]) {
+            fs.cpSync(path.join(root, part), path.join(copy, part), {recursive: true, dereference: true});
+        }
+        const address = () => String(execFileSync(php, ['index.php'], {cwd: copy, maxBuffer: 5e6})).match(/project-check-controllers\.js(\?[^"]+)"/)[1];
+        let last = address();
+        assert.deepEqual([...new Set(asked.map(({search}) => search))], [last]);
+        for (const {pathname} of asked) {
+            fs.appendFileSync(path.join(copy, pathname), ' ');
+            const next = address();
+            assert.notEqual(next, last, pathname);
+            last = next;
+        }
+    } finally {
+        fs.rmSync(copy, {recursive: true});
+    }
+});
+
 test('a check that cannot run says so and leaves the file at hand', {timeout: 60_000}, async () => {
     const page = await boot('/project-check.js');
     await page.evaluate(() => build(() => place(main.addCube(), 0, 0, 0)));
     const {status, notices} = await openCheck(page);
-    assert.deepEqual([status, notices], ['Controllo non riuscito. Guarda l’anteprima nello slicer.', []]);
+    assert.deepEqual([status, notices], ['Controllo non riuscito. Salva, ricarica la pagina e riprova. Se non basta, guarda l’anteprima nello slicer.', []]);
     await panel(page).getByRole('button', {name: 'Esporta per stampa 3D (.stl)'}).click();
     await page.waitForFunction(() => files.length === 1);
     assert.equal(triangles(await page.evaluate(() => files[0])).length, 12);

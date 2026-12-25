@@ -42,7 +42,7 @@ Il **Diario** raccoglie appunti, viste del modello e registrazioni audio. Puoi s
 
 ### Salvataggio e stampa 3D
 
-Salva il **progetto SPJ** per riaprire il modello modificabile insieme al Diario. Per la stampa 3D esporta un **STL** oppure, in beta, un [3MF con colori e componenti](docs/export-3mf.md). Con [Prima di stampare](docs/prima-di-stampare.md) puoi vedere quanti pezzi separati usciranno e quali parti sono troppo sottili.
+Salva il **progetto SPJ** per riaprire il modello modificabile insieme al Diario. Per la stampa 3D esporta un **STL** oppure, in beta, un [3MF con colori e componenti](docs/export-3mf.md). Con [Prima di stampare](docs/prima-di-stampare.md) puoi vedere quanti pezzi separati usciranno, quali parti sono troppo sottili o sospese nel vuoto e dove serviranno probabilmente i supporti.
 
 ## I quattro assi del progetto
 

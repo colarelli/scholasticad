@@ -72,6 +72,22 @@ function preload_link($href, $as, $type = '', $crossorigin = false) {
 }
 
 /**
+ * Impronta del contenuto di più file, da aggiungere all'indirizzo di chi li carica
+ *
+ * Il browser chiede alcuni file solo dopo la pagina, e Ctrl+F5 non li rinnova.
+ * Così l'indirizzo cambia insieme a loro, anche se la versione resta la stessa.
+ *
+ * @param array $files Percorsi dalla cartella dell'applicazione
+ * @return string Impronta di 12 caratteri
+ */
+function content_hash($files) {
+    $hashes = array_map(function ($file) {
+        return hash_file('sha256', __DIR__ . '/../' . $file);
+    }, $files);
+    return substr(hash('sha256', implode($hashes)), 0, 12);
+}
+
+/**
  * Restituisce le informazioni di versione come JSON per JavaScript
  *
  * @return string JSON con version, hash e timestamp

@@ -2,7 +2,7 @@
 
 // Looks at the whole work as a printer would: how many pieces come out, which ones almost
 // join, and what can fail. Lengths are in millimetres and Y points up, as in the workspace.
-// Needs print-check.js, which measures flat sections.
+// Needs print-check.js, which measures flat sections, and print-support.js, which looks for empty space.
 
 const nearGap = 1;
 // Measured on CuraEngine: two solids 0.02 mm apart come out joined, 0.05 mm apart do not.
@@ -25,8 +25,9 @@ const slender = 5;
 const weldSteps = [2 ** -10, 2 ** -17, 2 ** -7];
 
 // On the plane counts the nozzle: slicers can drop what is narrower than a pass, and a slender
-// part needs two of them. Upwards counts the layer.
-const printerLimits = nozzle => ({line: nozzle, wall: nozzle * 2, layer: nozzle / 2});
+// part needs two of them. A low line on a base holds with one, but in Bambu Studio it gets a full
+// pass only from one and a half. Upwards counts the layer.
+const printerLimits = nozzle => ({line: nozzle, detail: nozzle * 1.5, wall: nozzle * 2, layer: nozzle / 2});
 
 const axes = [0, 1, 2];
 const scaled = (vector, factor) => vector.map(value => value * factor);
@@ -344,7 +345,7 @@ function narrowRuns({CrossSection}, slabs, narrow, limit, own) {
         const tall = index => slabs[index].high - slabs[index].low;
         // What holds the run at one end: a flat face, walls that go on, or nothing.
         const heldBy = (index, edge, next, still) => {
-            if (!slabs[next]) return null;
+            if (!slabs[next]) return next < 0 && slabs[0].based ? 'face' : null;
             const row = members.filter(part => part.index === index), aside = still ? 0 : shift(edge);
             const covered = row.reduce((sum, part) => sum + shared(slabs[next].section, part, aside), 0);
             return covered < row.reduce((sum, {area}) => sum + area, 0) / 2 ? null : slabs[edge].step ? 'face' : 'slope';
@@ -390,10 +391,16 @@ function passingWidth(minWidth, passes, steps = 8) {
 
 const strokesOnly = rests => (part, width) => !rests || !isJoint(part, width);
 
+// Equal shapes, like the ticks of a ruler, have equal strokes: one answer is enough for all.
+function sizesOf(shape) {
+    const {min: [left, back], max: [right, front]} = shape.bounds();
+    return [shape.area(), right - left, front - back, shape.numVert()].map(value => value.toFixed(3)).join();
+}
+
 // Letters that already pass are left out, so a long text takes little more than a short one.
 function strokeWidth(section, minWidth, steps, counts = () => true) {
     return withSections(own => {
-        let narrow = section.decompose().map(own);
+        let narrow = [...new Map(section.decompose().map(own).map(shape => [sizesOf(shape), shape])).values()];
         return passingWidth(minWidth, width => {
             const failing = narrow.filter(shape => checkSection(shape, width).some(part => counts(part, width)));
             if (failing.length) narrow = failing;
@@ -422,18 +429,25 @@ const isCorner = ({CrossSection}, section, {shape, area, touched, compact}, limi
 const isJoint = ({touched, area}, width) => touched > 1 && area < width * width / 4;
 
 // Strokes, walls and necks that the nozzle cannot draw, or draws too weak.
-function weakRuns(kernel, turned, slabs, {line, wall, layer}, own) {
+function weakRuns(kernel, turned, slabs, {line, detail, wall, layer}, own) {
     // What a wall would call short can be long enough for a line, like a letter on a front face.
     const all = slabs.map(({section}) => checkSection(section, wall, 2 * line)), found = [];
     if (!all.some(({length}) => length)) return found;
     const narrow = all.map(parts => parts.filter(({touched, length}) => touched !== 1 || length >= 2 * wall));
-    const narrower = ({ends, core: {shape, index}}, width) => narrowerThan(kernel, slabs[index].section, shape, width, strokesOnly(ends.some(Boolean)));
+    const answers = new Map(), narrower = ({ends, core: {shape, index}}, width) => {
+        const rests = ends.some(Boolean), key = [index, width, rests, sizesOf(shape)].join();
+        if (!answers.has(key)) answers.set(key, narrowerThan(kernel, slabs[index].section, shape, width, strokesOnly(rests)));
+        return answers.get(key);
+    };
     // Not a stroke, but a sharp corner or the edge of a stroke that is almost wide enough.
     const rest = (run, limit) => run.core.length <= slender * limit && isCorner(kernel, slabs[run.core.index].section, run.core, limit) ||
         run.core.width < limit / 3 && !narrower(run, limit * .75);
+    // Like a tick or a letter drawn on a base.
+    const raised = ({ends: [below, above]}) => below === 'face' && !above;
     // On the side of a taller body a layer or two do not show.
     const hidden = run => run.span <= layer * 2.9 && run.ledge();
-    for (const run of narrowRuns(kernel, slabs, narrow, wall, own)) {
+    const runs = narrowRuns(kernel, slabs, narrow, wall, own);
+    for (const run of runs) {
         const enough = Math.min(run.ends.some(Boolean) ? run.height : Infinity, run.side) / slender;
         // Up to one pass the next rule tells.
         if (enough > Math.max(line, run.widest) && (enough >= wall || narrower(run, enough)) && !hidden(run) && !rest(run, wall)) found.push({...run, limit: wall, goal: wall});
@@ -454,32 +468,51 @@ function weakRuns(kernel, turned, slabs, {line, wall, layer}, own) {
         const missing = ends.every(Boolean) ? span > layer * 2.9 || span > layer * .95 && !(core.touched && core.compact) && run.neck() :
             height > (ends.includes('slope') ? slender * widest : layer * .95) &&
             (!ends.some(Boolean) || height > slender * widest || !narrows(run)) && !hidden(run);
-        // As wide as one pass, a tall stroke would still be too slender.
-        if (missing && !rest(run, line)) found.push({...run, limit: line, goal: height > slender * line && !isJoint(core, line) ? wall : line});
+        // As wide as one pass, a tall stroke would still be too slender, and a low one uneven.
+        const goal = height > slender * line && !isJoint(core, line) ? wall : raised(run) ? detail : line;
+        if (missing && !rest(run, line)) found.push({...run, limit: line, goal});
     }
-    return found;
+    // What is slender or narrower than a pass already is among the others.
+    const known = ({core: {index, shape, area}}) => found.some(({members}) => members.some(part => part.index === index && own(part.shape.intersect(shape)).area() > area / 2));
+    const fine = runs.filter(run => raised(run) && run.height > layer * .95 && !hidden(run) && !known(run) && narrower(run, detail) &&
+        !(thinner[run.core.index].length && narrower(run, line)) && !rest(run, detail));
+    return [...found, ...fine.map(run => ({...run, limit: detail, goal: detail, fine: true}))];
 }
 
-// Flat reliefs lower than a layer.
-function lowReliefs(slabs, layer, own) {
+// Flat reliefs lower than a layer. Each one has upright walls, and the face under it goes on around it: a stroke
+// or a block that ends a hair higher than the one beside it is not a relief.
+function lowReliefs(turned, slabs, layer, own) {
     return slabs.flatMap(({section, low, high, step}, index) => {
         const under = slabs[index - 1], above = slabs[index + 1];
         if (!step || !under?.step || high - low > layer * .95) return [];
+        const face = own(own(turned.slice(low - sameLevel)).subtract(section)), top = own(turned.slice(high - (high - low) / 10));
+        const around = shape => widened(shape, layer, own);
         return section.decompose().map(own).map(shape => ({index, shape, area: shape.area(), bounds: shape.bounds()}))
             .filter(({shape, area}) => !(above && own(shape.intersect(above.section)).area() > area * .05) &&
-                own(shape.intersect(under.section)).area() > area / 2 && area < under.section.area() * .9)
+                own(shape.intersect(under.section)).area() > area / 2 && area < under.section.area() * .9 &&
+                own(shape.intersect(top)).area() > area * .9 && own(face.intersect(around(shape))).area() > (around(shape).area() - area) * .4)
             .map(part => ({height: high - low, members: [part]}));
     });
 }
 
+// A union keeps the texts it was made of, and each one has its own size.
+function textAt({texts = []}, {min, max}) {
+    const middle = min.map((value, axis) => (value + max[axis]) / 2), volume = box => axes.reduce((product, axis) => product * (box.max[axis] - box.min[axis]), 1);
+    const inside = texts.map((box, text) => ({box, text}))
+        .filter(({box}) => axes.every(axis => middle[axis] > box.min[axis] - .05 && middle[axis] < box.max[axis] + .05));
+    return inside.sort((a, b) => volume(a.box) - volume(b.box))[0]?.text;
+}
+
 // What does not print well in one piece of the work, for each solid and each text.
 function weakPlaces(kernel, piece, sources, objects, limits, most) {
-    const {CrossSection} = kernel, {line, layer} = limits;
+    const {CrossSection} = kernel, {line, wall, layer} = limits;
     // The kernel cuts across Z, so everything is turned upright.
     const upright = solid => solid.rotate(90, 0, 0);
     return withSections(own => {
         const turned = own(upright(piece.solid));
         const slabs = slabsOf(piece.mesh, piece.box, layer, most).map(slab => ({...slab, section: own(turned.slice(slab.level))}));
+        // What hangs in the air with a flat face below is meant to stand on something.
+        slabs[0].based = piece.flying && !slabs[0].slanted;
         const solids = sources.map(source => ({...source, turned: own(upright(source.solid)), cuts: new Map()}));
         // A long text has many strokes on the same level.
         const cutOf = ({turned: solid, cuts}, index) => {
@@ -495,13 +528,6 @@ function weakPlaces(kernel, piece, sources, objects, limits, most) {
         };
         const boxesOf = members => boxUnion(members.map(({index, bounds: {min, max}}) => (
             {min: [min[0], slabs[index].low, -max[1]], max: [max[0], slabs[index].high, -min[1]]})));
-        // A union keeps the texts it was made of, and each one has its own size.
-        const textIn = ({index}, {min, max}) => {
-            const middle = min.map((value, axis) => (value + max[axis]) / 2), volume = box => axes.reduce((product, axis) => product * (box.max[axis] - box.min[axis]), 1);
-            const inside = (objects[index].texts || []).map((box, text) => ({box, text}))
-                .filter(({box}) => axes.every(axis => middle[axis] > box.min[axis] - .05 && middle[axis] < box.max[axis] + .05));
-            return inside.sort((a, b) => volume(a.box) - volume(b.box))[0]?.text;
-        };
         const meshOfAll = members => {
             const shapes = new Map();
             for (const {index, shape} of members) shapes.set(index, [...shapes.get(index) || [], shape]);
@@ -526,14 +552,16 @@ function weakPlaces(kernel, piece, sources, objects, limits, most) {
             return growth;
         };
         const places = new Map();
-        for (const run of [...weakRuns(kernel, turned, slabs, limits, own), ...lowReliefs(slabs, layer, own)]) {
-            const owner = ownerOf(run.core || run.members[0]), text = textIn(owner, boxesOf(run.members)), key = [!run.core, owner.index, text].join();
-            if (!places.has(key)) places.set(key, {owner, text, relief: !run.core, runs: []});
+        for (const run of [...weakRuns(kernel, turned, slabs, limits, own), ...lowReliefs(turned, slabs, layer, own)]) {
+            const owner = ownerOf(run.core || run.members[0]), object = objects[owner.index], text = textAt(object, boxesOf(run.members));
+            // One size fits a whole text. Elsewhere the ticks that come out uneven are not the parts that go missing.
+            const apart = !!run.fine && !object.letters && text === undefined, key = [!run.core, owner.index, text, apart].join();
+            if (!places.has(key)) places.set(key, {owner, text, apart, relief: !run.core, runs: []});
             places.get(key).runs.push(run);
         }
-        return [...places.values()].map(({owner, text, relief, runs}) => {
+        return [...places.values()].map(({owner, text, apart, relief, runs}) => {
             const members = runs.flatMap(run => run.members);
-            const place = {objects: [owner.index], text, mesh: meshOfAll(members), box: boxesOf(members)};
+            const place = {objects: [owner.index], text, apart, mesh: meshOfAll(members), box: boxesOf(members)};
             if (relief) return {type: 'shallow', ...place, height: Math.min(...runs.map(({height}) => height))};
 
             const {box: {min, max}} = owner, [{core: part}] = runs;
@@ -541,14 +569,14 @@ function weakPlaces(kernel, piece, sources, objects, limits, most) {
             // A pin or a sheet, thin from bottom to top: only making it wider helps.
             const plain = !objects[owner.index].letters && drawn.numContour() === 1 && drawn.area() > own(drawn.hull()).area() * .95 &&
                 part.area > drawn.area() * .8 && runs.some(({span}) => span > (max[1] - min[1]) * .9);
-            const limit = Math.max(...runs.map(run => run.limit));
-            if (plain) return {type: 'small', ...place, limit, width: passingWidth(limit, width => holdsDisc(part.shape, width)) * printCheckTolerance};
+            const limit = Math.max(...runs.map(run => run.limit)), lost = runs.some(run => run.limit === line);
+            if (plain) return {type: 'small', ...place, limit, lost, width: passingWidth(limit, width => holdsDisc(part.shape, width)) * printCheckTolerance};
             const strokes = strokesOf(kernel, slabs, runs), {letters, texts} = objects[owner.index];
-            // Up to two passes there is room to spare, up to one there is none.
-            if (strokes.growth && strokes.limit === line && (letters || text !== undefined)) {
+            // Up to two passes there is room to spare, up to less there is none.
+            if (strokes.growth && strokes.limit < wall && (letters || text !== undefined)) {
                 strokes.growth = grownText(runs, strokes.growth, letters ? owner.box : texts[text]);
             }
-            return {type: 'thin', ...place, ...strokes, lost: runs.some(run => run.limit === line), rests: runs.every(({ends}) => ends.some(Boolean)), span: Math.max(max[0] - min[0], max[2] - min[2])};
+            return {type: 'thin', ...place, ...strokes, lost, fine: runs.every(run => run.fine), rests: runs.every(({ends}) => ends.some(Boolean)), span: Math.max(max[0] - min[0], max[2] - min[2])};
         });
     });
 }
@@ -588,9 +616,9 @@ function strokesOf(kernel, slabs, runs) {
 function mergedPlaces(places) {
     const merged = new Map();
     for (const place of places) {
-        const key = [place.type, place.objects[0], place.text].join(), known = merged.get(key);
+        const key = [place.type, place.objects[0], place.text, place.apart].join(), known = merged.get(key);
         merged.set(key, !known ? place : {
-            ...((place.growth || 0) > (known.growth || 0) ? place : known), lost: known.lost || place.lost,
+            ...((place.growth || 0) > (known.growth || 0) ? place : known), lost: known.lost || place.lost, fine: known.fine && place.fine,
             width: Math.min(known.width, place.width), height: Math.min(known.height, place.height),
             mesh: joinMeshes([known.mesh, place.mesh]), box: boxUnion([known.box, place.box])
         });
@@ -655,7 +683,8 @@ function roomOnBed(points, [width, , depth], round) {
 }
 
 // Width, height and depth of the bed, in this order. A round bed is as wide as its diameter.
-function checkProject(kernel, objects, {nozzle, bed, round}) {
+// Past the angle, counted from an upright wall, a face needs something under it.
+function checkProject(kernel, objects, {nozzle, bed, round, angle}) {
     const {Manifold} = kernel, limits = printerLimits(nozzle), {layer} = limits;
     return withSections(own => {
         const notices = new Map();
@@ -686,9 +715,9 @@ function checkProject(kernel, objects, {nozzle, bed, round}) {
 
         const work = own(Manifold.union(full.flatMap(({solid}) => shellsOf(kernel, solid, own).map(shell => shell.solid))));
         const pieces = shellsOf(kernel, work, own).map(({solid, box}) => {
-            const {vertProperties, triVerts, runIndex, runOriginalID} = solid.getMesh();
-            const sources = [...runOriginalID].filter((_, run) => runIndex[run + 1] > runIndex[run]).map(id => id - first);
-            return {solid, box, mesh: {positions: vertProperties, indices: triVerts}, objects: [...new Set(sources)]};
+            const {vertProperties, triVerts, runIndex, runOriginalID} = solid.getMesh(), sources = new Uint32Array(triVerts.length / 3);
+            runOriginalID.forEach((id, run) => sources.fill(id - first, runIndex[run] / 3, runIndex[run + 1] / 3));
+            return {solid, box, mesh: {positions: vertProperties, indices: triVerts}, sources, objects: [...new Set(sources)].sort((a, b) => a - b)};
         });
 
         // Letters and drawings leave small gaps on purpose, so only a true contact counts between
@@ -702,36 +731,65 @@ function checkProject(kernel, objects, {nozzle, bed, round}) {
                 const b = pieces[other], meant = drawn(a, b), reach = meant ? closedGap : nearGap;
                 if (!boxesWithin(a.box, b.box, reach)) continue;
                 const gap = a.solid.minGap(b.solid, reach);
-                if (gap < reach) contacts.push({between: [index, other], gap, meant, ...closestContact(a.solid, b.solid, gap, own)});
+                // Farther apart the kernel answers with the reach itself, in single precision.
+                if (gap < Math.fround(reach)) contacts.push({between: [index, other], gap, meant, ...closestContact(a.solid, b.solid, gap, own)});
             }
         });
         const firm = ({gap, width}) => gap <= closedGap && width >= firmContact;
         const group = groupsOf(pieces.length, contacts.filter(firm).map(({between}) => between));
         const groups = [...new Set(group)].map(id => {
             const members = pieces.filter((_, index) => group[index] === id);
-            return {id, box: boxUnion(members.map(({box}) => box)), mesh: joinMeshes(members.map(({mesh}) => mesh)),
+            return {id, members, box: boxUnion(members.map(({box}) => box)), mesh: joinMeshes(members.map(({mesh}) => mesh)),
                 solids: members.map(({solid}) => solid), volume: members.reduce((sum, {solid}) => sum + volumeOf(solid), 0),
-                objects: [...new Set(members.flatMap(piece => piece.objects))]};
+                objects: [...new Set(members.flatMap(piece => piece.objects))].sort((a, b) => a - b)};
         });
-        const linked = new Set(), closest = new Map();
-        for (const contact of contacts) {
-            const ids = contact.between.map(index => group[index]).sort((a, b) => a - b);
-            if (ids[0] === ids[1] || contact.meant) continue;
-            ids.forEach(id => linked.add(id));
-            const key = ids.join(), known = closest.get(key);
-            if (!known || contact.gap < known.gap) closest.set(key, contact);
-        }
-        for (const {between, gap, direction, point} of [...closest.values()].sort((a, b) => a.gap - b.gap)) {
-            // Of the two, the smaller piece is the one to move.
-            const [{objects: movable, mesh, box}] = between.map(index => groups.find(({id}) => id === group[index]))
-                .sort((a, b) => a.volume - b.volume);
-            report(gap > closedGap ? 'near' : 'touch', {objects: movable, gap, direction, point, mesh, box});
-        }
 
         // The lowest point rests on the printer. A solid that sinks under the plane is not cut:
         // it comes out whole and lifts everything else.
         const sunk = groups.filter(({box}) => box.min[1] < -layer / 2);
         const floor = sunk.length ? 0 : Math.min(...groups.map(({box}) => box.min[1]));
+        // What neither rests there nor touches something that does is in the air.
+        const chain = groupsOf(pieces.length, contacts.filter(({gap}) => gap <= closedGap).map(({between}) => between));
+        const held = new Set(chain.filter((_, index) => pieces[index].box.min[1] - floor <= layer / 2));
+        pieces.forEach((piece, index) => { piece.flying = !held.has(chain[index]); });
+        const flying = groups.filter(({members: [piece]}) => piece.flying);
+
+        const closest = new Map();
+        for (const contact of contacts) {
+            const ids = contact.between.map(index => group[index]).sort((a, b) => a - b);
+            if (ids[0] === ids[1] || contact.meant) continue;
+            const key = ids.join(), known = closest.get(key);
+            if (!known || contact.gap < known.gap) closest.set(key, contact);
+        }
+        for (const {between, gap, direction, point} of [...closest.values()].sort((a, b) => a.gap - b.gap)) {
+            // Of the two, the smaller piece is the one to move.
+            const pair = between.map(index => groups.find(({id}) => id === group[index])).sort((a, b) => a.volume - b.volume);
+            const [{objects: movable, mesh, box}] = pair;
+            // In the air it matters more what is missing under a piece.
+            if (gap > closedGap && pair.some(piece => flying.includes(piece))) continue;
+            report(gap > closedGap ? 'near' : 'touch', {objects: movable, gap, direction, point, mesh, box});
+        }
+        const apart = new Map();
+        for (const piece of flying) {
+            const text = piece.objects.length > 1 ? undefined : textAt(objects[piece.objects[0]], piece.box), key = [...piece.objects, 'text', text].join();
+            apart.set(key, [...apart.get(key) || [], {...piece, text}]);
+        }
+        for (const list of apart.values()) {
+            const [{objects: members, text}] = list, box = boxUnion(list.map(piece => piece.box)), ids = list.map(({id}) => id);
+            const others = groups.filter(({id}) => !ids.includes(id)).flatMap(piece => piece.members);
+            const fall = fallOf(list.flatMap(piece => piece.members), others, box, floor);
+            // A whole solid can go down. What hangs over a part of its own solid would take it along.
+            const whole = !members.includes(fall.onto) &&
+                groups.every(({objects: sources, members: [{flying: up}]}) => up || !sources.some(index => members.includes(index)));
+            // It could also belong to a solid at its side.
+            const [beside] = !whole ? [] : [...closest.values()].flatMap(({between, gap, direction}) => {
+                const pair = between.map(index => groups.find(({id}) => id === group[index])), other = pair.find(piece => !flying.includes(piece));
+                return other && pair.some(({id}) => ids.includes(id)) && gap > closedGap && Math.abs(direction[1]) < .7 ? [{gap, objects: other.objects}] : [];
+            }).sort((a, b) => a.gap - b.gap);
+            report(whole ? 'floating' : 'hanging', {
+                objects: members, text, box, mesh: joinMeshes(list.map(({mesh}) => mesh)), beside, ...fall
+            });
+        }
         for (const piece of sunk) {
             const under = piece.solids.map(solid => own(solid.trimByPlane({x: 0, y: -1, z: 0}, 0))).filter(solid => !solid.isEmpty());
             report('below', {objects: piece.objects, depth: -piece.box.min[1], lifts: sunk.length < groups.length,
@@ -739,9 +797,8 @@ function checkProject(kernel, objects, {nozzle, bed, round}) {
         }
         const roomFor = list => roomOnBed(own(Manifold.hull(list)).getMesh().vertProperties, bed, round);
         const sizeOf = ({min, max}) => axes.map(axis => max[axis] - min[axis]);
-        for (const {id, box, mesh, solids: list, objects: members} of groups) {
-            const size = sizeOf(box), height = box.min[1] - floor;
-            if (height > layer / 2 && !linked.has(id)) report('floating', {objects: members, height, mesh, box});
+        for (const {box, mesh, solids: list, objects: members} of groups) {
+            const size = sizeOf(box);
             if (size[1] > bed[1] + sameLevel || !roomFor(list)) report('large', {objects: members, size, mesh, box});
             if (size[1] < layer - sameLevel / 2) report('low', {objects: members, height: size[1], mesh, box});
         }
@@ -753,7 +810,9 @@ function checkProject(kernel, objects, {nozzle, bed, round}) {
         const weak = pieces.filter(({box: {min, max}}) => max[1] - min[1] >= layer - sameLevel / 2).flatMap(piece =>
             weakPlaces(kernel, piece, full.filter(({index}) => piece.objects.includes(index)), objects, limits, most));
         for (const {type, ...place} of mergedPlaces(weak)) report(type, place);
+        const columns = {...columnsOf(facesFrom(pieces), box, closedGap, cellOf(box, supportLines, finestCell)), floor, layer};
         return {
+            columns, supports: supportsOf(columns, angle),
             pieces: groups.map(({box: around, mesh, objects: sources}) => ({box: around, mesh, objects: sources})),
             size: sizeOf(box), bed: {...room || {turn: 0, center: [0, 2].map(axis => (box.min[axis] + box.max[axis]) / 2)}, floor, fits: !!room && !notices.has('large')},
             notices: listed(notices)
@@ -761,14 +820,17 @@ function checkProject(kernel, objects, {nozzle, bed, round}) {
     });
 }
 
-const noticeOrder = ['hole', 'near', 'touch', 'floating', 'below', 'large', 'spread', 'small', 'low', 'thin', 'shallow', 'loose', 'unchecked'];
+const noticeOrder = ['hole', 'floating', 'hanging', 'below', 'large', 'spread', 'near', 'touch', 'small', 'low', 'thin', 'shallow', 'loose', 'unchecked'];
+// These come out wrong, or not at all. Everything else can be printed, and is only worth a look.
+const alwaysWrong = ['hole', 'floating', 'hanging', 'large', 'low', 'shallow'];
 
 // Strokes need a different remedy for each drawing, so every solid and every text has its own line.
 function listed(notices) {
-    return noticeOrder.filter(type => notices.has(type)).flatMap(type => {
-        const places = notices.get(type);
-        return type === 'thin' ? places.map(place => ({type, places: [place]})) : [{type, places}];
-    });
+    const rows = noticeOrder.filter(type => notices.has(type)).flatMap(type => [true, false].flatMap(wrong => {
+        const places = notices.get(type).filter(({lost, lifts}) => (alwaysWrong.includes(type) || !!lost || !!lifts) === wrong);
+        return type === 'thin' ? places.map(place => ({type, wrong, places: [place]})) : places.length ? [{type, wrong, places}] : [];
+    }));
+    return rows.sort((a, b) => b.wrong - a.wrong);
 }
 
 // Narrowest stroke of the same text in different weights, to compare the sizes they need.

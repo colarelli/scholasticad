@@ -91,17 +91,44 @@ body.print-check-open #draw-area #pyramid-settings-exit-area { left: 50%; }
     text-transform: uppercase;
 }
 
+/* Red comes out wrong, yellow is worth a look, blue is a forecast. The headings say it also without colours. */
+.print-check-level { --level: #ffb300; --level-shown: #fff6df; margin-bottom: 10px; }
+.print-check-level[data-level="fix"] { --level: #d3302f; --level-shown: #fdeeee; }
+.print-check-level[data-level="supports"] { --level: #2f6fed; --level-shown: #edf3ff; }
+
+.print-check-sign {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin-inline-end: 6px;
+    background: var(--level);
+    clip-path: polygon(50% 4%, 100% 96%, 0 96%);
+    color: #24292f;
+    font: 700 11px/18px Arial, sans-serif;
+    letter-spacing: 0;
+    text-align: center;
+    vertical-align: -3px;
+}
+
+[data-level="fix"] .print-check-sign { border-radius: 50%; clip-path: none; color: #fff; line-height: 16px; }
+
+.print-check-angle { display: grid; grid-template-columns: auto 1fr 45%; align-items: center; gap: 6px; margin-bottom: 8px; }
+#print-check-panel .print-check-angle label { font: inherit; }
+#print-check-panel .print-check-angle .ss-reference-info { position: static; justify-self: start; margin: 0; padding: 0; }
+.print-check-angle .inspector-thumb-value { min-width: 0; }
+#print-check-panel #print-check-angle-note { margin-bottom: 8px; }
+
 #print-check-panel ul { padding: 0; list-style: none; }
 
 #print-check-panel li {
     margin-bottom: 8px;
     padding: 9px 10px 9px 11px;
     border: 1px solid var(--cad-divider);
-    border-inline-start: 5px solid #ff6a13;
+    border-inline-start: 5px solid var(--level);
     border-radius: 4px;
 }
 
-#print-check-panel li.is-shown { background: #fff3ea; border-color: #ff6a13; }
+#print-check-panel li.is-shown { background: var(--level-shown); border-color: var(--level); }
 #print-check-panel li > div { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 #print-check-panel li > p { margin-top: 3px; }
 #print-check-panel li > small { display: block; margin-top: 3px; color: #4b5563; font-size: 12px; }
