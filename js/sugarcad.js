@@ -15944,6 +15944,24 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		return !(keyCode === 83 && (event.ctrlKey || event.metaKey));
 	}
 
+	var barCommands = ".navbar a, .navbar button, #sidebar .but";
+
+	// The browser turns Enter into a click on the command that has the focus. The scene lets it through only for the
+	// commands of the bars, and only where the mouse could press them: not when they are off or under an open window.
+	// A key still held down may have just closed the panel of the command. With Shift, Ctrl or Alt, the window that
+	// opens would hide their release from the scene.
+	function pressesBarCommand(event){
+		var command = event.target;
+		if(event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !$(command).is(barCommands)){
+			return false;
+		}
+		// Space may have scrolled it away.
+		command.scrollIntoView({block: "nearest"});
+		var box = command.getBoundingClientRect();
+		var above = document.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+		return command.contains(above.find(function(element){ return !element.closest("#toast-container"); }));
+	}
+
 	$scope.onKeyDown = function(event){
 		if($scope.showArchPanelFlag || $scope.showLinePanelFlag) return;
 		if($("#align-panel").hasClass("on") || $("#replica-panel").hasClass("on")){
@@ -15974,7 +15992,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 		switch ( event.keyCode ) {
 			case 13 : // ENTER
-				if(!$(event.target).hasClass("ace_text-input")){
+				if(!$(event.target).hasClass("ace_text-input") && !pressesBarCommand(event)){
 					event.preventDefault();
 					event.stopPropagation();
 				}
@@ -18566,6 +18584,13 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	window.addEventListener( 'resize', $scope.onWindowResize, false );
 	window.addEventListener( 'keydown', $scope.onKeyDown, false );
 	window.addEventListener( 'keyup', $scope.onKeyUp, false );
+	// The scene cancels the press of the mouse, so the last command pressed would keep the focus and Enter would repeat it.
+	window.addEventListener( 'pointerdown', function(event){
+		var focused = document.activeElement;
+		if($(focused).is(barCommands) && !focused.contains(event.target)){
+			focused.blur();
+		}
+	}, true );
 
 	window.addEventListener( 'touchstart', $scope.onWindowMouseDown, false );
 	window.addEventListener( 'touchend', $scope.onWindowMouseUp, false );
