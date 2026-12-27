@@ -10940,23 +10940,23 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		$scope.$broadcast("$$rebind::historyBurp");
 	}
 
-	// The parts of the open project, as the last file opened or saved holds them. An empty part has nothing to lose.
-	var partsOnFile = [];
+	// Use a common empty value so deleting the last saved item counts, but adding and removing it on a blank plane does not.
 	function projectParts(){
 		var images = $scope.backgroundImages || {};
 		return [
 			$scope.sceneObjects.length ? $scope.history.states[$scope.history.actualState] : null,
 			$scope.projectJournalEntries.length ? $scope.projectJournalEntries : null,
-			images.horizontal,
-			images.vertical,
+			images.horizontal || null,
+			images.vertical || null,
 			// The original size is noted by the CAD when the image arrives: it is not an edit.
 			images.horizontal || images.vertical ? JSON.stringify($scope.imageSettings, function(key, value){ return key === 'originalGridSize' ? undefined : value; }) : null
 		];
 	}
+	var partsOnFile = projectParts();
 	$scope.markProjectOnFile = function(){ partsOnFile = projectParts(); };
 	// notSaved cannot tell: it stays true after a save.
 	$scope.hasWorkNotOnFile = function(){
-		return projectParts().some(function(part, index){ return part && part !== partsOnFile[index]; });
+		return projectParts().some(function(part, index){ return part !== partsOnFile[index]; });
 	};
 
 	// The backgrounds belong to the project: those of the one before leave with it.

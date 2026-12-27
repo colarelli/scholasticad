@@ -439,6 +439,22 @@ test('opening a project and starting a new one say when work is lost', {timeout:
         assert.equal(question, leaving);
         await says([]);
     });
+
+    await t.test('deleting the last saved solid counts until Undo or a full save', async () => {
+        await open('Cubo.spj', plain);
+        await edit('main.selectedObjects = [main.sceneObjects[0]]; main.selectObjects()');
+        await page.keyboard.press('Delete');
+        await page.waitForFunction(() => !main.sceneObjects.length);
+        page.messages.length = 0;
+        await reaches(1);
+        await says([project]);
+        await step('Control+z', 0);
+        await says([]);
+        await step('Control+Shift+Z', 1);
+        await says([project]);
+        await edit('main.exportSPJ(false)');
+        await says([]);
+    });
     assert.deepEqual(page.messages, [], 'no other question');
     assert.deepEqual(page.errors, []);
 });
