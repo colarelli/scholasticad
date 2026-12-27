@@ -12453,7 +12453,8 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
         window.ScholastiCADSetSquareWorker?.invalidateCSG();
 		
 		// An edit open in the Settings panel has no History step until it closes.
-		var losesWork = $scope.activeContextualTool === "settings" || $scope.hasWorkNotOnFile() || $scope.journalHasMeaningfulDraft();
+		var losesWork = $scope.hasWorkNotOnFile() || $scope.journalHasMeaningfulDraft() ||
+			($scope.activeContextualTool === "settings" && $scope.hasPendingSettingsEdit());
 		
 		if(confirm(ScholastiCADI18n.t(losesWork ? "project.new.confirmWithUnsavedChanges" : "project.new.confirmEmptyOrClean"))){
 			// The printer belongs to this computer, not to the project.

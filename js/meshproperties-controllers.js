@@ -481,6 +481,19 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		pendingEdit = {solid: $scope.actualObject, step: currentStep()};
 	}
 
+	function needsHistoryStep(edit){
+		return !!edit && edit.step === currentStep() && $scope.$parent.sceneObjects.includes(edit.solid);
+	}
+
+	function drawingChanged(){
+		return !!drawingSettings && drawingSettings.edited && drawingSettings.initial !== drawingState(drawingSettings.mesh);
+	}
+
+	// A confirmation can be cancelled. Inspect the edit without closing the form or committing a step.
+	$scope.$parent.hasPendingSettingsEdit = function(){
+		return needsHistoryStep(pendingEdit) || drawingChanged();
+	};
+
 	// A new field empties a value beyond its limits. Puts back what the form was filled with.
 	function restoreEmptied(form, filled){
 		Object.keys(filled).forEach(function(key){
@@ -1968,7 +1981,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 
 	function finishDrawingSettings(immediate){
 		if(!drawingSettings) return false;
-		var changed = drawingSettings.edited && drawingSettings.initial !== drawingState(drawingSettings.mesh);
+		var changed = drawingChanged();
 		if(immediate){
 			if(changed) $scope.$parent.initHistory(undefined, undefined, {commitImmediately: true});
 			drawingSettings.initial = drawingState(drawingSettings.mesh);
@@ -2014,7 +2027,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		$scope.actualObject = null;
 		if(closingAfterMeasurementConversion || finishDrawingSettings() || !edit) return;
 		// A step written since then already holds the edit. Undo has taken it away, together with its solid.
-		if(edit.step === currentStep() && $scope.$parent.sceneObjects.includes(edit.solid)) $scope.$parent.initHistory();
+		if(needsHistoryStep(edit)) $scope.$parent.initHistory();
 	});
 	
 	$scope.$on("pointToMesh",function(event,args){

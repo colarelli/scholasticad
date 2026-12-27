@@ -280,7 +280,7 @@ test('a new project has nothing of the one before', {timeout: 40_000}, async t =
     assert.deepEqual(page.errors, []);
 });
 
-test('opening a project and starting a new one say when work is lost', {timeout: 60_000}, async t => {
+test('opening a project and starting a new one say when work is lost', {timeout: 90_000}, async t => {
     t.afterEach(release);
     const [plainly, losing, saving] = ['Importa e chiudi', 'Apri senza salvare', 'Salva ed esporta progetto'];
     const project = 'Questo progetto prenderà il posto di quello aperto, che ha modifiche non salvate in un file.';
@@ -427,6 +427,17 @@ test('opening a project and starting a new one say when work is lost', {timeout:
         await says([]);
         await paint();
         await says([project]);
+    });
+
+    await t.test('looking at Proprietà alone does not put a saved project at risk', async () => {
+        await open('Cubo.spj', plain);
+        await edit('main.selectedObjects = [main.sceneObjects[0]]; main.selectObjects()');
+        await page.locator('button[data-tool="settings"]:visible').first().click();
+        await page.locator('#pyramid-width-value-v1').waitFor();
+        const question = await startNew('dismiss');
+        await page.locator('#mesh-properties-box .pyramid-inspector-v2-back').click();
+        assert.equal(question, leaving);
+        await says([]);
     });
     assert.deepEqual(page.messages, [], 'no other question');
     assert.deepEqual(page.errors, []);
