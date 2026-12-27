@@ -255,6 +255,7 @@
 
 			try {
 				saveAs(blob, fileName+".spj");
+				if(!onlySelected) scope.markProjectOnFile();
 				recordDiagnostic("project_save", { result: "success", operation: "project", sourceArea: "export", format: "spj" });
 			} catch(error) {
 				recordDiagnostic("project_save", { result: "failure", operation: "project", sourceArea: "export", format: "spj", reasonCode: "download" });

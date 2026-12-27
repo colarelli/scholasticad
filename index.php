@@ -4406,6 +4406,13 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 	                        </div>
 						</div>
 						<input type="file" id="importInput" nv-file-select="" uploader="uploader" style="display:none;">
+						<div role="status">
+							<div class="cad-notice" ng-if="openingLosesWork()">
+								<p ng-if="hasWorkNotOnFile()">[[i18n.t('import.unsaved')]]</p>
+								<p ng-if="journalHasMeaningfulDraft()">[[i18n.t('import.unsavedDraft')]]</p>
+								<button type="button" class="btn btn-default" ng-if="hasWorkNotOnFile()" ng-click="saveOpenProject()">[[i18n.t('toolbar.exportProject')]]</button>
+							</div>
+						</div>
 						<div ng-if="formatSelected == 'srelief'" aria-live="polite">
                             <p ng-if="reliefImport.loading">[[i18n.t('overlay.processGeometry')]]</p>
                             <p ng-if="reliefImport.invalid" class="alert alert-warning">[[i18n.t('import.srelief.invalid')]]</p>
@@ -4488,7 +4495,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 			        </div>
 			         <div class="modal-footer">
 			            <button class="btn btn-default" type="button" ng-click="cancel()" data-sch-i18n-text="import.cancel">[[i18n.t('import.cancel')]]</button>
-			            <button ng-class=":importBurp:{'btn':true,'btn-primary':true,'disabled':uploader.queue.length <= 0}" type="button" ng-click="upload()" ng-disabled="formatSelected == 'srelief' &amp;&amp; !reliefImport.build" data-sch-i18n-text="import.confirm">[[i18n.t('import.confirm')]]</button>
+			            <button ng-class=":importBurp:{'btn':true,'btn-primary':true,'disabled':uploader.queue.length <= 0}" type="button" id="importConfirm" ng-click="upload()" ng-disabled="formatSelected == 'srelief' &amp;&amp; !reliefImport.build" data-sch-i18n-text="import.confirm">[[i18n.t(openingLosesWork() ? 'import.openWithoutSaving' : 'import.confirm')]]</button>
 			        </div>			    
 				</script>
 <script id="shareUrlModal.html" type="text/ng-template">

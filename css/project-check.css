@@ -120,7 +120,12 @@ body.print-check-open #draw-area #pyramid-settings-exit-area { left: 50%; }
 
 #print-check-panel ul { padding: 0; list-style: none; }
 
-#print-check-panel li {
+/* Other windows show their notices in the same way. */
+.cad-notice { --level: #ffb300; color: #24292f; font-weight: 400; }
+.cad-notice p { margin: 0 0 8px; }
+
+#print-check-panel li,
+.cad-notice {
     margin-bottom: 8px;
     padding: 9px 10px 9px 11px;
     border: 1px solid var(--cad-divider);
@@ -133,7 +138,8 @@ body.print-check-open #draw-area #pyramid-settings-exit-area { left: 50%; }
 #print-check-panel li > p { margin-top: 3px; }
 #print-check-panel li > small { display: block; margin-top: 3px; color: #4b5563; font-size: 12px; }
 
-#print-check-panel .btn {
+#print-check-panel .btn,
+.cad-notice .btn {
     flex: none;
     min-height: 28px;
     margin: 0;
@@ -147,8 +153,10 @@ body.print-check-open #draw-area #pyramid-settings-exit-area { left: 50%; }
     text-transform: none;
 }
 
-#print-check-panel .btn:hover:enabled { background: var(--cad-active); }
-#print-check-panel :is(button, .btn):focus-visible { outline: 2px solid var(--cad-focus) !important; outline-offset: 1px; }
+#print-check-panel .btn:hover:enabled,
+.cad-notice .btn:hover:enabled { background: var(--cad-active); }
+#print-check-panel :is(button, .btn):focus-visible,
+.cad-notice .btn:focus-visible { outline: 2px solid var(--cad-focus) !important; outline-offset: 1px; }
 #print-check-panel .btn:disabled { opacity: .55; }
 
 #print-check-panel .print-check-limits { margin-top: 10px; color: #4b5563; font-size: 12px; }

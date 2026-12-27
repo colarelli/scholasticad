@@ -10361,66 +10361,10 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 									publishSPJProject(preparedProject);
 									$scope.projectJournalEntries = importedJournalEntries;
+									$scope.modelerSettings.projectName = (file.fileName || "").replace(/\.spj$/i, "");
 
-									// Carica gli sfondi se presenti
-									if(backgrounds){
-										// Inizializza backgroundImages e imageSettings se non esistono
-										if(!$scope.backgroundImages){
-											$scope.backgroundImages = {
-												horizontal: null,
-												vertical: null
-											};
-										}
-										if(!$scope.imageSettings){
-											$scope.imageSettings = {
-												horizontal: {
-													maintainAspectRatio: true,
-													anchor: 'center',
-													opacity: 50
-												},
-												vertical: {
-													maintainAspectRatio: true,
-													anchor: 'center',
-													opacity: 50
-												}
-											};
-										}
-										
-										// Carica gli sfondi orizzontali e verticali
-										if(backgrounds.horizontal){
-											$scope.backgroundImages.horizontal = backgrounds.horizontal;
-										}
-										if(backgrounds.vertical){
-											$scope.backgroundImages.vertical = backgrounds.vertical;
-										}
-										
-										// Carica le impostazioni degli sfondi
-										if(backgrounds.imageSettings){
-											if(backgrounds.imageSettings.horizontal){
-												$scope.imageSettings.horizontal = backgrounds.imageSettings.horizontal;
-											}
-											if(backgrounds.imageSettings.vertical){
-												$scope.imageSettings.vertical = backgrounds.imageSettings.vertical;
-											}
-										}
-										
-										// Applica gli sfondi ai piani dopo un breve delay per assicurarsi che i piani siano inizializzati
-										$timeout(function(){
-											if($scope.backgroundImages.horizontal && $scope.plane2){
-												var horizontalSettings = $scope.imageSettings.horizontal || {maintainAspectRatio: true, anchor: 'center', opacity: 50};
-												if(typeof window.applyTextureToHorizontalPlane === 'function'){
-													window.applyTextureToHorizontalPlane($scope.plane2, $scope.backgroundImages.horizontal, $scope.gridSize, $scope, horizontalSettings);
-												}
-											}
-											if($scope.backgroundImages.vertical && $scope.maxHeightPlane){
-												var verticalSettings = $scope.imageSettings.vertical || {maintainAspectRatio: true, anchor: 'center', opacity: 50};
-												if(typeof window.applyTextureToVerticalPlane === 'function'){
-													window.applyTextureToVerticalPlane($scope.maxHeightPlane, $scope.backgroundImages.vertical, $scope, verticalSettings);
-												}
-											}
-											$scope.render();
-										}, 100);
-									}
+									publishBackgrounds(backgrounds);
+									$scope.markProjectOnFile();
 									
 									if(journalImportSucceeded){
 										resetRuntimeForProjectBoundary();
@@ -10994,6 +10938,49 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		$scope.history = { actualState: 0, states: [prepared.historySnapshot] };
 		$scope.notSaved = false;
 		$scope.$broadcast("$$rebind::historyBurp");
+	}
+
+	// The parts of the open project, as the last file opened or saved holds them. An empty part has nothing to lose.
+	var partsOnFile = [];
+	function projectParts(){
+		var images = $scope.backgroundImages || {};
+		return [
+			$scope.sceneObjects.length ? $scope.history.states[$scope.history.actualState] : null,
+			$scope.projectJournalEntries.length ? $scope.projectJournalEntries : null,
+			images.horizontal,
+			images.vertical,
+			// The original size is noted by the CAD when the image arrives: it is not an edit.
+			images.horizontal || images.vertical ? JSON.stringify($scope.imageSettings, function(key, value){ return key === 'originalGridSize' ? undefined : value; }) : null
+		];
+	}
+	$scope.markProjectOnFile = function(){ partsOnFile = projectParts(); };
+	// notSaved cannot tell: it stays true after a save.
+	$scope.hasWorkNotOnFile = function(){
+		return projectParts().some(function(part, index){ return part && part !== partsOnFile[index]; });
+	};
+
+	// The backgrounds belong to the project: those of the one before leave with it.
+	function publishBackgrounds(backgrounds){
+		var defaults = function(){ return { maintainAspectRatio: true, anchor: 'center', opacity: 50 }; };
+		window.removeBackgroundImagePlane($scope, 'imagePlane');
+		window.removeBackgroundImagePlane($scope, 'verticalImagePlane');
+		$scope.imagePreviews = null;
+		$scope.backgroundImages = backgrounds && {
+			horizontal: backgrounds.horizontal || null,
+			vertical: backgrounds.vertical || null
+		};
+		$scope.imageSettings = backgrounds && {
+			horizontal: backgrounds.imageSettings?.horizontal || defaults(),
+			vertical: backgrounds.imageSettings?.vertical || defaults()
+		};
+		if(!backgrounds) return;
+		// At startup the planes may not be ready yet.
+		$timeout(function(){
+			var images = $scope.backgroundImages || {}, settings = $scope.imageSettings || {};
+			if(images.horizontal) window.applyTextureToHorizontalPlane($scope.plane2, images.horizontal, $scope.gridSize, $scope, settings.horizontal);
+			if(images.vertical) window.applyTextureToVerticalPlane($scope.maxHeightPlane, images.vertical, $scope, settings.vertical);
+			$scope.render();
+		}, 100);
 	}
 
 	$scope.loadObject = function(obj, historyRecord){
@@ -12464,24 +12451,15 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	$scope.newProject = function(){
 		$scope.cancelLessonCameraMotion?.();
         window.ScholastiCADSetSquareWorker?.invalidateCSG();
-		sugarcadApp.savedProject = localStorageService.get("project");
-		sugarcadApp.scene = localStorageService.get("scene");
 		
-		var go = false;
+		// An edit open in the Settings panel has no History step until it closes.
+		var losesWork = $scope.activeContextualTool === "settings" || $scope.hasWorkNotOnFile() || $scope.journalHasMeaningfulDraft();
 		
-		if(($scope.isDefined(sugarcadApp.scene)) || ($scope.isDefined(sugarcadApp.savedProject))){
-			if($scope.notSaved){
-				go = confirm(ScholastiCADI18n.t("project.new.confirmWithUnsavedChanges"));
-			}else{
-				go = confirm(ScholastiCADI18n.t("project.new.confirmEmptyOrClean"));
-			}
-		}else{
-			go = confirm(ScholastiCADI18n.t("project.new.confirmEmptyOrClean"));
-		}
-		
-		if(go){
-			localStorageService.clearAll();
+		if(confirm(ScholastiCADI18n.t(losesWork ? "project.new.confirmWithUnsavedChanges" : "project.new.confirmEmptyOrClean"))){
+			// The printer belongs to this computer, not to the project.
+			localStorageService.clearAll("(?!printer$)");
 			$scope.projectJournalEntries = [];
+			publishBackgrounds(null);
 			$scope.journalComposerExpanded = true;
 			resetJournalSnapshotSelection();
 			$scope.notSaved = true;
@@ -12524,6 +12502,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			}
 			
 			$scope.initHistory();
+			$scope.markProjectOnFile();
 			$scope.camera.position.set( 0, 200, 400 );
 
 			$scope.camera.lookAt( new THREE.Vector3() ); 
@@ -19291,65 +19270,8 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 									publishSPJProject(preparedProject);
 									$scope.projectJournalEntries = importedJournalEntries;
 
-									// Carica gli sfondi se presenti
-									if(backgrounds){
-										// Inizializza backgroundImages e imageSettings se non esistono
-										if(!$scope.backgroundImages){
-											$scope.backgroundImages = {
-												horizontal: null,
-												vertical: null
-											};
-										}
-										if(!$scope.imageSettings){
-											$scope.imageSettings = {
-												horizontal: {
-													maintainAspectRatio: true,
-													anchor: 'center',
-													opacity: 50
-												},
-												vertical: {
-													maintainAspectRatio: true,
-													anchor: 'center',
-													opacity: 50
-												}
-											};
-										}
-										
-										// Carica gli sfondi orizzontali e verticali
-										if(backgrounds.horizontal){
-											$scope.backgroundImages.horizontal = backgrounds.horizontal;
-										}
-										if(backgrounds.vertical){
-											$scope.backgroundImages.vertical = backgrounds.vertical;
-										}
-										
-										// Carica le impostazioni degli sfondi
-										if(backgrounds.imageSettings){
-											if(backgrounds.imageSettings.horizontal){
-												$scope.imageSettings.horizontal = backgrounds.imageSettings.horizontal;
-											}
-											if(backgrounds.imageSettings.vertical){
-												$scope.imageSettings.vertical = backgrounds.imageSettings.vertical;
-											}
-										}
-										
-										// Applica gli sfondi ai piani dopo un breve delay per assicurarsi che i piani siano inizializzati
-										$timeout(function(){
-											if($scope.backgroundImages.horizontal && $scope.plane2){
-												var horizontalSettings = $scope.imageSettings.horizontal || {maintainAspectRatio: true, anchor: 'center', opacity: 50};
-												if(typeof window.applyTextureToHorizontalPlane === 'function'){
-													window.applyTextureToHorizontalPlane($scope.plane2, $scope.backgroundImages.horizontal, $scope.gridSize, $scope, horizontalSettings);
-												}
-											}
-											if($scope.backgroundImages.vertical && $scope.maxHeightPlane){
-												var verticalSettings = $scope.imageSettings.vertical || {maintainAspectRatio: true, anchor: 'center', opacity: 50};
-												if(typeof window.applyTextureToVerticalPlane === 'function'){
-													window.applyTextureToVerticalPlane($scope.maxHeightPlane, $scope.backgroundImages.vertical, $scope, verticalSettings);
-												}
-											}
-											$scope.render();
-										}, 100);
-									}
+									publishBackgrounds(backgrounds);
+									$scope.markProjectOnFile();
 									
 									if(journalImportSucceeded){
 										resetRuntimeForProjectBoundary();
@@ -20055,6 +19977,17 @@ sugarcadApp.controller('importProjectModalController', function ($scope, $uibMod
     	$scope.formatSelected = null;
     	$uibModalInstance.dismiss('cancel');
   	};
+
+    //un progetto prende il posto di quello aperto: gli altri formati si aggiungono
+    $scope.openingLosesWork = function(){
+	return $scope.formatSelected === "spj" && ($scope.hasWorkNotOnFile() || $scope.journalHasMeaningfulDraft());
+    };
+
+    //salva il progetto aperto e passa al comando che apre, perché l'avviso con il suo pulsante sparisce
+    $scope.saveOpenProject = function(){
+	$scope.exportSPJ(false);
+	document.getElementById("importConfirm").focus();
+    };
   	
   	//funzione per rendere leggibile la dimensione del file in termini di bytes, KB, MB o GB
     $scope.formatBytes = function(bytes) {
@@ -20722,6 +20655,19 @@ faceUtils.prototype.getCoplanar = function(maxAngle, geometry, face, clamp, out,
 
 // Funzioni globali per applicare texture ai piani di sfondo
 // Queste funzioni devono essere accessibili sia dal controller che dal contesto principale
+
+// Toglie dalla scena l'immagine di uno dei due piani. Quella che sta ancora arrivando non serve più.
+window.removeBackgroundImagePlane = function(scope, name) {
+	var imagePlane = scope[name];
+	scope[name] = null;
+	scope[name + 'Load'] = null;
+	if(!imagePlane) return;
+	scope.scene.remove(imagePlane);
+	if(imagePlane.material.map) imagePlane.material.map.dispose();
+	imagePlane.material.dispose();
+	imagePlane.geometry.dispose();
+};
+
 window.applyTextureToHorizontalPlane = function(planeMesh, imageData, gridSize, parentScope, settings) {
 	if(!planeMesh || !imageData) {
 		console.log('applyTextureToHorizontalPlane: parametri mancanti', planeMesh, imageData);
@@ -20745,24 +20691,14 @@ window.applyTextureToHorizontalPlane = function(planeMesh, imageData, gridSize, 
 	}
 	
 	// Rimuovi il piano immagine precedente se esiste
-	if(parentScope.imagePlane){
-		parentScope.scene.remove(parentScope.imagePlane);
-		if(parentScope.imagePlane.material && parentScope.imagePlane.material.map){
-			parentScope.imagePlane.material.map.dispose();
-		}
-		if(parentScope.imagePlane.geometry){
-			parentScope.imagePlane.geometry.dispose();
-		}
-		if(parentScope.imagePlane.material){
-			parentScope.imagePlane.material.dispose();
-		}
-		parentScope.imagePlane = null;
-	}
+	window.removeBackgroundImagePlane(parentScope, 'imagePlane');
+	var load = parentScope.imagePlaneLoad = {};
 	
 	var loader = new THREE.TextureLoader();
 	loader.load(
 		imageData,
 		function(texture) {
+			if(parentScope.imagePlaneLoad !== load) return texture.dispose();
 			console.log('Texture caricata con successo per piano orizzontale');
 			
 			// Disabilita il ridimensionamento interno di Three.js
@@ -20906,24 +20842,14 @@ window.applyTextureToVerticalPlane = function(maxHeightPlane, imageData, parentS
 	}
 	
 	// Rimuovi il piano immagine verticale precedente se esiste
-	if(parentScope.verticalImagePlane){
-		parentScope.scene.remove(parentScope.verticalImagePlane);
-		if(parentScope.verticalImagePlane.material && parentScope.verticalImagePlane.material.map){
-			parentScope.verticalImagePlane.material.map.dispose();
-		}
-		if(parentScope.verticalImagePlane.geometry){
-			parentScope.verticalImagePlane.geometry.dispose();
-		}
-		if(parentScope.verticalImagePlane.material){
-			parentScope.verticalImagePlane.material.dispose();
-		}
-		parentScope.verticalImagePlane = null;
-	}
+	window.removeBackgroundImagePlane(parentScope, 'verticalImagePlane');
+	var load = parentScope.verticalImagePlaneLoad = {};
 	
 	var loader = new THREE.TextureLoader();
 	loader.load(
 		imageData,
 		function(texture) {
+			if(parentScope.verticalImagePlaneLoad !== load) return texture.dispose();
 			console.log('Texture caricata con successo per piano verticale');
 			
 			// Disabilita il ridimensionamento interno di Three.js
@@ -21397,19 +21323,7 @@ sugarcadApp.controller('backgroundImageModalController', function ($scope, $uibM
 			removeTextureFromPlane(parentScope.plane2);
 			
 			// Rimuovi anche il piano immagine se esiste
-			if(parentScope.imagePlane){
-				parentScope.scene.remove(parentScope.imagePlane);
-				if(parentScope.imagePlane.material && parentScope.imagePlane.material.map){
-					parentScope.imagePlane.material.map.dispose();
-				}
-				if(parentScope.imagePlane.geometry){
-					parentScope.imagePlane.geometry.dispose();
-				}
-				if(parentScope.imagePlane.material){
-					parentScope.imagePlane.material.dispose();
-				}
-				parentScope.imagePlane = null;
-			}
+			window.removeBackgroundImagePlane(parentScope, 'imagePlane');
 			
 			// Ripristina opacità originale
 			if(parentScope.plane2.material && parentScope.plane2.material._originalOpacity !== undefined){
@@ -21431,19 +21345,7 @@ sugarcadApp.controller('backgroundImageModalController', function ($scope, $uibM
 			removeTextureFromMaxHeightPlane(parentScope.maxHeightPlane);
 			
 			// Rimuovi anche il piano immagine verticale se esiste
-			if(parentScope.verticalImagePlane){
-				parentScope.scene.remove(parentScope.verticalImagePlane);
-				if(parentScope.verticalImagePlane.material && parentScope.verticalImagePlane.material.map){
-					parentScope.verticalImagePlane.material.map.dispose();
-				}
-				if(parentScope.verticalImagePlane.geometry){
-					parentScope.verticalImagePlane.geometry.dispose();
-				}
-				if(parentScope.verticalImagePlane.material){
-					parentScope.verticalImagePlane.material.dispose();
-				}
-				parentScope.verticalImagePlane = null;
-			}
+			window.removeBackgroundImagePlane(parentScope, 'verticalImagePlane');
 		}
 		
 		parentScope.render();

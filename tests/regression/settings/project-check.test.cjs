@@ -369,6 +369,7 @@ test('the printer is asked once, and its bed and nozzle change the answer', {tim
 
     // It belongs to the computer, not to the project.
     assert.doesNotMatch(await page.evaluate(() => JSON.stringify(main.buildSPJData(false))), /nozzle/);
+    await page.locator('[ng-click="newProject()"]:visible').first().click();
     await page.reload();
     await ready(page);
     await work();
