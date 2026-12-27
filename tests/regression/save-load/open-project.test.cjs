@@ -455,6 +455,33 @@ test('opening a project and starting a new one say when work is lost', {timeout:
         await edit('main.exportSPJ(false)');
         await says([]);
     });
+
+    await t.test('changing only the workplane dimensions calls for a new save', async () => {
+        await open('Cubo.spj', plain);
+        await page.locator('[ng-click="openPreferencesModal()"]:visible').first().click();
+        await page.locator('#preferences-workspace-preset').selectOption('2');
+        await page.locator('[data-sch-i18n-text="preferences.save"]:visible').click();
+        await closed();
+        const grid = await page.evaluate(() => main.buildSPJData(false).gridSize);
+        assert.notDeepEqual(grid, plain.gridSize);
+        await says([project]);
+        await edit('main.exportSPJ(false)');
+        await says([]);
+    });
+
+    await t.test('accepting a larger workplane on open sets the baseline, including height', async () => {
+        const gridSize = {w: 350, h: 320};
+        await open('Grande.spj', {...plain, gridSize, maxPlaneHeight: 380});
+        assert.equal(page.messages.length, 1, 'accepted the workplane adjustment');
+        page.messages.pop();
+        assert.deepEqual(await page.evaluate(() => main.buildSPJData(false).gridSize), gridSize);
+        assert.equal(await page.evaluate(() => main.maxPlaneHeight), 380);
+        await says([]);
+        await edit('main.maxPlaneHeight = 390');
+        await says([project]);
+        await edit('main.maxPlaneHeight = 380');
+        await says([]);
+    });
     assert.deepEqual(page.messages, [], 'no other question');
     assert.deepEqual(page.errors, []);
 });

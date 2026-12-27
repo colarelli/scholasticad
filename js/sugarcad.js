@@ -10364,7 +10364,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 									$scope.modelerSettings.projectName = (file.fileName || "").replace(/\.spj$/i, "");
 
 									publishBackgrounds(backgrounds);
-									$scope.markProjectOnFile();
+									markOpenedProject();
 									
 									if(journalImportSucceeded){
 										resetRuntimeForProjectBoundary();
@@ -10941,18 +10941,26 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	}
 
 	// Use a common empty value so deleting the last saved item counts, but adding and removing it on a blank plane does not.
-	function projectParts(){
+	function projectParts(preset){
 		var images = $scope.backgroundImages || {};
 		return [
 			$scope.sceneObjects.length ? $scope.history.states[$scope.history.actualState] : null,
 			$scope.projectJournalEntries.length ? $scope.projectJournalEntries : null,
+			preset ? preset.x : $scope.gridSize.w,
+			preset ? preset.z : $scope.gridSize.h,
+			preset ? preset.y : $scope.maxPlaneHeight,
 			images.horizontal || null,
 			images.vertical || null,
 			// The original size is noted by the CAD when the image arrives: it is not an edit.
 			images.horizontal || images.vertical ? JSON.stringify($scope.imageSettings, function(key, value){ return key === 'originalGridSize' ? undefined : value; }) : null
 		];
 	}
-	var partsOnFile = projectParts();
+	// On startup and project replacement Angular applies the selected preset on the next digest.
+	var partsOnFile;
+	function markOpenedProject(){
+		partsOnFile = projectParts($scope.modelerSettings.selected_preset);
+	}
+	markOpenedProject();
 	$scope.markProjectOnFile = function(){ partsOnFile = projectParts(); };
 	// notSaved cannot tell: it stays true after a save.
 	$scope.hasWorkNotOnFile = function(){
@@ -12503,7 +12511,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			}
 			
 			$scope.initHistory();
-			$scope.markProjectOnFile();
+			markOpenedProject();
 			$scope.camera.position.set( 0, 200, 400 );
 
 			$scope.camera.lookAt( new THREE.Vector3() ); 
@@ -19272,7 +19280,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 									$scope.projectJournalEntries = importedJournalEntries;
 
 									publishBackgrounds(backgrounds);
-									$scope.markProjectOnFile();
+									markOpenedProject();
 									
 									if(journalImportSucceeded){
 										resetRuntimeForProjectBoundary();
