@@ -467,6 +467,27 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 	var drawingGeometryControls = ["manualWidth","manualHeight","junctorWidth","junctorHeight","smoothness",
 		"twisted","twistAngle","twistAxis","taped","taperForce","taperPower","taperNormal","taperDimensions",
 		"bended","bendAngle","bendForce","bendOffset"];
+	// The form is being filled and its fields are settling: what changes there is not an edit.
+	var filling = false;
+	// The last edit without a History step of its own yet.
+	var pendingEdit = null;
+
+	function currentStep(){
+		var history = $scope.$parent.history;
+		return history.states[history.actualState];
+	}
+
+	function noteEdit(){
+		pendingEdit = {solid: $scope.actualObject, step: currentStep()};
+	}
+
+	// A new field empties a value beyond its limits. Puts back what the form was filled with.
+	function restoreEmptied(form, filled){
+		Object.keys(filled).forEach(function(key){
+			if(form[key] === undefined && key in form) form[key] = filled[key];
+			else if(_.isObject(form[key]) && filled[key]) restoreEmptied(form[key], filled[key]);
+		});
+	}
 
 	function canEditDrawing(family, geometry){
 		var parameters = geometry.parameters;
@@ -1594,7 +1615,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		mesh.transformations = frame.equals(new THREE.Matrix4()) ? [] : [frame];
 		mesh.transformationsCount = mesh.transformations.length;
 		$scope.updateGroupGeometry(mesh, geometry, mesh.rawTransform.rotation.clone(), new THREE.Vector3(1,1,1));
-		$scope.settingsConstructionEdited = true;
+		noteEdit();
 		$scope.meshProperties = {};
 		$scope.getMeshParams();
 		$scope.$parent.render();
@@ -1618,6 +1639,8 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		
 		$timeout(function(){
 			if(!target || $scope.actualObject !== target || (drawing && drawingSettings !== drawing)) return;
+			filling = true;
+			$timeout(function(){ filling = false; },0,false);
 			var bbox = new THREE.Box3().setFromObject($scope.actualObject);
 			// Hidden source operands are provenance, not the final solid's bounds.
 			if(!$scope.actualObject.geometry.parameters){
@@ -1709,9 +1732,11 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 			if($scope.actualObject.geometry.hasOwnProperty("parameters")){
 				$scope.meshProperties.parameters = window.ScholastiCADSetSquareWorker && window.ScholastiCADSetSquareWorker.has($scope.actualObject) ? window.ScholastiCADSetSquareWorker.desiredParameters($scope.actualObject) : $scope.actualObject.geometry.parameters;
                 if(window.ScholastiCADSetSquareDraft && window.ScholastiCADSetSquareDraft.eligible($scope.actualObject))$scope.meshProperties.parameters=window.ScholastiCADSetSquareDraft.parameters($scope.actualObject);
-				if(drawing || usesExactConstructionDimensions($scope.actualObject.geometry.type) || $scope.actualObject.geometry.type === "ScholafabraLogoGeometry" || $scope.actualObject.geometry.type === "SimpleRulerGeometry" || $scope.actualObject.geometry.type === "SimpleSetSquareGeometry" || $scope.actualObject.geometry.type === "BoxGeometry" || $scope.actualObject.geometry.type === "HeartGeometry"){
-					// Construction Settings owns its view, not the source recipe.
+				// A Text is edited through its textParams: here it only has its font, too large to copy.
+				if($scope.actualObject.geometry.type !== "TextGeometry"){
+					// Settings owns its view, not the source recipe. An old recipe can hold numbers as text.
 					$scope.meshProperties.parameters = angular.copy($scope.meshProperties.parameters);
+					if(!drawing) $scope.iterate($scope.meshProperties.parameters);
 					if($scope.actualObject.geometry.type === "SimpleRulerGeometry" || $scope.actualObject.geometry.type === "SimpleSetSquareGeometry"){
 						$scope.meshProperties.parameters.roundCornersEnabled = $scope.meshProperties.parameters.roundCorners > 0;
 					}
@@ -1843,8 +1868,8 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 				}
 			},10);
 
-			$scope.$parent.safeApply();
 			$scope.originalParameters = superClone($scope.meshProperties);
+			$scope.$parent.safeApply();
 
 			$rootScope.$broadcast("$$rebind::"+"mainBurp");
 			
@@ -1952,13 +1977,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 			drawingSettings = null;
 			if(changed) $scope.$parent.initHistory();
 		}
-		return true;
-	}
-
-	function isReliefConstruction(mesh){
-		if(mesh?.geometry?.type === "ImportedGeometry" && mesh.userData?.depthRelief) return true;
-		return typeof reliefGeometry === 'function' && mesh?.geometry?.type === "ImportedGeometry" &&
-			!!mesh.userData?.vectorRelief && !mesh.userData.vectorRelief.parameters?.split;
+		return changed;
 	}
 
 	$scope.applyDepthConstruction = function(mesh,geometry,recipe){
@@ -1967,7 +1986,6 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		$scope.$parent.replaceDrawingGeometry(mesh, geometry, {...mesh.userData,depthRelief:recipe});
 		$scope.originalGeometry = original;
 		$scope.bounds.copy($scope.getBounds());
-		$scope.settingsConstructionEdited = false;
 	};
 
 	$scope.measurementConversion = {confirm: false};
@@ -1991,21 +2009,12 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 	};
 
 	$scope.$on("closeSettings",function(event,args){
-		if(closingAfterMeasurementConversion){
-			$scope.actualObject = null;
-			return;
-		}
-		if(finishDrawingSettings()){
-			$scope.actualObject = null;
-			return;
-		}
-		var readOnlyConstruction = $scope.actualObject &&
-			(isReliefConstruction($scope.actualObject) || $scope.actualObject.geometry.type === "TextGeometry" || $scope.actualObject.geometry.type === "SimpleRulerGeometry" || $scope.actualObject.geometry.type === "SimpleSetSquareGeometry" || usesExactConstructionDimensions($scope.actualObject.geometry.type) || $scope.actualObject.geometry.type === "BoxGeometry" || $scope.actualObject.geometry.type === "ScholafabraLogoGeometry" || $scope.actualObject.geometry.type === "BooledGeometry" || $scope.actualObject.geometry.type === "HeartGeometry") &&
-			!$scope.settingsConstructionEdited;
-		var draftPrototype=window.ScholastiCADSetSquareDraft && window.ScholastiCADSetSquareDraft.eligible($scope.actualObject);
-        var csgSquare=$scope.actualObject?.geometry.parameters?.setSquareGenerator === "csg-v1";
+		var edit = pendingEdit;
+		pendingEdit = null;
 		$scope.actualObject = null;
-		if(!readOnlyConstruction && !csgSquare){ if(!draftPrototype)$scope.$parent.initHistory(); }
+		if(closingAfterMeasurementConversion || finishDrawingSettings() || !edit) return;
+		// A step written since then already holds the edit. Undo has taken it away, together with its solid.
+		if(edit.step === currentStep() && $scope.$parent.sceneObjects.includes(edit.solid)) $scope.$parent.initHistory();
 	});
 	
 	$scope.$on("pointToMesh",function(event,args){
@@ -2019,7 +2028,6 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 			drawingSettings = family ? {family: family, mesh: $scope.actualObject, initial: drawingState($scope.actualObject),
 				frame: new THREE.Matrix4(), transformationsCount: $scope.actualObject.transformations.length} : null;
 			if(drawingSettings) $scope.actualObject.transformations.forEach(function(matrix){ drawingSettings.frame.premultiply(matrix); });
-			$scope.settingsConstructionEdited = false;
 			$scope.measurementConversion.confirm = false;
 			if(!drawingSettings) $scope.actualObject.transformationsCount = $scope.actualObject.transformations.length;
 			$scope.originalGeometry = $scope.$parent.cloneGeometry($scope.actualObject.geometry);
@@ -2290,24 +2298,16 @@ $scope.$watch('meshProperties', function(newValue, oldValue) {
 				oldValue = drawingSettings.form;
 				drawingSettings.form = controls;
 				drawingSettings.edited = true;
+			}else if(filling){
+				// Filling the form is a read, not a geometry/History edit.
+				restoreEmptied(newValue, $scope.originalParameters);
+				return;
 			}
-			var constructionView = $scope.actualObject &&
-				(isReliefConstruction($scope.actualObject) || $scope.actualObject.geometry.type === "TextGeometry" || $scope.actualObject.geometry.type === "SimpleRulerGeometry" || $scope.actualObject.geometry.type === "SimpleSetSquareGeometry" || usesExactConstructionDimensions($scope.actualObject.geometry.type) || $scope.actualObject.geometry.type === "BoxGeometry" || $scope.actualObject.geometry.type === "ScholafabraLogoGeometry" || $scope.actualObject.geometry.type === "BooledGeometry" || $scope.actualObject.geometry.type === "HeartGeometry");
-			// Populating a construction form is a read, not a geometry/History edit.
-			if(constructionView && (_.isEmpty(oldValue) || angular.equals(newValue, oldValue))){ return; }
 			// A position that leaves the solid where it is asks for nothing: a number still being typed or refused,
 			// or the height reflected by the rebuilt Ruler, which keeps its support level.
 			var newPosition = $scope.actualObject && newValue.position && requestedPosition(newValue.position);
 			if(newPosition && newPosition.equals($scope.actualObject.position) &&
 				angular.equals(angular.extend({}, newValue, {position: oldValue.position}), oldValue)){ return; }
-			if(constructionView){ $scope.settingsConstructionEdited = true; }
-			// Initialising a final mesh's generic form is not a geometry edit.
-			// In particular, do not reapply its already baked modifiers/rotation.
-			if($scope.actualObject && !$scope.actualObject.geometry.parameters &&
-				(!$scope.actualObject.geometry.textParams) &&
-				(_.isEmpty(oldValue) || angular.equals(newValue, oldValue))){
-				return;
-			}
 			newValue = $scope.iterate(newValue);
 			if(!newValue.type){
 				return;
@@ -2332,6 +2332,8 @@ $scope.$watch('meshProperties', function(newValue, oldValue) {
 						return;
 					}
 				}
+				// A drawing compares its own state on closing. A csg-v1 set square records each rebuild.
+				if(!drawingSettings && newValue.parameters?.setSquareGenerator !== "csg-v1"){ noteEdit(); }
 				if($scope.meshPropertiesBusyReleaseTimeout){
 					$timeout.cancel($scope.meshPropertiesBusyReleaseTimeout);
 					$scope.meshPropertiesBusyReleaseTimeout = null;
