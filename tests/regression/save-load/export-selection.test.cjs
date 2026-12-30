@@ -41,7 +41,8 @@ async function boot() {
     });
     await page.evaluate(() => {
         window.files = [];
-        window.saveAs = blob => files.push(blob.text());
+        window.names = [];
+        window.saveAs = (blob, name) => { files.push(blob.text()); names.push(name); };
     });
     return page;
 }
@@ -87,6 +88,32 @@ test('a selected solid is exported where it stands', {timeout: 60_000}, async ()
     const alone = new Set(held.oneStl);
     assert.ok(alone.size === 5 && held.stl.filter(corner => alone.has(corner)).length === held.oneStl.length);
     assert.ok(held.oneObj.every(corner => held.obj.includes(corner)));
+    assert.deepEqual(page.errors, []);
+    await page.close();
+});
+
+test('the block schematic of a project with a name has that name', {timeout: 60_000}, async () => {
+    const page = await boot();
+    const dialog = page.locator('.modal-dialog');
+    for (const method of ['exportProject', 'exportSelected']) {
+        await page.evaluate(method => main.$apply(() => {
+            const [cube = main.addCube()] = main.sceneObjects;
+            main.modelerSettings.projectName = 'Ponte della II B';
+            main.deselectAll();
+            main.selectedObjects = [cube];
+            main.selectObjects();
+            main[method]();
+        }), method);
+        await dialog.locator('[data-format=schematic]').click();
+        // The button has no effect until the blocks are ready.
+        await page.waitForFunction(() => {
+            const scope = angular.element(document.querySelector('.modal-dialog [data-format=schematic]')).scope();
+            return scope?.minedObjects.length && !scope.miningMeshes;
+        });
+        await dialog.locator('.modal-footer .btn-primary:visible').click();
+        await dialog.waitFor({state: 'detached', timeout: 5000});
+    }
+    assert.deepEqual(await page.evaluate(() => names), Array(2).fill('Ponte della II B.schematic'));
     assert.deepEqual(page.errors, []);
     await page.close();
 });

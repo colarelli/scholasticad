@@ -890,7 +890,7 @@ sugarcadApp.controller('exportAndSendModalController', function ($scope, $uibMod
     		var fileName = translations[currentLanguage]["file_name"];
     		blob = new Blob([schematic], {type: 'application/octet-stream'});
 			if($scope.$parent.modelerSettings.projectName.length > 0){
-				fileName = $scope.modelerSettings.$parent.projectName;
+				fileName = $scope.$parent.modelerSettings.projectName;
 			}
 			
 			for(var m=0;m<$scope.minedObjects.length;m++){
@@ -1866,7 +1866,7 @@ sugarcadApp.controller('exportModalController', function ($scope, $uibModalInsta
     		var fileName = translations[currentLanguage]["file_name"];
     		blob = new Blob([schematic], {type: 'application/octet-stream'});
 			if($scope.$parent.modelerSettings.projectName.length > 0){
-				fileName = $scope.modelerSettings.$parent.projectName;
+				fileName = $scope.$parent.modelerSettings.projectName;
 			}
 			
 			saveAs(blob, fileName+".schematic");
@@ -2861,7 +2861,7 @@ sugarcadApp.controller('exportSelectedModalController', function ($scope, $uibMo
     		var fileName = translations[currentLanguage]["file_name"];
     		blob = new Blob([schematic], {type: 'application/octet-stream'});
 			if($scope.$parent.modelerSettings.projectName.length > 0){
-				fileName = $scope.modelerSettings.$parent.projectName;
+				fileName = $scope.$parent.modelerSettings.projectName;
 			}
 
 			saveAs(blob, fileName+".schematic");
