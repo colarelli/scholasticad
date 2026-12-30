@@ -436,7 +436,7 @@ test('opening a project and starting a new one say when work is lost', {timeout:
         await page.waitForFunction(() => main.history.states.length === 1);
         assert.deepEqual(await now(), empty);
         await says([]);
-        // The camera takes a second and a half to leave the panel. It ends where every new project starts.
+        // The camera leaves the solid of the panel for the place where every new project starts.
         await page.waitForFunction(() => main.camera.position.distanceTo(new THREE.Vector3(0, 200, 400)) < .01 &&
             main.orbit.center.length() < .01, null, {timeout: 4000});
         await add();
@@ -645,6 +645,200 @@ test('the project opened at startup has its background too', {timeout: 40_000}, 
         saved: [{side: 'horizontal', picture: blue}], solids: ['BoxGeometry'], journal: [], name: 'Piazza'});
     assert.deepEqual(page.errors, []);
     await page.close();
+});
+
+// Where the camera is and what it looks at.
+const view = () => page.evaluate(() => [main.camera.position, main.orbit.center]
+    .map(point => point.toArray().map(value => Math.round(value) + 0)));
+
+test('the view arrives whatever is done on the way', {timeout: 60_000}, async t => {
+    t.afterEach(async () => {
+        await release();
+        // Nor its movement.
+        await page.evaluate(() => { TWEEN.getAll().slice().forEach(tween => tween.stop()); main.stopAnimation(); });
+    });
+    const settings = page.locator('button[data-tool="settings"]:visible').first();
+    const back = page.locator('#mesh-properties-box .pyramid-inspector-v2-back');
+    const empty = await page.locator('#draw-area canvas').first().evaluate(canvas => {
+        const {x, y, width, height} = canvas.getBoundingClientRect();
+        return [x + width * .84, y + height * .76];
+    });
+    await open('Cubo.spj', plain);
+    // A solid away from the middle: Proprietà moves the centre of the view too.
+    await page.evaluate(() => { main.sceneObjects[0].position.x = 60; });
+    await page.waitForTimeout(1100); // After a second the window of the files gives the mouse back to the scene.
+    // The movements follow the clock of the test: a slow computer cannot end one before the next gesture.
+    await page.evaluate(() => {
+        let now = performance.now();
+        performance.now = () => now;
+        window.pass = async ms => {
+            for (const end = now + ms; now < end;) {
+                now += 50;
+                await new Promise(requestAnimationFrame);
+            }
+        };
+    });
+    t.after(() => page.evaluate(() => { delete performance.now; }));
+    const pass = ms => page.evaluate(ms => pass(ms), ms);
+    // From a view chosen by the person to Proprietà.
+    const chosen = [[90, 160, 210], [0, 0, 0]];
+    const start = async () => {
+        await page.evaluate(([camera, center]) => main.$apply(() => {
+            main.camera.position.set(...camera);
+            main.orbit.center.set(...center);
+            main.deselectAll();
+            main.selectedObjects = [main.sceneObjects[0]];
+            main.selectObjects();
+            main.render();
+        }), chosen);
+        await settings.click();
+    };
+    // The camera waits 650 ms and travels for 800.
+    const halfway = async () => {
+        await pass(1000);
+        const [, [x]] = await view();
+        assert.ok(x > 5 && x < 55, `${x} is not halfway`);
+    };
+
+    await t.test('a click on the scene', async () => {
+        await start();
+        await pass(2000);
+        await back.click();
+        await halfway();
+        await page.mouse.click(...empty);
+        await pass(1000);
+        assert.deepEqual(await view(), chosen);
+    });
+
+    await t.test('Proprietà closed before the view has reached the solid', async () => {
+        await start();
+        await halfway();
+        await back.click();
+        await pass(2000);
+        assert.deepEqual(await view(), chosen);
+    });
+
+    await t.test('Proprietà opened again on the way back', async () => {
+        await start();
+        await pass(2000);
+        await back.click();
+        await halfway();
+        await settings.click();
+        await pass(2000);
+        await back.click();
+        await pass(2000);
+        assert.deepEqual(await view(), chosen);
+    });
+
+    await t.test('the view turned by hand', async () => {
+        await start();
+        await pass(2000);
+        await back.click();
+        await halfway();
+        await page.mouse.move(...empty);
+        await page.mouse.down();
+        await page.mouse.move(empty[0] + 80, empty[1] - 30, {steps: 4});
+        await page.mouse.up();
+        const [camera, center] = await view();
+        assert.deepEqual(center, chosen[1]);
+        assert.ok(Math.abs(Math.hypot(...camera) - Math.hypot(...chosen[0])) < 2, 'turned from where the view was going');
+        assert.notDeepEqual(camera, chosen[0]);
+        await page.mouse.click(...empty);
+        await pass(2000);
+        assert.deepEqual(await view(), [camera, center], 'the hand has the last word');
+    });
+
+    await t.test('a new project', async () => {
+        await start();
+        await halfway();
+        await startNew();
+        await pass(2000);
+        assert.deepEqual(await view(), [[0, 200, 400], [0, 0, 0]]);
+    });
+    assert.deepEqual(page.errors, []);
+});
+
+test('a project on a larger plane is seen whole', {timeout: 60_000}, async t => {
+    t.afterEach(release);
+    const on = (w, h, maxPlaneHeight) => JSON.stringify({...plain, gridSize: {w, h}, maxPlaneHeight});
+    // How far from the middle of the screen the corners of the plane fall: 1 is the edge.
+    const reach = (tab = page) => tab.evaluate(() => {
+        const {w, h} = main.gridSize;
+        main.camera.updateMatrixWorld();
+        return Math.max(...[[-w, -h], [w, -h], [w, h], [-w, h]].map(([x, z]) => {
+            const corner = new THREE.Vector3(x / 2, 0, z / 2).project(main.camera);
+            return corner.z < 1 ? Math.max(Math.abs(corner.x), Math.abs(corner.y)) : Infinity;
+        }));
+    });
+    const whole = async tab => {
+        const edge = await reach(tab);
+        assert.ok(edge > .6 && edge <= 1, `the farthest corner is at ${edge}`);
+    };
+    const home = async () => {
+        await page.locator('[ng-click="goHome();"]:visible').first().click();
+        await page.waitForFunction(() => !TWEEN.getAll().length);
+    };
+    const near = () => page.evaluate(() => {
+        main.camera.position.set(0, 60, 90);
+        main.updateMainCameraProjection();
+        main.render();
+    });
+    const small = () => page.evaluate(() => main.$apply(() => {
+        main.modelerSettings.selected_preset = main.presets.find(({x}) => x === 200);
+    }));
+    const asked = () => assert.equal(page.messages.splice(0).length, 1, 'a larger plane asks first');
+
+    for (const [projection, side] of [['perspective', 800], ['orthographic', 1000]]) {
+        await t.test(`${projection}, on opening and with Home`, async () => {
+            await page.evaluate(projection => main.setCameraProjection(projection), projection);
+            await open('Grande.spj', on(side, side + 50, 350));
+            asked();
+            await whole();
+            await near();
+            assert.ok(await reach() > 1);
+            await home();
+            await whole();
+        });
+    }
+
+    await t.test('the view stays where it is on the same plane, and on one refused', async () => {
+        await page.evaluate(() => {
+            main.setCameraProjection('perspective');
+            main.camera.position.set(120, 300, 500);
+            main.render();
+        });
+        const before = await view();
+        await open('Più alto.spj', on(1000, 1050, 490));
+        asked();
+        assert.deepEqual(await view(), before);
+        page.answer = 'dismiss';
+        await open('Più largo.spj', on(1200, 1200, 490)).finally(() => { page.answer = 'accept'; });
+        asked();
+        assert.deepEqual(await view(), before);
+    });
+
+    await t.test('Home does not come closer on a small plane', async () => {
+        await small();
+        await home();
+        assert.deepEqual(await view(), [[0, 200, 225], [0, 0, 0]]);
+    });
+
+    await t.test('from a small plane to the usual one', async () => {
+        await small();
+        await near();
+        await open('Cubo.spj', on(250, 250, 250));
+        asked();
+        await whole();
+    });
+
+    await t.test('at startup', async () => {
+        const tab = await boot({served: {'/progetti/Grande.spj': on(760, 850, 350)}, stored: {openInSugracad: '/progetti/Grande.spj'}});
+        await tab.waitForFunction(() => main.modelerSettings.projectName === 'Grande' && !main.importingSPJ && main.gridSize.w === 760);
+        await whole(tab);
+        assert.deepEqual(tab.errors, []);
+        await tab.close();
+    });
+    assert.deepEqual(page.errors, []);
 });
 
 test('all languages have the notice', () => {

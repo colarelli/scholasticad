@@ -7233,8 +7233,17 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	}	
 	//resetta la griglia sulla posizione di home
 	$scope.goHome = function(){
-		$scope.cancelLessonCameraMotion?.();
-		$scope.orbit.rotateStep("H");
+		$scope.moveCamera(homePosition($scope.gridSize), new THREE.Vector3(), 0, 1);
+	}
+	// It shows the whole plane: one of 250 mm from edge to edge, a larger one from farther away in proportion.
+	function homePosition(plane){
+		return new THREE.Vector3(0, 200, 225).multiplyScalar(Math.max(1, plane.w / 250, plane.h / 250));
+	}
+	// A project on a larger plane is seen whole as soon as it opens. On the same plane the view stays where it is.
+	function showLargerPlane(plane){
+		if(plane.w <= $scope.gridSize.w && plane.h <= $scope.gridSize.h) return;
+		$scope.moveCamera(homePosition(plane), new THREE.Vector3(), 0, 1);
+		$scope.finishCameraMotion();
 	}
 
 	$scope.getUserLevel = function(){
@@ -10353,6 +10362,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 													$scope.presets[0].y = newMaxH;
 													$scope.presets[0].z = fileGridSize.h;
 												}
+												showLargerPlane(fileGridSize);
 												toastr.success(ScholastiCADI18n.t("import.workplaneAdjust.updated", { width: fileGridSize.w, depth: fileGridSize.h }));
 											} else {
 												toastr.warning(ScholastiCADI18n.t("import.workplaneAdjust.notUpdated"));
@@ -12472,13 +12482,8 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			($scope.activeContextualTool === "settings" && $scope.hasPendingSettingsEdit());
 		
 		if(confirm(ScholastiCADI18n.t(losesWork ? "project.new.confirmWithUnsavedChanges" : "project.new.confirmEmptyOrClean"))){
-			if($scope.activeContextualTool === "settings"){
-				// The panel leaves its solid before the solid goes, and the camera is already where a new project starts.
-				$scope.camera.position.set(0, 200, 400);
-				$scope.orbit.center.set(0, 0, 0);
-				$scope.prevCameraPos.copy($scope.camera.position);
-				$rootScope.$broadcast("fireSwitchTool", {tool: "settings"});
-			}
+			// The panel leaves its solid before the solid goes.
+			if($scope.activeContextualTool === "settings") $rootScope.$broadcast("fireSwitchTool", {tool: "settings"});
 			// The printer belongs to this computer, not to the project.
 			localStorageService.clearAll("(?!printer$)");
 			$scope.projectJournalEntries = [];
@@ -12528,8 +12533,9 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			
 			$scope.initHistory();
 			markOpenedProject();
+			$scope.cancelCameraMotion();
 			$scope.camera.position.set( 0, 200, 400 );
-
+			$scope.orbit.center.set( 0, 0, 0 );
 			$scope.camera.lookAt( new THREE.Vector3() ); 
 			$scope.render();
 			resetRuntimeForProjectBoundary();
@@ -14503,15 +14509,24 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	
 	//inizia l'animazione
 	$scope.startAnimation = function(){
+		if(cameraMotion) cameraMotion.keepLoop = true;
+		animate();
+	}
+	function animate(){
 		//$scope.togglePlane(false);
-		$scope.stopAnimation();
-		$scope.animationframe = window.requestAnimationFrame( $scope.startAnimation );
+		window.cancelAnimationFrame($scope.animationframe);
+		$scope.animationframe = window.requestAnimationFrame( animate );
 		TWEEN.update();
 		$scope.render();	
 	}
 	
 	//stoppa l'animazione
 	$scope.stopAnimation = function(){
+		// A view on its way arrives, whoever releases the mouse meanwhile: the loop stops then.
+		if(cameraMotion){
+			cameraMotion.keepLoop = false;
+			return;
+		}
 		window.cancelAnimationFrame($scope.animationframe);
 		$scope.animationframe = undefined;	
 		//$scope.togglePlane(true);
@@ -15940,6 +15955,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	
 	//zooma / dezooma la griglia con i bottoni
 	$scope.zoomGrid = function(dir){
+		$scope.finishCameraMotion();
 		$scope.startAnimation();
 		$scope.orbit.zoomStep(dir);
 	}
@@ -16880,7 +16896,54 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		}
 	}
 
-	var lessonCameraFrame, propertyCameraTweens;
+	// The view goes to a solid, comes back from it or goes home, one movement at a time.
+	var cameraMotion = null;
+	$scope.moveCamera = function(position, center, delay, zoom){
+		$scope.cancelLessonCameraMotion();
+		$scope.cancelCameraMotion();
+		var fromPosition = $scope.camera.position.clone(), fromCenter = $scope.orbit.center.clone(), fromZoom = $scope.camera.zoom;
+		var motion = {
+			position: position,
+			keepLoop: $scope.animationframe !== undefined && !cubeViewTween, // Somebody else still needs the loop on arrival.
+			place: function(part){
+				var camera = $scope.camera;
+				camera.position.lerpVectors(fromPosition, position, part);
+				$scope.orbit.center.lerpVectors(fromCenter, center, part);
+				if(zoom !== undefined && (part === 1 || camera.isOrthographicCamera)){
+					camera.zoom = fromZoom + (zoom - fromZoom) * part;
+					$scope.updateMainCameraProjection();
+				}
+				motion.placing = true;
+				$scope.orbit.update();
+				motion.placing = false;
+			}
+		};
+		function end(){
+			cameraMotion = null;
+			if(!motion.keepLoop) $scope.stopAnimation();
+		}
+		motion.tween = new TWEEN.Tween({part: 0}).to({part: 1}, 800).delay(delay).easing(TWEEN.Easing.Cubic.Out)
+			.onUpdate(function(){ motion.place(this.part); }).onComplete(end).onStop(end).start();
+		stopCubeViewTween();
+		$scope.startAnimation();
+		cameraMotion = motion;
+	};
+	// For who is about to place the view.
+	$scope.cancelCameraMotion = function(){
+		if(cameraMotion) cameraMotion.tween.stop();
+	};
+	// For who takes the view in hand on the way: it is already there, not halfway.
+	$scope.finishCameraMotion = function(){
+		var motion = cameraMotion;
+		if(!motion) return;
+		motion.tween.stop();
+		motion.place(1);
+	};
+	$scope.getCameraDestination = function(){
+		return (cameraMotion || $scope.camera).position.clone();
+	};
+
+	var lessonCameraFrame;
 	$scope.cancelLessonCameraMotion = function(){
 		if(lessonCameraFrame !== undefined) cancelAnimationFrame(lessonCameraFrame);
 		lessonCameraFrame = undefined;
@@ -16895,10 +16958,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		$scope.cancelLessonCameraMotion();
 		if(!pose) return;
 		stopCubeViewTween();
-		if(propertyCameraTweens){
-			propertyCameraTweens.forEach(function(tween){ tween.stop(); });
-			propertyCameraTweens = null;
-		}
+		$scope.cancelCameraMotion();
 		var target = $scope.orbit.target.clone(), zoom = camera.zoom;
 		var from = camera.position.clone().sub(target), to = pose.position.clone().sub(pose.target);
 		var startRadius = from.length(), endRadius = to.length();
@@ -17058,6 +17118,8 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			stopCubeViewTween();
 			lastCubeFaceClick = null;
 		}
+		// Not a step of the movement: the person has taken the view in hand, with the mouse, the wheel or a finger.
+		if(cameraMotion && !cameraMotion.placing) $scope.finishCameraMotion();
 		if(!$scope.transforming && !$scope.translateMode){
 			$scope.safeApply(function(){
 				$scope.ruler.computeObjGuides();
@@ -17146,6 +17208,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	//orbit cubo helper : inizio movimento
 	$scope.onOrbitCubeStart = function(){
 		$scope.cancelLessonCameraMotion();
+		$scope.finishCameraMotion();
 		$scope.lastClick = moment();
 		$scope.cameraCubePosStart = $scope.cameraCube.position.clone();
 		$scope.startAnimation();
@@ -17220,39 +17283,8 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				height = 2 * Math.tan( vFOV / 2 ) * dist;
 			}
 			
-			var controlsCenterInitial = $scope.orbit.center;
-			var controlsCenterFinal = new THREE.Vector3(actualObject.position.x,0,actualObject.position.z);
-			
-			var cameraInitialValues = $scope.camera.position.clone();
-			var cameraFinalValues = controlsCenterFinal.clone().add(new THREE.Vector3(0, actualObject.position.y + height + 20, meshZdist+dist+40));
-
-			
-			//animazione posizione camera
-			var tweenCamera = new TWEEN.Tween(cameraInitialValues).to(cameraFinalValues, 800);	
-			tweenCamera.easing(TWEEN.Easing.Cubic.Out);	
-			tweenCamera.onUpdate(function(perc){
-				$scope.camera.position.copy(this);
-			});	
-			
-			tweenCamera.easing(TWEEN.Easing.Cubic.Out);	
-			
-			//animazione centro orbit
-			var tweenCenter = new TWEEN.Tween(controlsCenterInitial).to(controlsCenterFinal, 800);	
-			tweenCenter.easing(TWEEN.Easing.Cubic.Out);	
-			tweenCenter.onUpdate(function(perc){
-				$scope.orbit.center.copy(this);
-			});	
-
-			tweenCenter.onComplete(function(){
-				$scope.stopAnimation();
-			});
-			
-			$scope.stopAnimation();
-			$scope.startAnimation();
-			
-			propertyCameraTweens = [tweenCamera,tweenCenter];
-			tweenCamera.delay(delay).start();
-			tweenCenter.delay(delay + 10).start();
+			var center = new THREE.Vector3(actualObject.position.x,0,actualObject.position.z);
+			$scope.moveCamera(center.clone().add(new THREE.Vector3(0, actualObject.position.y + height + 20, meshZdist+dist+40)), center, delay);
 		}
 	}
 	
@@ -18183,6 +18215,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		}
 
 		$scope.cancelLessonCameraMotion();
+		$scope.finishCameraMotion();
 		var target = $scope.getCameraTarget();
 		$scope.cameraProjection = type;
 		$scope.camera = $scope.createMainCamera(type, $scope.camera);
@@ -18666,7 +18699,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			$scope.cameraCube = new THREE.PerspectiveCamera(45, 1, 1, 100000);
 			$scope.camera.isPerspectiveCamera = true;
 			$scope.cameraCube.isPerspectiveCamera = true;
-			$scope.camera.position.set( 0, 200, ($scope.gridSize.h/2 + 100) );
+			$scope.camera.position.copy(homePosition($scope.gridSize));
 			$scope.cameraCube.position.set( 0, 20, 50 );
 			$scope.camera.lookAt( new THREE.Vector3());
 			$scope.cameraCube.lookAt( new THREE.Vector3());
@@ -19325,6 +19358,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 													$scope.presets[0].y = newMaxH;
 													$scope.presets[0].z = fileGridSize.h;
 												}
+												showLargerPlane(fileGridSize);
 												toastr.success(ScholastiCADI18n.t("import.workplaneAdjust.updated", { width: fileGridSize.w, depth: fileGridSize.h }));
 											} else {
 												toastr.warning(ScholastiCADI18n.t("import.workplaneAdjust.notUpdated"));
@@ -19645,39 +19679,13 @@ sugarcadApp.controller('contextualToolsController',function($scope, $rootScope,l
 						);
 					}
 					
-					var controlsCenterInitial = $scope.$parent.orbit.center;
-					var controlsCenterFinal = new THREE.Vector3(0,0,0);
-					
-					var cameraInitialValues = $scope.$parent.camera.position.clone();
-					var cameraFinalValues = $scope.$parent.prevCameraPos.clone();
-					
-					//animazione posizione camera
-					tweenCamera = new TWEEN.Tween(cameraInitialValues).to(cameraFinalValues, 800);	
-					tweenCamera.easing(TWEEN.Easing.Cubic.Out);	
-					tweenCamera.onUpdate(function(perc){
-						$scope.$parent.camera.position.copy(this);
-					});	
-					
-					tweenCamera.onComplete(function(){
-						$scope.$parent.stopAnimation();
-					});
-					
-					//animazione centro orbit
-					tweenCenter = new TWEEN.Tween(controlsCenterInitial).to(controlsCenterFinal, 800);	
-					tweenCenter.easing(TWEEN.Easing.Cubic.Out);	
-					tweenCenter.onUpdate(function(perc){
-						$scope.$parent.orbit.center.copy(this);
-					});	
-					$scope.$parent.startAnimation();
-					//$scope.$parent.initHistory();
-					tweenCamera.delay(650).start();
-					tweenCenter.delay(650).start();
+					$scope.$parent.moveCamera($scope.$parent.prevCameraPos.clone(), new THREE.Vector3(), 650);
 					$rootScope.$broadcast("closeSettings");
 				}else{
 					var settingsTarget = $scope.$parent.selectedObjects[0] || $scope.$parent.selectionGroup.children[0];
 					var meshName = settingsTarget.name;
 
-					$scope.$parent.prevCameraPos.copy($scope.camera.position.clone());
+					$scope.$parent.prevCameraPos.copy($scope.$parent.getCameraDestination());
 					$scope.$parent.activeContextualTool = "settings";
 					$scope.$parent.transformer.hideEditableQuotas();
 					
