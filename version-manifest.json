@@ -1,10 +1,10 @@
 {
-    "version": "2.6.1",
-    "hash": "77628005",
-    "date": "20261217",
-    "timestamp": 1797462000,
-    "generated": 1797519028,
-    "generated_iso": "2026-12-17T15:50:28+01:00",
+    "version": "2.7.0",
+    "hash": "38e20442",
+    "date": "20261230",
+    "timestamp": 1798585200,
+    "generated": 1798591064,
+    "generated_iso": "2026-12-30T01:37:44+01:00",
     "setsquareDefault": {
         "sha256": "157698fdf4e9029257759ba3fa663a1e0bb6bf13a64bfa9ace9b87fe19b3932d",
         "files": [

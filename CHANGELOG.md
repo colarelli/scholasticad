@@ -1,18 +1,54 @@
 # Changelog
 
-## 2.6.1
+Che cosa indica ogni numero, e come nasce una versione, è spiegato in [Versioni e rilasci](docs/versioni.md).
+
+## 2.7.0 · 30 dicembre 2026
+
+### Novità
+
+- [Prima di stampare](docs/prima-di-stampare.md). Un controllo dell’intero lavoro, dalla finestra di esportazione. Dice quanti pezzi usciranno, se entrano nel piatto, che cosa è sospeso nel vuoto o troppo sottile per l’ugello e dove serviranno i supporti. In rosso ciò che è da correggere, in giallo ciò che è da guardare.
+- [Rilievo a campiture](docs/rilievo-a-campiture.md). Mostra le parti troppo sottili per la stampa e, in bianco e nero, può ispessirle.
+- Apri / importa e Nuovo progetto. Se il lavoro aperto non è ancora in un file, un avviso lo dice prima di sostituirlo. Sfondi e nome sono sempre quelli del progetto che si apre. Nuovo progetto parte senza sfondi e ricorda la stampante.
+- Tastiera. Invio attiva il comando delle barre che ha il fuoco. Chiude anche il campo di una misura.
+- Misure. Il passo di scala scende a 0,01 mm, con una spiegazione sulla precisione della stampa.
+- [Archi](docs/archi.md). Ambiente di lavoro e catalogo delle opere tradotti nelle undici lingue.
+- Bassorilievi. Apri / importa accetta i file `.srelief` del laboratorio Profondità stimata. In Proprietà si regolano larghezza, profondità, base e altezza del rilievo.
+- Laboratorio alfa, [Profondità stimata (AI)](labs/depth-relief/README.md). Quattro fasi, dalla foto alla stampa, e un file `.srelief` per riprendere il lavoro. Lezione interattiva in sei tappe, kit per l’aula senza rete, confronto tra due versioni del modello con scheda di lavoro e annotazioni nel diario.
+
+### Correzioni
+
+- Annulla e Ripeti. Con Proprietà aperto riguardano la modifica in corso e non lasciano più una copia del solido. Guardare Proprietà non aggiunge passi e non cancella Ripeti. Ogni misura digitata sulle maniglie ha il proprio passo.
+- Solidi fatti con i blocchi. Girati o ridimensionati, tornano com’erano dopo Annulla, dopo Ripeti e alla riapertura del progetto. Prima la stessa trasformazione veniva applicata di nuovo a ogni passaggio. Un progetto già salvato con la forma sbagliata va corretto a mano.
+- Annulla, Ripeti e lavoro ripreso dal browser. I solidi sotto il piano o oltre il bordo restano al loro posto.
+- Nuovo progetto. Con Proprietà aperto non porta più il vecchio solido nel lavoro nuovo. Il salvataggio automatico resta come è stato impostato.
+- Salvataggio. Gli oggetti salvati mentre Proprietà è aperto non restano semitrasparenti.
+- Proprietà. La posizione scritta resta, anche con i decimali, per ogni solido.
+- Esportazione. Gli oggetti selezionati conservano la loro posizione in STL e OBJ. Lo schema a blocchi si scarica anche se il progetto ha un nome.
+- Unione e incisione. Riescono anche con i testi fatti di tratti sovrapposti, come quelli in arabo, bengalese e cinese.
+- Squadrette. Si costruiscono anche molte misure che venivano rifiutate con i numeri in rilievo. Il controllo delle più grandi è molto più rapido.
+- Vista e maniglie. Trascinare mentre il ViewCube gira non blocca più la vista. Rotazione e contorno della selezione restano allineati al solido.
+- [Archi](docs/archi.md). I cursori dei profili policentrici restano stabili durante la regolazione.
+
+### Limiti noti
+
+- Le soglie di Prima di stampare sono calcolate e attendono il confronto con stampe reali. Il controllo non misura le incisioni strette e il materiale.
+- I testi con bordi arrotondati e tratti sovrapposti non si possono ancora unire.
+- I solidi della colonna si inseriscono con il mouse o con il tocco, non da tastiera.
+- Le traduzioni dei nuovi avvisi attendono la revisione di persone madrelingua.
+
+## 2.6.1 · 17 dicembre 2026
 
 - [Linea](docs/linea.md). Completate le traduzioni nelle undici lingue dell’app, incluse le Proprietà del solido.
 - Isometrie. Corretta la fusione dei solidi composti.
 - Progetti SPJ. Conservate scala e rotazione degli operandi booleani. La posa dei figli resta corretta al ritorno dai pannelli CAD.
 - Sfondi. Conservate le dimensioni fisiche delle immagini quando cambia il piano di lavoro. I controlli di scala e opacità usano gli slider condivisi.
 
-## 2.6.0
+## 2.6.0 · 16 dicembre 2026
 
 - [Linea](docs/linea.md). Costruzione punto-punto di solidi rettangolari nei piani XY, XZ e YZ, con proiezione della scena, aggancio alla griglia e vincolo ortogonale.
 - [Archi](docs/archi.md). Aggiunti i profili tricentrico, inflesso e Tudor, con esempi nel catalogo e riferimenti geometrici nell’anteprima.
 
-## 2.5.0
+## 2.5.0 · 4 dicembre 2026
 
 - Beta. Download 3MF del progetto o della selezione, con colori e componenti
   in millimetri. Il percorso Hypermesh supporta la singola forma esatta
@@ -23,6 +59,6 @@
   caricamenti sovrapposti delle definizioni al cambio di lingua.
 - Navigazione. Migliorata la gestione del doppio clic sul ViewCube.
 
-## 2.4.3
+## 2.4.3 · 2 dicembre 2026
 
 - Primo snapshot della storia pubblica corrente.
