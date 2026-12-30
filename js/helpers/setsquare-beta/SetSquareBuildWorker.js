@@ -7,7 +7,7 @@ let api, ready = false, csgKernel;
 function getCSGKernel(){
     if(!csgKernel){
         const version=self.location.search;
-        importScripts('SetSquareCSGRecipes.js'+version,'SetSquareCSGGeometry.js'+version,'../booleans/boolean-output-safety.js');
+        importScripts('SetSquareCSGRecipes.js'+version,'SetSquareCSGGeometry.js'+version,'../booleans/boolean-output-safety.js'+version);
         const url=new URL('../../../lib/manifold/manifold.js',self.location.href);
         csgKernel=import(url.href).then(async ({default:factory})=>{
             const kernel=await factory({locateFile:name=>new URL(name,url).href});
@@ -53,7 +53,7 @@ function buildCSG(kernel, parameters){
 async function bootstrap() {
     const started = performance.now();
     try {
-        importScripts('../../../lib/threejs/three.js', '../SetSquareGeometry.js', 'CanonicalSetSquareRuntime.js');
+        importScripts(...['../../../lib/threejs/three.js', '../SetSquareGeometry.js', 'CanonicalSetSquareRuntime.js'].map(file => file + self.location.search));
         api = self.ScholastiCADSetSquareBeta;
         if (api.runtimeContract !== CONTRACT) throw Error('SETSQUARE_WORKER_CONTRACT_MISMATCH');
         for (const id of ['lato-regular', 'lato-bold']) {

@@ -343,7 +343,9 @@ describe('texts in the app', () => {
 
     // Blockly starts the engine from its own worker, whose requests do not pass through the page.
     test('Blockly: texts joined and engraved', {timeout: 60_000}, async () => {
+        const scripts = new Set();
         const server = http.createServer((request, response) => {
+            if (request.url.includes('.js') && !request.url.includes('.json')) scripts.add(request.url);
             const file = path.join(root, decodeURIComponent(new URL(request.url, host).pathname));
             if (request.url === '/') return response.setHeader('content-type', 'text/html').end('<html></html>');
             if (!file.startsWith(root + path.sep) || !fs.existsSync(file)) return response.writeHead(404).end();
@@ -365,7 +367,7 @@ describe('texts in the app', () => {
                     const ast = node('xml', {}, node('block', {type: 'shapes_cube'}, field('meshFill', 'full'),
                         number('width', 80), number('height', 10), number('depth', 80), node('next', {}, letters)));
                     const {status, geometry} = await page.evaluate(ast => new Promise((resolve, reject) => {
-                        const worker = new Worker('js/blockly-worker.js');
+                        const worker = new Worker('js/blockly-worker.js?v=release');
                         worker.onmessage = ({data}) => { worker.terminate(); resolve(data); };
                         worker.onerror = ({message}) => reject(new Error(message));
                         worker.postMessage({ast});
@@ -376,6 +378,9 @@ describe('texts in the app', () => {
                     near(Math.abs(volumeOf(solid) - 64000), writtenArea(file, 'Testo') * (meshFill === 'hole' ? 10 : 20), `${font} ${meshFill}`);
                 }
             }
+            // The library of the kernel keeps its own address.
+            const old = [...scripts].filter(url => !url.endsWith('?v=release') && !url.startsWith('/lib/manifold/'));
+            assert.ok(scripts.size > 20 && !old.length, `without the version: ${old}`);
         } finally {
             await page.close();
             server.close();

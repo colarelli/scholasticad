@@ -1,6 +1,7 @@
 var window = self;
 
-importScripts(
+// Each file takes the version of this one: without it the browser would keep an old copy after a release.
+importScripts(...[
     "../lib/threejs/three.js",
     "helpers/LegacyTextFonts.js",
     "../lib/ThreeCSG.js",
@@ -20,7 +21,7 @@ importScripts(
     "../js/helpers/HeartGeometry.js",
     "../js/helpers/StarGeometry.js",
     "../js/helpers/BlocklyGeometry.js"
-);
+].map(file => file + self.location.search));
 
 var loadedFonts = self.loadedFonts || (self.loadedFonts = {});
 var fontFolder = self.fontFolder || "../fonts/modeler/";

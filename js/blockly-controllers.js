@@ -19,6 +19,9 @@
  *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 **/
 
+// The worker takes the version of this file: without it the browser would keep an old copy after a release.
+var blocklyAssetVersion = new URL(document.currentScript.src).search;
+
 if(typeof window.sugarcadBlocklyDomToAst !== "function"){
 	window.sugarcadBlocklyDomToAst = function(domRoot){
 		function serializeNode(node){
@@ -157,13 +160,13 @@ sugarcadApp.controller('blocklyGeometryController',function($scope, $rootScope,l
 	
 	$scope.initPreview = function(shape){
 		//worker
-		var workerPath = (typeof root !== 'undefined' ? root : './') + 'js/blockly-worker.js';
+		var workerPath = (typeof root !== 'undefined' ? root : './') + 'js/blockly-worker.js' + blocklyAssetVersion;
 		try {
 			$scope.worker = new Worker(workerPath);
 		} catch(e) {
 			console.error('Errore creazione Worker:', e);
 			// Fallback: prova con percorso assoluto
-			var absolutePath = window.location.origin + window.location.pathname.replace(/\/[^/]*$/, '') + '/js/blockly-worker.js';
+			var absolutePath = window.location.origin + window.location.pathname.replace(/\/[^/]*$/, '') + '/js/blockly-worker.js' + blocklyAssetVersion;
 			try {
 				$scope.worker = new Worker(absolutePath);
 			} catch(e2) {
@@ -713,7 +716,7 @@ sugarcadApp.controller('blocklyGeometryController',function($scope, $rootScope,l
 			// Il worker dovrebbe essere già inizializzato in initPreview
 					if(!$scope.worker){
 						console.warn('Worker non inizializzato, tentativo di creazione...');
-						var workerPath = (typeof root !== 'undefined' ? root : './') + 'js/blockly-worker.js';
+						var workerPath = (typeof root !== 'undefined' ? root : './') + 'js/blockly-worker.js' + blocklyAssetVersion;
 						try {
 							$scope.worker = new Worker(workerPath);
 							// Configura gli handler (stesso codice di initPreview)

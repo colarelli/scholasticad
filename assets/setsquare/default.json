@@ -13,6 +13,6 @@
     "lib/manifold/manifold.js": "37f8b35fe1bacee71fca9de6e4b1f52cd787617fdf29c1852ef49f1a781a6969",
     "lib/manifold/manifold.wasm": "a93b430bfd89dd3528a36461f725dfe23538c3162ef5d1887cc8c3bd7d57eba2",
     "fonts/modeler/lato/lato-bold.json": "b59e2986a9c7b425bba246128783762cb80e428310e0a4403f6f2212e3eee6db",
-    "js/helpers/setsquare-beta/SetSquareBuildWorker.js": "2d2d943e325b2fa563f44027968be004099d3e414be1396032cb7ac0a1801aec"
+    "js/helpers/setsquare-beta/SetSquareBuildWorker.js": "35a40c7b1f094a4455930b0635855b63d0ef73bacb3095b9422d8b70dc578c21"
   }
 }
