@@ -95,9 +95,9 @@ ScholastiCAD uses Three.js for 3D graphics, AngularJS for the interface and Bloc
 | [`tests/`](tests/) | Regression tests. |
 | [`labs/depth-relief/`](labs/depth-relief/) | Experimental AI depth estimation lab. |
 | [`docs/`](docs/) | Documentation and project media. |
-| [`.github/workflows/checks.yml`](.github/workflows/checks.yml) | Automated PHP syntax checks and selected geometry and file integrity tests. |
+| [`.github/workflows/checks.yml`](.github/workflows/checks.yml) | Automated PHP syntax checks and every test that needs no browser. |
 
-See the [changelog](CHANGELOG.md) for release notes.
+See the [changelog](CHANGELOG.md) for release notes. [Versioni e rilasci](docs/versioni.md) (in Italian) explains what each version number means and how a release is prepared.
 
 ## Contributing and support
 

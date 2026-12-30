@@ -195,9 +195,9 @@ async function run() {
     const browser = await chromium.launch({ channel: 'chrome', headless: true });
     try {
         const page = await open(browser, html);
-        const state = await page.evaluate(() => {
+        const state = await page.evaluate(async () => {
             window.ruler = main.addRuler();
-            window.square = main.addSetSquare();
+            window.square = await main.addSetSquare();
             window.box = main.addCube();
             main.initHistory(undefined, undefined, {commitImmediately: true});
             const states = [ruler, square].map(main.measurementState);

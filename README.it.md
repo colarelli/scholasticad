@@ -95,9 +95,9 @@ Il CAD usa Three.js per la grafica 3D, AngularJS per l’interfaccia e Blockly p
 | [`tests/`](tests/) | Test di regressione. |
 | [`labs/depth-relief/`](labs/depth-relief/) | Laboratorio sperimentale di stima della profondità. |
 | [`docs/`](docs/) | Documentazione e materiali multimediali del progetto. |
-| [`.github/workflows/checks.yml`](.github/workflows/checks.yml) | Verifiche automatiche di sintassi PHP e test selezionati di geometria e integrità dei file. |
+| [`.github/workflows/checks.yml`](.github/workflows/checks.yml) | Verifiche automatiche di sintassi PHP e tutti i test che non richiedono un browser. |
 
-Consulta il [registro delle modifiche](CHANGELOG.md) per le novità di ogni versione.
+Consulta il [registro delle modifiche](CHANGELOG.md) per le novità di ogni versione. [Versioni e rilasci](docs/versioni.md) spiega che cosa indica ogni numero e come si prepara una versione.
 
 ## Contributi e supporto
 

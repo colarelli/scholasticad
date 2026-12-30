@@ -73,7 +73,7 @@ for(const [a,b,h] of [[55,55,55],[62,38,45],[120,11,24],[110,38,1.5]]){
 
 
 test('fixed-base cross preserves its root and geometry in transformed space',()=>{
-    const THREE=require('../../../../../scholasticad/lib/threejs/three.js');
+    const THREE=require('../../../lib/threejs/three.js');
     const {metricFrame}=require('../../../js/helpers/BoxNet.js');
     for(const [a,b,h] of [[55,55,55],[62,38,45],[120,11,24],[110,38,1.5]]){
         const faces=layout(a,b,h,'base');
