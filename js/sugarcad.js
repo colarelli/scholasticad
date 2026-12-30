@@ -6307,8 +6307,9 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 					child.rawTransform = rawTransform;
 					child.rawTransform.scale.copy(originalChild.rawTransform.scale.clone());
 					child.rawTransform.rotation.copy(originalChild.rawTransform.rotation.clone());
-					child.originalHex = originalChild.originalHex;
-					child.transformations = originalChild.transformations;
+					// Its own colour and its own list of changes: what happens to the copy must not reach the original.
+					child.originalHex = originalChild.originalHex && originalChild.originalHex.clone();
+					child.transformations = (originalChild.transformations || []).slice();
 					child.hole = originalChild.hole;
 
 					// IMPORTANTE: THREE.Mesh.clone() NON clona la geometry, la condivide!

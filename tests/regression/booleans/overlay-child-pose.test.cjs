@@ -259,6 +259,41 @@ test('closing modelling overlays preserves Boolean operands through SPJ and Sepa
     }
 });
 
+test('what happens to a copied union never reaches the parts of the original', {timeout: 60_000}, async () => {
+    const browser = await chromium.launch({channel: 'chrome', headless: true,
+        args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
+    try {
+        const page = await openCAD(browser, renderCAD());
+        await createUnion(page, false);
+        const before = await measureOperands(page);
+        const pieces = await page.evaluate(() => main.$apply(() => {
+            const [original] = main.selectedObjects;
+            main.duplicateObjects();
+            const [copy] = main.selectedObjects;
+            main.selectionGroup.scale.x = 2;
+            main.selectionGroup.rotation.y = Math.PI / 6;
+            main.selectionGroup.updateMatrixWorld(true);
+            main.deselectAll();
+            main.selectedObjects = [copy];
+            main.selectObjects();
+            main.unBoolObjects();
+            main.deselectAll();
+            const pieces = main.sceneObjects.filter(mesh => mesh !== original && !main.isChildOfBooled(mesh));
+            // Proprietà changes the colour of a solid in place.
+            pieces.forEach(piece => piece.originalHex.setHex(0xff0000));
+            pieces.forEach(piece => main.deleteObject(piece));
+            return pieces.length;
+        }));
+        assert.equal(pieces, 2, 'the copy comes apart in its own two pieces');
+        assert.deepEqual(await measureOperands(page), before);
+        // Undo and opening a file build the parts again from their list of changes.
+        await reopenProject(page, await page.evaluate(() => main.buildSPJData(false)));
+        assert.deepEqual(await measureOperands(page), before);
+    } finally {
+        await browser.close();
+    }
+});
+
 async function verifyFusedIsometry(page, kind) {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
