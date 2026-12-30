@@ -9,6 +9,8 @@ Che cosa indica ogni numero, e come nasce una versione, è spiegato in [Versioni
 - Dividi. Con il piano a filo di una faccia esterna non nasce più un secondo pezzo così sottile da non vedersi: l’avviso chiede di spostare il piano.
 - Vista. Quando si chiude Proprietà o si comincia un nuovo progetto, la vista arriva sempre al suo posto, anche se intanto si fa clic altrove. Prima poteva fermarsi a metà strada, oppure saltare più tardi mentre la si girava.
 - Apri / importa e Home. Un progetto con il piano di lavoro più grande di quello attuale si vede subito per intero, e Home riporta a quella vista. Prima si restava vicini, anche dentro i solidi più grandi.
+- Salvataggio automatico. Scrive solo se qualcosa è cambiato. Prima riscriveva tutto ogni trenta secondi anche a lavoro fermo, e con un progetto molto grande la pagina si bloccava ogni volta per alcuni secondi. Dopo una modifica un progetto così grande si ferma ancora, per il tempo di una scrittura.
+- Salvataggio automatico. Con un progetto grande l’ultima modifica si ritrova anche se si chiude o si ricarica subito la pagina. Prima poteva andare persa.
 
 ## 2.7.0 · 30 dicembre 2026
 

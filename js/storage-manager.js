@@ -37,6 +37,15 @@
 	
 	var db = null;
 	
+	// What this page has left in localStorage with its last save. Another tab that saves, even one with an earlier version
+	// of the CAD, replaces it or takes it away.
+	var lastSave = null;
+	
+	function leave(value) {
+		localStorage.setItem(STORAGE_PREFIX + 'autosave', value);
+		lastSave = value;
+	}
+	
 	// Inizializza IndexedDB
 	function initDB() {
 		return new Promise(function(resolve, reject) {
@@ -179,7 +188,7 @@
 				// Se < 4MB, usa localStorage
 				if(sizeBytes < MAX_LOCALSTORAGE_SIZE) {
 					try {
-						localStorage.setItem(STORAGE_PREFIX + 'autosave', jsonString);
+						leave(jsonString);
 						// Se c'è una versione vecchia in IndexedDB, cancellala (questa è più recente)
 						clearIndexedDB(function() {
 							// Ignora errori nella pulizia
@@ -202,7 +211,7 @@
 				var sizeMB = sizeBytes / (1024 * 1024);
 				if(sizeBytes < MAX_LOCALSTORAGE_SIZE) {
 					try {
-						localStorage.setItem(STORAGE_PREFIX + 'autosave', jsonString);
+						leave(jsonString);
 						if(callback) callback(null, { method: 'localStorage', size: sizeMB, compressed: false });
 					} catch(e) {
 						if(e.name === 'QuotaExceededError') {
@@ -217,6 +226,11 @@
 			});
 		},
 		
+		// True while the browser still holds what this page saved last.
+		holdsLastSave: function() {
+			return lastSave !== null && localStorage.getItem(STORAGE_PREFIX + 'autosave') === lastSave;
+		},
+		
 		load: function(callback) {
 			// Carica da entrambi e confronta i timestamp per prendere la versione più recente
 			var localStorageData = null;
@@ -227,7 +241,8 @@
 			// Carica da localStorage
 			try {
 				var saved = localStorage.getItem(STORAGE_PREFIX + 'autosave');
-				if(saved) {
+				// A project, not the line that stands for the copy in IndexedDB.
+				if(saved && saved.charAt(0) === '{') {
 					localStorageData = JSON.parse(saved);
 				}
 			} catch(e) {
@@ -294,23 +309,40 @@
 				timestamp: Date.now()
 			};
 			
-			var request = store.put(data);
+			store.put(data);
+			// Nothing else has to go with it. Whoever closes the page now finds the last change again, in a large project too.
+			if(transaction.commit) transaction.commit();
 			
-			request.onsuccess = function() {
+			transaction.oncomplete = function() {
 				// Quando salvi in IndexedDB, cancella localStorage per evitare versioni duplicate/vecchie
 				try {
 					localStorage.removeItem(STORAGE_PREFIX + 'autosave');
+					// In its place a line that no version reads as a project: it tells whose copy is in IndexedDB.
+					leave('IndexedDB ' + data.timestamp + ' ' + Math.random());
 					console.log('[Storage] Rimossa versione vecchia da localStorage');
 				} catch(e) {
 					console.warn('[Storage] Errore nel rimuovere localStorage:', e);
 				}
 				
-				var sizeMB = new Blob([JSON.stringify(projectData)]).size / (1024 * 1024);
-				if(callback) callback(null, { method: 'indexedDB', size: sizeMB });
+				// A tab that has just saved a small project may have been waiting to delete the large one: this one.
+				var found = db.transaction([STORE_NAME], 'readonly').objectStore(STORE_NAME).count(data.id);
+				found.onsuccess = function() {
+					if(!found.result) {
+						lastSave = null;
+						if(callback) callback(new Error('Copia cancellata da un\'altra scheda.'));
+						return;
+					}
+					var sizeMB = new Blob([JSON.stringify(projectData)]).size / (1024 * 1024);
+					if(callback) callback(null, { method: 'indexedDB', size: sizeMB });
+				};
+				found.onerror = function() {
+					if(callback) callback(found.error);
+				};
 			};
 			
-			request.onerror = function() {
-				if(callback) callback(request.error);
+			// A full disk may refuse the data after the request has succeeded.
+			transaction.onabort = function() {
+				if(callback) callback(transaction.error || new Error('Salvataggio interrotto.'));
 			};
 		}).catch(function(err) {
 			if(callback) callback(err);

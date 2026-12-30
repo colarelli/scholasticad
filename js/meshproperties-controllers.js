@@ -2354,6 +2354,8 @@ $scope.$watch('meshProperties', function(newValue, oldValue) {
 				}
 				// A drawing compares its own state on closing. A csg-v1 set square records each rebuild.
 				if(!drawingSettings && newValue.parameters?.setSquareGenerator !== "csg-v1"){ noteEdit(); }
+				// The automatic saving compares the solids. This tells it of what they do not show, like the opacity.
+				$scope.$parent.settingsEdits++;
 				if($scope.meshPropertiesBusyReleaseTimeout){
 					$timeout.cancel($scope.meshPropertiesBusyReleaseTimeout);
 					$scope.meshPropertiesBusyReleaseTimeout = null;

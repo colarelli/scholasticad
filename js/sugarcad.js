@@ -992,6 +992,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	$scope.sceneCube;											//scena di threejs cubo helper
 	$scope.sceneObjects = [];									//le mesh della scena
 	$scope.settingsObject = null;								//mesh che sto modificando col pannello dei settings
+	$scope.settingsEdits = 0;									//modifiche alle impostazioni che i solidi non mostrano
 	$scope.selectedObjects = [];								//mesh selezionate
 	$scope.selectionColor = new THREE.Color("rgb(236,196,90)");	//colore per la selezione
 	$scope.selectionGroup = new THREE.SelectionGroup();			//gruppo per la selezione
@@ -10952,11 +10953,12 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	}
 
 	// Use a common empty value so deleting the last saved item counts, but adding and removing it on a blank plane does not.
-	function projectParts(preset){
+	function projectParts(preset, journalEntries){
 		var images = $scope.backgroundImages || {};
+		journalEntries = journalEntries || $scope.projectJournalEntries;
 		return [
 			$scope.sceneObjects.length ? $scope.history.states[$scope.history.actualState] : null,
-			$scope.projectJournalEntries.length ? $scope.projectJournalEntries : null,
+			journalEntries.length ? journalEntries : null,
 			preset ? preset.x : $scope.gridSize.w,
 			preset ? preset.z : $scope.gridSize.h,
 			preset ? preset.y : $scope.maxPlaneHeight,
@@ -13476,6 +13478,63 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	$scope.debouncedAutoSaveTimeout = null;
 	$scope.minAutoSaveInterval = 5000; // Minimo 5 secondi tra auto-save (per evitare salvataggi eccessivi)
 	
+	// The work held by the copy in the browser, and the work that a save still on its way is taking there.
+	var workInCopy = null, workOnItsWay = null;
+
+	// All that the copy holds but the view, piece by piece. History does not know yet an edit open in Proprietà, a drag or
+	// a solid added by a program: the solids are here as they stand, by name because selecting one puts it last in the list.
+	function currentWork(journalEntries){
+		try{
+			var work = projectParts(null, journalEntries), point = new THREE.Vector3();
+			work.push(
+				$scope.settingsEdits,
+				// Alt locks the proportions too, while it is held. Only their button is an edit: it is counted above.
+				JSON.stringify($scope.modelerSettings, function(key, value){ return key === 'lockProportions' ? undefined : value; })
+			);
+			$scope.scene.updateMatrixWorld();
+			_.sortBy($scope.sceneObjects, "name").forEach(function(object){
+				work.push(JSON.stringify(object.originalHex));
+				object.geometry.vertices.forEach(function(vertex){
+					point.copy(vertex).applyMatrix4(object.matrixWorld);
+					work.push(point.x, point.y, point.z);
+				});
+			});
+			return work;
+		}catch(error){
+			return null; // What cannot be compared is written every time.
+		}
+	}
+
+	function currentView(){
+		return $scope.camera.position.toArray().concat($scope.camera.zoom);
+	}
+
+	// Selecting a solid, or drawing the scene again, is enough to move a number by a few billionths.
+	function sameParts(now, then){
+		return !!now && !!then && now.length === then.length && now.every(function(part, index){
+			return part === then[index] || (typeof part === "number" && Math.abs(part - then[index]) < 1e-6);
+		});
+	}
+
+	function isInCopy(leaving){
+		var last = workOnItsWay || workInCopy;
+		return !!last && sameParts(currentWork(), last.work) && (!leaving || sameParts(currentView(), last.view)) &&
+			// All the tabs share one copy. A tab that is not in use does not take it back from the others.
+			(!!workOnItsWay || (!leaving && !document.hasFocus()) || window.scholasticadStorage.holdsLastSave());
+	}
+
+	// Preparing a large project stops the page for seconds: the automatic saving starts only when there is something new.
+	// Who leaves the page finds the same view again: only then the view counts too.
+	function autoSave(leaving){
+		if(!$scope.autoSaveEnabled || ($scope.sceneObjects.length === 0 && !$scope.backgroundImages)) return;
+		if(workOnItsWay && Date.now() - workOnItsWay.since > 60000) workOnItsWay = null; // It will not answer any more.
+		if(workOnItsWay && !leaving){
+			$scope.debouncedAutoSave();
+		}else if(!isInCopy(leaving)){
+			$scope.saveToLocalStorage(false, leaving);
+		}
+	}
+	
 	// Funzione helper per rimuovere valori undefined da un oggetto prima della serializzazione
 	$scope.cleanForJSON = function(obj) {
 		if (obj === null || obj === undefined) {
@@ -13596,7 +13655,10 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			
 			// Usa il nuovo storage manager (gestisce automaticamente localStorage/IndexedDB e compressione)
 			if(typeof window.scholasticadStorage !== 'undefined' && window.scholasticadStorage.save) {
+				var saving = workOnItsWay = { work: currentWork(journalEntriesToSave), view: currentView(), since: Date.now() };
 				window.scholasticadStorage.save(projectData, function(err, result) {
+					if(workOnItsWay === saving) workOnItsWay = null;
+					if(!err) workInCopy = saving;
 					if(err) {
 						console.error('[AutoSave] Errore durante il salvataggio:', err);
 						if(showNotification) {
@@ -13668,6 +13730,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				return true;
 			}
 		} catch(e) {
+			workOnItsWay = null;
 			console.error('[AutoSave] Errore durante il salvataggio:', e);
 			if(e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED') {
 				if(showNotification) {
@@ -13923,10 +13986,8 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			$timeout.cancel($scope.debouncedAutoSaveTimeout);
 		}
 		$scope.debouncedAutoSaveTimeout = $timeout(function() {
-			if($scope.autoSaveEnabled && ($scope.sceneObjects.length > 0 || $scope.backgroundImages)) {
-				// Non forzare, rispetta l'intervallo minimo
-				$scope.saveToLocalStorage(false, false);
-			}
+			// Non forzare, rispetta l'intervallo minimo
+			autoSave(false);
 		}, 3000); // Aspetta 3 secondi dopo l'ultima modifica
 	};
 	
@@ -13952,11 +14013,8 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		// Avvia auto-save periodico SOLO se abilitato
 		if($scope.autoSaveEnabled) {
 			$scope.autoSaveTimer = $interval(function() {
-				// Doppio controllo: verifica ancora che sia abilitato (può essere cambiato durante l'esecuzione)
-				if($scope.autoSaveEnabled && ($scope.sceneObjects.length > 0 || $scope.backgroundImages)) {
-					// Non forzare, rispetta l'intervallo minimo
-					$scope.saveToLocalStorage(false, false);
-				}
+				// Non forzare, rispetta l'intervallo minimo
+				autoSave(false);
 			}, $scope.autoSaveInterval);
 		} else {
 			// Se disabilitato, assicurati che il timer sia null
@@ -19117,18 +19175,14 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			
 			// Auto-save prima di chiudere la pagina (sempre, anche se disabilitato - è un salvataggio di sicurezza)
 			window.addEventListener('beforeunload', function(e) {
-				if(($scope.sceneObjects.length > 0 || $scope.backgroundImages) && $scope.autoSaveEnabled) {
-					// Forza il salvataggio prima di chiudere (solo se auto-save è abilitato)
-					$scope.saveToLocalStorage(false, true);
-				}
+				// Forza il salvataggio prima di chiudere (solo se auto-save è abilitato)
+				autoSave(true);
 			});
 			
 			// Auto-save quando la pagina diventa nascosta (solo se abilitato)
 			document.addEventListener('visibilitychange', function() {
-				if(document.hidden && ($scope.sceneObjects.length > 0 || $scope.backgroundImages) && $scope.autoSaveEnabled) {
-					// Forza il salvataggio quando la pagina diventa nascosta
-					$scope.saveToLocalStorage(false, true);
-				}
+				// Forza il salvataggio quando la pagina diventa nascosta
+				if(document.hidden) autoSave(true);
 			});
 			
 			// Cleanup quando il controller viene distrutto
@@ -20539,6 +20593,7 @@ sugarcadApp.controller('toolsController',function($scope, $rootScope,localStorag
 			$scope.transformer.toggleLockProportions(toggle);	
 			//modelerSettings.lockProportions = toggle;
 		}	
+		$scope.$parent.settingsEdits++;
 		$scope.$broadcast('$$rebind::' + 'mainBurp');
 	}
 	
