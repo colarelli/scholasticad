@@ -203,13 +203,27 @@ function closedSolid(kernel, object, id, own) {
     return null;
 }
 
+// Whether a cavity is inside a shell, and not only in the box around it. The middle of one face would tell, but a cut
+// flush with a turned face can leave a wall as thin as nothing, and there nobody can tell: so three faces are asked.
+function encloses(shell, cavity) {
+    const {positions, indices} = meshOf(cavity), count = indices.length / 3;
+    return withSections(own => [0, count >> 1, count - 1].some(face => {
+        const corners = indices.subarray(face * 3, face * 3 + 3);
+        const [x, y, z] = axes.map(axis => corners.reduce((sum, corner) => sum + positions[corner * 3 + axis], 0) / 3);
+        // The kernel cuts across Z.
+        return thinSectionRings(own(shell.slice(z))).filter(ring => insideRing([x, y], ring)).length % 2 === 1;
+    }));
+}
+
 // Separate shells, with every inner cavity kept in the shell around it.
 function shellsOf({Manifold}, solid, own) {
     const shells = solid.decompose().map(own).map(shell => ({solid: shell, volume: volumeOf(shell), box: boxOf(shell), cavities: []}));
     const outer = shells.filter(({volume}) => volume > smallestVolume);
     for (const cavity of shells.filter(({volume}) => volume < -smallestVolume)) {
-        const [owner] = outer.filter(({box}) => axes.every(axis => box.min[axis] <= cavity.box.min[axis] && box.max[axis] >= cavity.box.max[axis]))
+        const around = outer.filter(({box}) => axes.every(axis => box.min[axis] <= cavity.box.min[axis] && box.max[axis] >= cavity.box.max[axis]))
             .sort((a, b) => a.volume - b.volume);
+        // A frame that goes around the solid has the cavity in its box too.
+        const owner = around.length > 1 && around.find(shell => encloses(shell.solid, cavity.solid)) || around[0];
         owner?.cavities.push(cavity.solid);
     }
     return outer.map(({solid: shell, box, cavities}) => ({

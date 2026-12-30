@@ -2,6 +2,10 @@
 
 Che cosa indica ogni numero, e come nasce una versione, è spiegato in [Versioni e rilasci](docs/versioni.md).
 
+## In arrivo
+
+- Prima di stampare. Una cavità chiusa conta nel solido che la contiene, anche se un altro pezzo gli gira attorno, come una cornice. Prima il controllo poteva dire che due pezzi lontani si toccano appena e tacere su un pezzo sospeso nel vuoto o sciolto dentro la cavità.
+
 ## 2.7.1 · 30 dicembre 2026
 
 ### Correzioni

@@ -142,6 +142,34 @@ test('the lowest point rests on the printer', () => {
     assert.ok(alone.box.max[1] <= 1e-6 && alone.mesh.indices.length >= 36);
 });
 
+test('a cavity belongs to the solid around it, not to a piece that goes around both', () => {
+    const {Manifold} = kernel, ball = radius => Manifold.sphere(radius, 32).translate([0, 0, 20]), bead = ball(4).subtract(ball(2));
+    const hollow = block(40, 40, 40).subtract(block(10, 10, 10).translate([0, 0, 15]));
+    // 15 mm away from the cube, and as high as its cavity.
+    const frame = (base, inside = 70) => block(inside + 10, inside + 10, 30).subtract(block(inside, inside, 30)).translate([0, 0, base]);
+    for (const [name, shapes, expected, types, ...air] of [
+        ['a frame on the bed', [hollow, frame(0)], ['0', '1'], ''],
+        ['a frame so close that the slicer joins it', [hollow, frame(0, 40.02)], ['0,1'], ''],
+        ['a frame in the air', [hollow, frame(5)], ['0', '1'], 'floating', [[1], 5, -1]],
+        ['a frame that stands, with the cube in the air', [hollow.translate([0, 0, 20]), frame(0).rotate([90, 0, 0]).translate([0, 15, 40])], ['0', '1'], 'floating', [[0], 15, 1]],
+        ['a hollow ball loose in the cavity', [hollow, bead, frame(0)], ['0', '1', '2'], 'floating', [[1], 1, 0]],
+        ['all of them in one union', [Manifold.compose([hollow, bead, frame(0)])], ['0', '0', '0'], 'hanging', [[0], 1, 0]]
+    ]) {
+        const work = check(shapes.map(shape => solid(upright(shape), {assembled: true}))), sources = Array.from(work.pieces, ({objects}) => [...objects].join());
+        assert.deepEqual([sources.sort(), work.types], [expected, types], name);
+        assert.deepEqual(['floating', 'hanging'].flatMap(type => Array.from(work.places(type), ({objects, drop, onto}) => [[...objects], Math.round(drop * 100) / 100, onto])), air, name);
+    }
+    // As wide as the cavity, a ball has the same box around it, and touches the walls.
+    const {types, places} = check([hollow, ball(5)].map(shape => solid(upright(shape))));
+    assert.deepEqual([types, [...places('touch')[0].objects]], ['touch', [1]]);
+    // Cut flush with a turned face, a cavity can keep a wall as thin as nothing, and some of its faces do not tell.
+    for (const angles of [[20, 75, 15], [20, 10, 30]]) {
+        const [cube, cut, around] = [block(40, 40, 40), block(10, 10, 10).translate([15, 0, 15]), frame(0)].map(shape => shape.rotate(angles));
+        const {pieces} = check([cube.subtract(cut), around].map(shape => solid(shape)));
+        assert.deepEqual(Array.from(pieces, ({objects}) => [...objects].join()).sort(), ['0', '1'], angles.join());
+    }
+});
+
 test('a piece in the air knows how much empty space is under it, and what comes next', () => {
     const {Manifold} = kernel, ball = base => solid(Manifold.sphere(5, 64).translate([0, base + 5, 0]));
     const marked = solid(union(block(40, 20, 3), ...[-3, 0, 3].map(x => block(1, 6, .4).translate([x, 0, 3]))));
