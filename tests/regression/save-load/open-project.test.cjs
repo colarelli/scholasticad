@@ -79,8 +79,11 @@ const notice = () => page.locator('.modal-body [role="status"] .cad-notice');
 const label = async button => (await button.textContent()).trim();
 const closed = () => page.locator('.modal-dialog').waitFor({state: 'detached'});
 
-// A failed test does not leave its window to the next one.
-const release = () => page.evaluate(() => angular.element(document.body).injector().get('$uibModalStack').dismissAll());
+// A failed test does not leave its window or its panel to the next one.
+const release = () => page.evaluate(() => {
+    angular.element(document.body).injector().get('$uibModalStack').dismissAll();
+    document.querySelector('#mesh-properties-box.open .pyramid-inspector-v2-back')?.click();
+});
 
 async function choose(name, content) {
     await page.locator('[ng-click="importProject()"]:visible').first().click();
@@ -420,6 +423,26 @@ test('opening a project and starting a new one say when work is lost', {timeout:
         assert.deepEqual({question, width, step}, {question: warning, width: 33, step: 0});
     });
 
+    await t.test('a new project closes Proprietà and does not take its solid', async () => {
+        await open('Cubo.spj', plain);
+        await edit('main.sceneObjects[0].position.x = 60; main.selectedObjects = [main.sceneObjects[0]]; main.selectObjects()');
+        await page.locator('button[data-tool="settings"]:visible').first().click();
+        await page.locator('#pyramid-width-value-v1').fill('33');
+        await startNew();
+        const now = () => page.evaluate(() => ({solids: main.sceneObjects.length, selected: main.selectedObjects.length,
+            tool: main.activeContextualTool, solid: main.settingsObject, steps: main.history.states.length,
+            open: !!document.querySelector('#mesh-properties-box.open')}));
+        const empty = {solids: 0, selected: 0, tool: '', solid: null, steps: 1, open: false};
+        await page.waitForFunction(() => main.history.states.length === 1);
+        assert.deepEqual(await now(), empty);
+        await says([]);
+        // The camera takes a second and a half to leave the panel. It ends where every new project starts.
+        await page.waitForFunction(() => main.camera.position.distanceTo(new THREE.Vector3(0, 200, 400)) < .01 &&
+            main.orbit.center.length() < .01, null, {timeout: 4000});
+        await add();
+        assert.deepEqual(await now(), {...empty, solids: 1, selected: 1, steps: 2});
+    });
+
     await t.test('a new project is in no file, even when its picture is', async () => {
         await paint();
         await edit('main.exportSPJ(false)');
@@ -483,6 +506,54 @@ test('opening a project and starting a new one say when work is lost', {timeout:
         await says([]);
     });
     assert.deepEqual(page.messages, [], 'no other question');
+    assert.deepEqual(page.errors, []);
+});
+
+test('the automatic saving stays as the person set it', {timeout: 60_000}, async t => {
+    t.afterEach(release);
+    // What the window of the preferences shows, and what the CAD does once it is confirmed with or without a change.
+    const confirmed = async (tab, change) => {
+        await tab.locator('[ng-click="openPreferencesModal()"]:visible').first().click();
+        const box = tab.locator('#preferences-autosave'), every = tab.locator('#preferences-autosave-interval');
+        await every.waitFor();
+        const shown = [await box.isChecked(), Number(await every.inputValue())];
+        await change?.(box, every);
+        await tab.locator('[data-sch-i18n-text="preferences.save"]:visible').click();
+        await tab.locator('.modal-dialog').waitFor({state: 'detached'});
+        return {shown, saving: await tab.evaluate(() => main.autoSaveEnabled && !!main.autoSaveTimer && main.autoSaveInterval / 1000)};
+    };
+
+    await t.test('after a new project', async () => {
+        await startNew();
+        assert.deepEqual(await confirmed(page), {shown: [true, 30], saving: 30});
+        await confirmed(page, (box, every) => every.fill('75'));
+        await startNew();
+        assert.deepEqual(await confirmed(page), {shown: [true, 75], saving: 75});
+        await confirmed(page, box => box.uncheck());
+        await startNew();
+        assert.deepEqual(await confirmed(page), {shown: [false, 75], saving: false});
+        await confirmed(page, async (box, every) => { await box.check(); await every.fill('30'); });
+    });
+
+    // Up to 2.6.1 a new project marked it as off in the copy of the work, without the interval that the window always adds.
+    for (const [name, saved, shown] of [
+        ['with a copy left by an earlier version after a new project', {autosave: false}, [true, 30]],
+        ['with a copy left by who had switched it off', {autosave: false, autoSaveInterval: 45}, [false, 45]]
+    ]) {
+        await t.test(name, async () => {
+            const {gridSize, maxPlaneHeight, objects} = plain;
+            const tab = await boot({stored: {scholasticad_autosave: JSON.stringify({objects, backgrounds: null, journalEntries: [],
+                timestamp: Date.now(), appState: {gridSize, maxPlaneHeight, meshesIndex: 1, replicas: {},
+                    modelerSettings: {...await page.evaluate(() => JSON.parse(JSON.stringify(main.modelerSettings))),
+                        autoSaveInterval: undefined, ...saved}}})}});
+            await tab.waitForFunction(() => main.sceneObjects.length === 1);
+            assert.equal(tab.messages.length, 1, 'asks before restoring');
+            assert.deepEqual(await confirmed(tab), {shown, saving: shown[0] && shown[1]});
+            assert.deepEqual(tab.errors, []);
+            await tab.close();
+        });
+    }
+    assert.deepEqual(page.messages, []);
     assert.deepEqual(page.errors, []);
 });
 

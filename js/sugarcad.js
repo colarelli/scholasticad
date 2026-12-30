@@ -12465,6 +12465,13 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			($scope.activeContextualTool === "settings" && $scope.hasPendingSettingsEdit());
 		
 		if(confirm(ScholastiCADI18n.t(losesWork ? "project.new.confirmWithUnsavedChanges" : "project.new.confirmEmptyOrClean"))){
+			if($scope.activeContextualTool === "settings"){
+				// The panel leaves its solid before the solid goes, and the camera is already where a new project starts.
+				$scope.camera.position.set(0, 200, 400);
+				$scope.orbit.center.set(0, 0, 0);
+				$scope.prevCameraPos.copy($scope.camera.position);
+				$rootScope.$broadcast("fireSwitchTool", {tool: "settings"});
+			}
 			// The printer belongs to this computer, not to the project.
 			localStorageService.clearAll("(?!printer$)");
 			$scope.projectJournalEntries = [];
@@ -12490,7 +12497,9 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				scaleSnap 		: 1,
 				translationSnap : 1,
 				lockProportions : false,
-				autosave 		: false,
+				// Saving by itself is a choice of the person: it goes on as it is now.
+				autosave 		: $scope.autoSaveEnabled,
+				autoSaveInterval : $scope.autoSaveInterval / 1000,
 				gridSize 		: $scope.gridSize,
 				maxPlaneHeight	: $scope.maxPlaneHeight,
 				maxPlaneVisible	: true,
@@ -13702,6 +13711,10 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			}
 			if(saved.appState.modelerSettings) {
 				$scope.modelerSettings = saved.appState.modelerSettings;
+				// Up to 2.6.1 a new project marked the automatic saving as off while it went on. Who switched it off has an interval too.
+				if($scope.modelerSettings.autosave === false && $scope.modelerSettings.autoSaveInterval == null){
+					$scope.modelerSettings.autosave = true;
+				}
 				// Correggi selected_preset per puntare al preset corretto nell'array
 				// altrimenti il binding ng-options non funziona correttamente
 				if($scope.modelerSettings.selected_preset && $scope.presets) {
