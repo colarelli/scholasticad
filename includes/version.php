@@ -14,7 +14,7 @@
  */
 
 // Versione leggibile (mostrata all'utente)
-define('APP_VERSION', '2.7.0');
+define('APP_VERSION', '2.7.1');
 
 // Data di rilascio (usata per generare hash unico)
 define('VERSION_DATE', '20261230');
