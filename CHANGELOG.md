@@ -2,6 +2,12 @@
 
 Che cosa indica ogni numero, e come nasce una versione, è spiegato in [Versioni e rilasci](docs/versioni.md).
 
+## In arrivo
+
+- Dividi. I pezzi escono sempre chiusi. Prima uno dei due poteva restare aperto senza avviso, per esempio con un righello completo di numeri, scanalatura e angoli tondi o con alcuni solidi uniti e incisi. Un pezzo già salvato aperto va rifatto, tagliando di nuovo il solido intero.
+- Dividi. Riescono molti tagli che venivano rifiutati, anche quelli dei testi in arabo, bengalese e cinese. Quando il difetto è nel solido, come in quasi tutti i testi con i bordi arrotondati, l’avviso lo dice e non chiede più di spostare il piano. Alcuni tagli dei righelli incisi vengono ancora rifiutati.
+- Dividi. Con il piano a filo di una faccia esterna non nasce più un secondo pezzo così sottile da non vedersi: l’avviso chiede di spostare il piano.
+
 ## 2.7.0 · 30 dicembre 2026
 
 ### Novità

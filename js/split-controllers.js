@@ -100,7 +100,8 @@ sugarcadApp.controller('splitController', function($scope, $rootScope, $timeout)
 
 	function cloneGeometry(geometry){
 		if(!geometry){ return null; }
-		if($scope.$parent && $scope.$parent.safeCloneGeometry){ return $scope.$parent.safeCloneGeometry(geometry); }
+		// The type stays with the copy: the engine prepares texts and rulers in their own way.
+		if($scope.$parent && $scope.$parent.cloneGeometry){ return $scope.$parent.cloneGeometry(geometry); }
 		return geometry.clone ? geometry.clone() : null;
 	}
 
@@ -522,16 +523,20 @@ sugarcadApp.controller('splitController', function($scope, $rootScope, $timeout)
 		return THREE.BooleanGeometryUtils && THREE.BooleanGeometryUtils.ensureGeometry ? (THREE.BooleanGeometryUtils.ensureGeometry(geometry) || geometry) : geometry;
 	}
 
-	function cleanupGeometry(geometry){
-		var result = ensureGeometry(geometry);
-		if(!result){ return null; }
-		if(THREE.BooleanGeometryUtils && THREE.BooleanGeometryUtils.cleanupGeometry){
-			result = THREE.BooleanGeometryUtils.cleanupGeometry(result, { weldTolerance: 1e-6, degenerateEpsilon: 1e-12 });
+	// The engine returns closed parts. Welding them and dropping their flat faces opened some of them.
+	function finishPart(geometry){
+		var utils = THREE.BooleanGeometryUtils;
+		var part = ensureGeometry(geometry);
+		utils.splitFlatFaces(part);
+		if(!utils.validateBooleanResultGeometry(part).ok || !utils.inspectBoundaryIncidence(part).ok){
+			var error = new Error("BOOLEAN_RESULT_INVALID");
+			error.code = error.message;
+			throw error;
 		}
-		if(result.computeFaceNormals){ result.computeFaceNormals(); }
-		if(result.computeVertexNormals){ result.computeVertexNormals(); }
-		if(result.computeBoundingBox){ result.computeBoundingBox(); }
-		return result;
+		part.computeFaceNormals();
+		part.computeVertexNormals();
+		part.computeBoundingBox();
+		return part;
 	}
 
 	function faceCount(geometry){
@@ -573,22 +578,82 @@ sugarcadApp.controller('splitController', function($scope, $rootScope, $timeout)
 		};
 	}
 
-	function cutterMeshes(plane){
-		var geometry = ensureGeometry($scope.selectedObject.geometry);
-		if(geometry && geometry.computeBoundingBox){ geometry.computeBoundingBox(); }
-		var size = geometry && geometry.boundingBox ? geometry.boundingBox.getSize(new THREE.Vector3()) : new THREE.Vector3(50,50,50);
-		var maxDim = Math.max(size.x, size.y, size.z, 50);
-		var diag = Math.max(size.length(), 50);
-		var side = maxDim * 8;
-		var depth = Math.max(diag * 8, 200);
-		var halfDepth = depth / 2;
-		var a = new THREE.Mesh(new THREE.BoxGeometry(side, side, depth), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-		var b = new THREE.Mesh(new THREE.BoxGeometry(side, side, depth), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-		a.position.copy(plane.point.clone().add(plane.normal.clone().multiplyScalar(halfDepth)));
-		b.position.copy(plane.point.clone().add(plane.normal.clone().multiplyScalar(-halfDepth)));
-		a.quaternion.copy(plane.quaternion.clone()); b.quaternion.copy(plane.quaternion.clone());
-		a.updateMatrix(); b.updateMatrix();
-		return { a: a, b: b };
+	// The engine rounds in proportion to the size of what it receives, so the first cutters are just larger than the solid.
+	// It can still refuse a cut that grazes a face or a tiny detail. It often accepts the same cut a thousandth of a
+	// millimetre away, or made with larger cutters. The widest are the least precise and come last. They were the only
+	// ones up to 2.7.0: what they cut then is still cut.
+	var CUT_ATTEMPTS = [
+		{ shift: 0, scale: 1 }, { shift: 0.001, scale: 1 }, { shift: -0.001, scale: 1 },
+		{ shift: 0, scale: 4 }, { shift: 0, wide: true }
+	];
+
+	function cutterMeshes(plane, attempt){
+		var vertices = ensureGeometry($scope.selectedObject.geometry).vertices;
+		var bounds = new THREE.Box3(), size = new THREE.Vector3();
+		if(attempt.wide){
+			bounds.setFromPoints(vertices).getSize(size);
+			var side = Math.max(size.x, size.y, size.z, 50) * 8;
+			bounds.max.set(side / 2, side / 2, Math.max(size.length(), 50) * 8);
+			bounds.min.copy(bounds.max).negate();
+		}else{
+			// The solid as the plane sees it, with some margin.
+			var toPlane = plane.quaternion.clone().conjugate();
+			bounds.setFromPoints(vertices.map(function(vertex){ return vertex.clone().sub(plane.point).applyQuaternion(toPlane); }));
+			var margin = bounds.getSize(size).length() * 0.05;
+			bounds.expandByScalar(margin);
+			// Beyond the solid there is still a cutter, and it finds nothing.
+			bounds.max.z = Math.max(bounds.max.z, margin);
+			bounds.min.z = Math.min(bounds.min.z, -margin);
+			bounds.max.multiplyScalar(attempt.scale);
+			bounds.min.multiplyScalar(attempt.scale);
+		}
+		function cutter(from, to){
+			var geometry = new THREE.BoxGeometry(bounds.max.x - bounds.min.x, bounds.max.y - bounds.min.y, to - from);
+			geometry.translate((bounds.min.x + bounds.max.x) / 2, (bounds.min.y + bounds.max.y) / 2, (from + to) / 2);
+			var mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+			mesh.position.copy(plane.point).addScaledVector(plane.normal, attempt.shift);
+			mesh.quaternion.copy(plane.quaternion);
+			return mesh;
+		}
+		return { a: cutter(0, bounds.max.z), b: cutter(bounds.min.z, 0) };
+	}
+
+	function cutParts(sourceMesh, plane, token, attempt){
+		var last = CUT_ATTEMPTS.length - 1;
+		var cutters = cutterMeshes(plane, CUT_ATTEMPTS[attempt]);
+		function cut(cutter){
+			return $scope.$parent.runBooleanPair("intersect", sourceMesh, cutter, { autoRepair: true, inspectInput: attempt === 0 }).then(function(result){
+				if(token !== previewToken){
+					var staleError = new Error("SPLIT_PREVIEW_STALE");
+					staleError.code = "SPLIT_PREVIEW_STALE";
+					throw staleError;
+				}
+				return finishPart(result.geometry);
+			});
+		}
+		return cut(cutters.a).then(function(partA){
+			return cut(cutters.b).then(function(partB){ return { a: partA, b: partB }; });
+		}).catch(function(error){
+			// The check found a defect, or faces too close to tell. Any other error would only come back.
+			var details = error.details || {};
+			var refused = error.code === "BOOLEAN_RESULT_INVALID" || details.ambiguousPairs > 0;
+			if(token !== previewToken || !refused || attempt === last){ throw error; }
+			// Cutters of another size do not help a solid that crosses itself. Only the widest are worth a try.
+			var crossed = details.inputOutcome === "DEFINITE_INVALID";
+			sourceMesh.userData.crossed = sourceMesh.userData.crossed || crossed;
+			return cutParts(sourceMesh, plane, token, crossed ? last : attempt + 1);
+		});
+	}
+
+	// With the plane on an outer face, rounding or a shifted attempt can leave a film that nobody sees.
+	function isPiece(part, normal){
+		var low = Infinity, high = -Infinity;
+		part.vertices.forEach(function(vertex){
+			var height = vertex.dot(normal);
+			low = Math.min(low, height);
+			high = Math.max(high, height);
+		});
+		return high - low > 0.01;
 	}
 
 	function previewMeshFromGeometry(geometry){
@@ -653,23 +718,17 @@ sugarcadApp.controller('splitController', function($scope, $rootScope, $timeout)
 			return;
 		}
 		var sourceMesh = new THREE.Mesh(cloneGeometry($scope.selectedObject.geometry), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+		// A union sinks some types a little into what they touch. A cut leaves them in place.
+		sourceMesh.geometry.booleanEmbedZ = 0;
 		sourceMesh.updateMatrix();
-		var cutters = cutterMeshes(plane);
-		$scope.$parent.runBooleanPair("intersect", sourceMesh, cutters.a, { autoRepair: true }).then(function(resA){
-			if(token !== previewToken){
-				var staleError = new Error("SPLIT_PREVIEW_STALE");
-				staleError.code = "SPLIT_PREVIEW_STALE";
-				throw staleError;
-			}
-			return $scope.$parent.runBooleanPair("intersect", sourceMesh, cutters.b, { autoRepair: true }).then(function(resB){
-				return {
-					valid: faceCount(resA && resA.geometry) > 0 && faceCount(resB && resB.geometry) > 0,
-					partA: cleanupGeometry(resA ? resA.geometry : null),
-					partB: cleanupGeometry(resB ? resB.geometry : null),
-					plane: { point: plane.point.clone(), normal: plane.normal.clone(), position: _.extend({}, plane.position), offset: plane.offset, anchorCenter: plane.anchorCenter ? plane.anchorCenter.clone() : null, rotation: _.extend({}, plane.rotation) },
-					statusKey: "noIntersectionGuidance"
-				};
-			});
+		cutParts(sourceMesh, plane, token, 0).then(function(parts){
+			return {
+				valid: isPiece(parts.a, plane.normal) && isPiece(parts.b, plane.normal),
+				partA: parts.a,
+				partB: parts.b,
+				plane: { point: plane.point.clone(), normal: plane.normal.clone(), position: _.extend({}, plane.position), offset: plane.offset, anchorCenter: plane.anchorCenter ? plane.anchorCenter.clone() : null, rotation: _.extend({}, plane.rotation) },
+				statusKey: "noIntersectionGuidance"
+			};
 		}).then(function(result){
 			if(token !== previewToken){
 				if(result.partA){ disposeGeometry(result.partA); }
@@ -687,7 +746,9 @@ sugarcadApp.controller('splitController', function($scope, $rootScope, $timeout)
 			applyScopeChanges(function(){
 				$scope.previewBusy = false;
 				$scope.previewValid = false;
-				setStatus("split.status.calculationFailure");
+				// Another plane does not help a solid that was already open, or crosses itself.
+				var broken = sourceMesh.userData.crossed || !THREE.BooleanGeometryUtils.inspectBoundaryIncidence(sourceMesh.geometry).ok;
+				setStatus(broken ? "split.status.invalidObject" : "split.status.calculationFailure");
 				removePreviewParts();
 				disposePreviewCache();
 				updatePreviewVisibility();
@@ -696,8 +757,6 @@ sugarcadApp.controller('splitController', function($scope, $rootScope, $timeout)
 			previewRunning = false;
 			previewRunningSignature = null;
 			disposeObject(sourceMesh);
-			disposeObject(cutters.a);
-			disposeObject(cutters.b);
 			applyScopeChanges(function(){
 				if(previewQueued && !planeInteractionActive){
 					var queuedSignature = previewQueuedSignature;

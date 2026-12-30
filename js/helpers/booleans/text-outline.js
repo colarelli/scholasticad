@@ -21,6 +21,17 @@
     }, 0);
     const totalArea = rings => rings.reduce((sum, ring) => sum + signedArea(ring), 0);
 
+    // Stops at the third level: a text with rounded edges has thousands of triangles to try.
+    function hasThreeLevels(points, normal, level) {
+        let other;
+        return points.some(point => {
+            const height = dot(point, normal) - level;
+            if (Math.abs(height) < 2 * nearby) return false;
+            other ??= height;
+            return Math.abs(height - other) >= 2 * nearby;
+        });
+    }
+
     // The two flat faces of a text and the way from one to the other, which is slanted when a tilted text was stretched.
     // Null for any other shape, like a text with rounded edges.
     function facesOf(points, triangles) {
@@ -29,6 +40,7 @@
             const size = Math.hypot(...across);
             if (!size) continue;
             const normal = across.map(value => value / size), level = dot(points[first], normal);
+            if (hasThreeLevels(points, normal, level)) continue;
             const heights = points.map(point => dot(point, normal) - level);
             const height = heights.reduce((most, value) => Math.abs(value) > Math.abs(most) ? value : most, 0);
             if (Math.abs(height) < nearby || !heights.every(value => Math.min(Math.abs(value), Math.abs(value - height)) < nearby)) continue;

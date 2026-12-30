@@ -26,13 +26,19 @@
 		return isFiniteNumber(n) ? n : fallback;
 	}
 
+	// Relative collinearity, not an absolute area: thin valid faces are
+	// equally valid at every model scale (including small SVG lettering).
+	function isFlatFace(va, vb, vc){
+		var ab = new THREE.Vector3().subVectors(vb, va);
+		var ac = new THREE.Vector3().subVectors(vc, va);
+		var area2 = new THREE.Vector3().crossVectors(ab, ac).lengthSq();
+		return !(isFiniteNumber(area2) && area2 > Number.EPSILON * Number.EPSILON * ab.lengthSq() * ac.lengthSq());
+	}
+
 	function removeDegenerateFaces(geometry, epsilon){
 		if(!geometry || !geometry.faces || !geometry.vertices){
 			return;
 		}
-		// Relative collinearity, not an absolute area: thin valid faces are
-		// equally valid at every model scale (including small SVG lettering).
-		var eps = Number.EPSILON * Number.EPSILON;
 		var validFaces = [];
 		for(var i = 0; i < geometry.faces.length; i++){
 			var face = geometry.faces[i];
@@ -43,10 +49,7 @@
 				continue;
 			}
 
-			var ab = new THREE.Vector3().subVectors(vb, va);
-			var ac = new THREE.Vector3().subVectors(vc, va);
-			var area2 = new THREE.Vector3().crossVectors(ab, ac).lengthSq();
-			if(isFiniteNumber(area2) && area2 > eps * ab.lengthSq() * ac.lengthSq()){
+			if(!isFlatFace(va, vb, vc)){
 				validFaces.push(face);
 			}
 		}
@@ -54,6 +57,44 @@
 		if(typeof geometry.elementsNeedUpdate !== "undefined"){
 			geometry.elementsNeedUpdate = true;
 		}
+	}
+
+	// A flat face covers nothing, but it joins its long side to the two short ones: without it the surface opens.
+	// The face across the long side is divided at the middle vertex instead, and the solid does not change.
+	function splitFlatFaces(geometry){
+		var vertices = geometry.vertices;
+		var flat = new Set(geometry.faces.filter(function(face){
+			return isFlatFace(vertices[face.a], vertices[face.b], vertices[face.c]);
+		}));
+		if(!flat.size){ return; }
+		var owners = new Map();
+		function setCorners(face, a, b, c){
+			face.a = a; face.b = b; face.c = c;
+			owners.set(a + ":" + b, face); owners.set(b + ":" + c, face); owners.set(c + ":" + a, face);
+		}
+		geometry.faces.forEach(function(face){ setCorners(face, face.a, face.b, face.c); });
+		var remaining;
+		do{
+			remaining = flat.size;
+			flat.forEach(function(face){
+				var corners = [face.a, face.b, face.c];
+				var sides = corners.map(function(corner, index){
+					return vertices[corner].distanceToSquared(vertices[corners[(index + 1) % 3]]);
+				});
+				var longest = sides.indexOf(Math.max.apply(null, sides));
+				var from = corners[longest], to = corners[(longest + 1) % 3], middle = corners[(longest + 2) % 3];
+				var across = owners.get(to + ":" + from);
+				// Beside another flat face, that one goes first.
+				if(!across || flat.has(across)){ return; }
+				var opposite = [across.a, across.b, across.c].find(function(corner){ return corner !== from && corner !== to; });
+				if(owners.has(middle + ":" + opposite) || owners.has(opposite + ":" + middle)){ return; }
+				owners.delete(from + ":" + to);
+				owners.delete(to + ":" + from);
+				setCorners(face, from, opposite, middle);
+				setCorners(across, opposite, to, middle);
+				flat.delete(face);
+			});
+		}while(flat.size && flat.size < remaining);
 	}
 
 	function weldVerticesByTolerance(geometry, tolerance){
@@ -2291,6 +2332,7 @@ function closePlanarBoundaryHoles(geometry, options){
 		inspectBoundaryIncidence: inspectBoundaryIncidence,
 		ensureGeometry: ensureGeometry,
 		cleanupGeometry: cleanupGeometry,
+		splitFlatFaces: splitFlatFaces,
 		splitNonManifoldEdgesByComponent: splitNonManifoldEdgesByComponent,
 		closePlanarBoundaryHoles: closePlanarBoundaryHoles,
 		closeBoundaryHolesByCentroid: closeBoundaryHolesByCentroid,

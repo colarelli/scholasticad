@@ -482,6 +482,7 @@
 					weldTolerance: weldTolerance,
 					degenerateEpsilon: degenerateEpsilon,
 					skipSanitize: !!skipSanitize,
+					inspectInput: opts.inspectInput === true,
 					logoNudge: nudge
 				},
 				a: clonedA,

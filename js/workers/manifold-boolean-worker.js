@@ -396,6 +396,10 @@
 					"BOOLEAN_RESULT_INVALID" : "BOOLEAN_RESULT_VALIDATION_FAILED");
 				refusal.code = refusal.message;
 				refusal.details = validation;
+				if(config.inspectInput === true){
+					// Was the first solid already wrong before the operation?
+					validation.inputOutcome = self.BooleanOutputSafetyGate.inspect(cleanedA).outcome;
+				}
 				throw refusal;
 			}
 			postSuccess(id, result, {
