@@ -232,7 +232,10 @@ test('a file that cannot be opened and a model that is added leave the project a
     const damaged = structuredClone(plain);
     damaged.objects.push(structuredClone(plain.objects[0]));
     damaged.objects[1].object.matrix = null;
-    for (const [name, content] of Object.entries({'not a text': '{"objects": [', 'not a project': {name: 'x'}, 'a damaged solid': damaged})) {
+    const lost = structuredClone(plain), [{uuid}] = lost.objects[0].geometries;
+    lost.objects[0].geometries = [{uuid, type: 'BooledGeometry', booled: true, mode: 'union'}];
+    for (const [name, content] of Object.entries({'not a text': '{"objects": [', 'not a project': {name: 'x'},
+        'a damaged solid': damaged, 'a union without its mesh': lost})) {
         await t.test(name, async () => {
             const history = await page.evaluateHandle(() => main.history);
             await choose('Rovinato.spj', content);
@@ -570,9 +573,19 @@ test('every solid comes back as it was', {timeout: 60_000}, async t => {
         }
     });
 
+    // The mesh of a union is written in a long form and in a compact one. A later version may leave out the first:
+    // here every solid comes back both ways.
+    const compact = structuredClone(content.objects), twice = before.flatMap(solid => [solid, solid]);
+    assert.ok(JSON.stringify(compact).includes('customGeometryAttributes'));
+    compact.forEach(({geometries, object}) => {
+        object.uuid += '-2';
+        geometries.forEach(geometry => { delete geometry.customGeometryAttributes; });
+    });
+    content.objects.push(...compact);
+
     await t.test('when its file is opened', async () => {
         await open('Ponte.spj', content);
-        assert.deepEqual(await where(), before);
+        assert.deepEqual(await where(), twice);
     });
 
     await t.test('when the browser gives the work back', async () => {
@@ -581,7 +594,7 @@ test('every solid comes back as it was', {timeout: 60_000}, async t => {
         const tab = await boot({stored: {scholasticad_autosave: JSON.stringify({objects, backgrounds: null, journalEntries: [],
             timestamp: Date.now(), appState: {gridSize, maxPlaneHeight, meshesIndex: 20, replicas: {}, modelerSettings}})}});
         await tab.waitForFunction(() => main.sceneObjects.length);
-        assert.deepEqual(await where(tab), before);
+        assert.deepEqual(await where(tab), twice);
         assert.deepEqual(tab.errors, []);
         await tab.close();
     });

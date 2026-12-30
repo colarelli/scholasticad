@@ -16,6 +16,14 @@ function hasSerializedMeshData( data ) {
 		Array.isArray( data.faces ) && data.faces.length > 0;
 }
 
+// A union keeps the mesh it was computed with in two forms, with the same numbers: customGeometryAttributes
+// and the compact one of three.js. Either is enough. With neither, an empty solid would take the place of the lost one.
+function savedUnionMesh( record, geometryLoader ) {
+	if ( record.customGeometryAttributes ) return record.customGeometryAttributes;
+	if ( ! record.data ) throw new Error( 'A union without its mesh: ' + record.uuid );
+	return geometryLoader.parse( record.data, undefined, true ).geometry;
+}
+
 THREE.ObjectLoader.isFinalLoadedGeometry = function ( geometry ) {
 	return scholastiCADFinalLoadedGeometries.has( geometry );
 };
@@ -1117,10 +1125,11 @@ Object.assign( THREE.ObjectLoader.prototype, {
 						var startingColor = new THREE.Color("rgb(138,210,230)");
 						
 						if(typeof(data.booled) != "undefined"){
+							var unionMesh = savedUnionMesh( data, geometryLoader );
 							geometry = new THREE.Geometry();
 							//aggiungo i vertici
-							for(var v=0;v<data.customGeometryAttributes.vertices.length;v++){
-								var vertex = data.customGeometryAttributes.vertices[v];
+							for(var v=0;v<unionMesh.vertices.length;v++){
+								var vertex = unionMesh.vertices[v];
 								geometry.vertices.push(
 									new THREE.Vector3(
 										vertex.x,
@@ -1131,8 +1140,8 @@ Object.assign( THREE.ObjectLoader.prototype, {
 							}
 							
 							//aggiungo le facce
-							for(var f=0;f<data.customGeometryAttributes.faces.length;f++){
-								var face = data.customGeometryAttributes.faces[f];
+							for(var f=0;f<unionMesh.faces.length;f++){
+								var face = unionMesh.faces[f];
 								var color = startingColor;
 								var normal = new THREE.Vector3(
 									face.normal.x,
@@ -1222,8 +1231,9 @@ Object.assign( THREE.ObjectLoader.prototype, {
 						
 					case 'BooledGeometry':
 						var startingColor = new THREE.Color("rgb(138,210,230)");
-						// Native Boolean records store the current vertices under this field.
-						finalGeometry = hasSerializedMeshData( data.customGeometryAttributes );
+						// Native Boolean records store the current vertices.
+						var unionMesh = savedUnionMesh( data, geometryLoader );
+						finalGeometry = hasSerializedMeshData( unionMesh );
 
 						var mode = (data.mode)?data.mode:"none";
 						
@@ -1232,8 +1242,8 @@ Object.assign( THREE.ObjectLoader.prototype, {
 						
 						//console.log(data);
 						
-						for(var v=0;v<data.customGeometryAttributes.vertices.length;v++){
-							var vertex = data.customGeometryAttributes.vertices[v];
+						for(var v=0;v<unionMesh.vertices.length;v++){
+							var vertex = unionMesh.vertices[v];
 							geometry.vertices.push(
 								new THREE.Vector3(
 									vertex.x,
@@ -1244,8 +1254,8 @@ Object.assign( THREE.ObjectLoader.prototype, {
 						}
 						
 						//aggiungo le facce
-						for(var f=0;f<data.customGeometryAttributes.faces.length;f++){
-							var face = data.customGeometryAttributes.faces[f];
+						for(var f=0;f<unionMesh.faces.length;f++){
+							var face = unionMesh.faces[f];
 							var color = startingColor;
 							var normal = new THREE.Vector3(
 								face.normal.x,

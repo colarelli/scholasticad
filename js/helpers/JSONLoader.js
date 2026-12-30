@@ -87,7 +87,7 @@ THREE.JSONLoader.prototype = {
 
 	},
 
-	parse: function ( json, texturePath ) {
+	parse: function ( json, texturePath, keepNormals ) {
 
 		if ( json === undefined || json === null ) {
 			return { geometry: new THREE.Geometry(), materials: [] };
@@ -102,7 +102,7 @@ THREE.JSONLoader.prototype = {
 		parseMorphing( scale );
 		parseAnimations();
 
-		geometry.computeFaceNormals();
+		if ( ! keepNormals ) geometry.computeFaceNormals();
 		geometry.computeBoundingSphere();
 
 		function parseModel( scale ) {

@@ -1224,6 +1224,52 @@ test('History decodes read-only mesh payloads without retaining them in editable
     assert.ok(JSON.stringify(states) === serialized);
 });
 
+test('a union opens with the same numbers when its mesh is written only in the compact form', () => {
+    const copy = value => JSON.parse(JSON.stringify(value));
+    const point = (...values) => new THREE.Vector3(...values);
+    // All that the compact form can hold: a second material, colours, a picture, the normals of the corners,
+    // and a flat triangle, whose normal cannot be computed again.
+    const union = new THREE.BooledGeometry('subtract');
+    union.vertices = [point(0, 0, 0), point(10, 0, 0), point(0, 10, 0), point(0.1 + 0.2, 1 / 3, 1e-7), point(5, 0, 0)];
+    union.faces = [
+        new THREE.Face3(0, 2, 1, point(0, 0.6, 0.8), new THREE.Color(0xff0000), 1),
+        new THREE.Face3(0, 4, 1, point(0, 1, 0)),
+        new THREE.Face3(0, 1, 4),
+        new THREE.Face3(3, 2, 1, [point(1, 0, 0), point(0, 1, 0), point(0, 0, -1)], [1, 2, 3].map(hex => new THREE.Color(hex)))
+    ];
+    union.faceVertexUvs[0][0] = [new THREE.Vector2(0, 0), new THREE.Vector2(0, 1), new THREE.Vector2(1, 0)];
+    const numbers = record => {
+        const geometry = new THREE.ObjectLoader().parseGeometries([copy(record)])[record.uuid];
+        return copy({
+            type: geometry.type, mode: geometry.mode, booled: geometry.booled,
+            final: THREE.ObjectLoader.isFinalLoadedGeometry(geometry),
+            vertices: geometry.vertices.map(vertex => vertex.toArray()),
+            faces: geometry.faces.map(face => [face.a, face.b, face.c, face.materialIndex, face.color.getHex(),
+                face.normal.toArray(), face.vertexNormals.map(normal => normal.toArray())])
+        });
+    };
+    const written = copy(union.toJSON());
+    // Then as the first versions wrote it.
+    for (const record of [written, {...written, type: 'Geometry'}]) {
+        const {customGeometryAttributes, ...compact} = record, whole = numbers(record);
+        assert.deepEqual(whole.vertices, union.vertices.map(vertex => vertex.toArray()));
+        assert.deepEqual(whole.faces.map(face => face[5]), union.faces.map(face => face.normal.toArray()));
+        assert.deepEqual(numbers(compact), whole);
+        // An empty solid would take the place of the lost one.
+        assert.throws(() => numbers({...compact, data: undefined}));
+    }
+
+    const {objects} = JSON.parse(read('tests/regression/save-load/fixtures/polygonal-prism/boolean.spj'));
+    const opened = () => {
+        context.publishSPJProject(context.prepareSPJObjects(copy(objects)));
+        return readBooleanScene().map(({name, ...mesh}) => mesh);
+    };
+    const whole = opened();
+    assert.equal(whole[0].faces.length, 40);
+    objects[0].geometries.forEach(record => { delete record.customGeometryAttributes; });
+    assert.deepEqual(opened(), whole);
+});
+
 test('polygonal prism operands keep the saved Boolean through reordered SPJ and History', () => {
     const fixture = name => JSON.parse(read(`tests/regression/save-load/fixtures/polygonal-prism/${name}.spj`));
     const publish = records => context.publishSPJProject(context.prepareSPJObjects(records));
