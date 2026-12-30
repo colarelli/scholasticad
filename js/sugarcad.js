@@ -13192,11 +13192,25 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			_.each($scope.sceneObjects,function(obj){ if(obj.replicaMaster){ $scope.placeReplicas(obj.name); } });
 		}
 	}
+	// The settings panel goes on with the solid that has taken the place of its own, or closes if there is none.
+	function followSettingsObject(name){
+		var solid = $scope.sceneObjects.find(function(object){ return object.name === name; });
+		if(solid){
+			["twistNormal", "bendNormal", "taperNormal"].forEach(function(axis){ $scope.scene.remove($scope.scene.getObjectByName(axis)); });
+			$scope.settingsObject = solid; // The name is the same: the camera stays where it is.
+			$rootScope.$broadcast("pointToMesh", {mesh: name});
+		}else{
+			$rootScope.$broadcast("fireSwitchTool", {tool: "settings"});
+		}
+		$scope.$broadcast("$$rebind::mainBurp");
+	}
 	//recupera uno stato dalla storia
 	$scope.recoverHistory = function(dir){
 		if($scope.cancelPendingScale) $scope.cancelPendingScale();
 		$timeout(function(){
 			var diagnosticResult = "ignored";
+			var inSettings = $scope.activeContextualTool === "settings" ? $scope.settingsObject.name : null;
+			if(inSettings) $scope.recordSettingsEdit();
 			//deseleziono tutti gli oggetti selezionati
 			$scope.transformer.detach();
 			$scope.selectionGroup.flush();
@@ -13227,6 +13241,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 					$scope.history.actualState++;
 				}
 			}
+			if(inSettings && diagnosticResult === "success") followSettingsObject(inSettings);
 			$scope.$broadcast("$$rebind::historyBurp");
 			
 			$scope.render();
@@ -14583,6 +14598,27 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		});
 	}
 	
+	// The dimming around the solid open in the settings panel is only for the eyes. What is saved meanwhile, in
+	// History, in the browser or in a file, has the usual opacities.
+	var getMeshesForSave = $scope.getMeshesForSave;
+	$scope.getMeshesForSave = function(){
+		var dimmed = settingsDimmingActive ? $scope.sceneObjects.filter(function(object){
+			return object !== $scope.settingsObject && object.material.opacity === 0.3 && !$scope.getDrawingSettingsFamily(object.geometry);
+		}) : [];
+		dimmed.forEach(function(object){
+			object.material.transparent = !!object.hole;
+			object.material.opacity = object.hole ? 0.4 : 1;
+		});
+		try{
+			return getMeshesForSave.apply($scope, arguments);
+		}finally{
+			dimmed.forEach(function(object){
+				object.material.transparent = true;
+				object.material.opacity = 0.3;
+			});
+		}
+	};
+
 	//mostra / nascondi piano dell'ombra
 	$scope.togglePlane = function(toggle){
 		$scope.plane2.visible = toggle;
@@ -19566,6 +19602,8 @@ sugarcadApp.controller('contextualToolsController',function($scope, $rootScope,l
 				$scope.$parent.widePlane.position.y = 0;
 				if($scope.$parent.activeContextualTool == "settings"){
 					var settingsTarget = $scope.$parent.settingsObject;
+					// Undo may have taken the solid away: closing the panel does not bring it back.
+					var inScene = $scope.$parent.sceneObjects.includes(settingsTarget);
 					var rotation = settingsTarget.quaternion.clone();
 					var scale = settingsTarget.scale.clone();
 
@@ -19574,12 +19612,12 @@ sugarcadApp.controller('contextualToolsController',function($scope, $rootScope,l
 					$scope.$parent.scene.remove($scope.$parent.scene.getObjectByName("bendNormal"));
 					$scope.$parent.scene.remove($scope.$parent.scene.getObjectByName("taperNormal"));
 					
-					$scope.$parent.selectedObjects.push(settingsTarget);
+					if(inScene) $scope.$parent.selectedObjects.push(settingsTarget);
 					$scope.$parent.selectObjects();
 					
 					$scope.$parent.settingsObject = null;
 					
-					if($scope.$parent.selectedObjects[0].children.length > 0){
+					if(inScene && $scope.$parent.selectedObjects[0].children.length > 0){
 						$scope.selectionGroup.propagateTransformation(
 							$scope.$parent.selectedObjects[0],
 							scale,

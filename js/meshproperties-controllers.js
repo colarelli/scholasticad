@@ -494,6 +494,13 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		return needsHistoryStep(pendingEdit) || drawingChanged();
 	};
 
+	// Undo and Redo replace every solid, with the edits that have no step yet. The one still open gets its own first.
+	$scope.$parent.recordSettingsEdit = function(){
+		var edit = pendingEdit;
+		pendingEdit = null;
+		if(!finishDrawingSettings(true) && needsHistoryStep(edit)) $scope.$parent.initHistory(undefined, undefined, {commitImmediately: true});
+	};
+
 	// A new field empties a value beyond its limits. Puts back what the form was filled with.
 	function restoreEmptied(form, filled){
 		Object.keys(filled).forEach(function(key){

@@ -45,6 +45,8 @@ async function boot(browser) {
             camera.updateMatrixWorld();
         };
         main.startAnimation = () => {};
+        // The handles bring a solid larger than the workplane to its edge. Here there is room for every solid.
+        main.gridSize = {w: 3000, h: 3000};
         const add = name => () => main['add' + name]();
         const put = (geometry, y) => {
             const mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({color: 0xe74c3c}));
@@ -100,7 +102,9 @@ async function boot(browser) {
             'cylinder of 120 sides': () => put(new THREE.CylinderGeometry(10, 10, 20, 120), 10),
             'heart of size 300': () => put(new THREE.HeartGeometry(300, 10, 10, false, 0, 0, 0, 1), 5)
         };
-        const rounded = (key, value) => typeof value === 'number' ? +value.toFixed(6) || 0 : value;
+        // History may change the order of the keys of a recipe.
+        const rounded = (key, value) => typeof value === 'number' ? +value.toFixed(6) || 0 :
+            value?.constructor === Object ? Object.fromEntries(Object.entries(value).sort()) : value;
         // The solid as anyone can see or measure it, and the recipe it will be saved with.
         window.read = name => {
             const mesh = main.scene.getObjectByName(name), {geometry, material} = mesh;
@@ -115,7 +119,11 @@ async function boot(browser) {
         };
         window.steps = () => ({step: main.history.actualState, steps: main.history.states.length, unsaved: main.notSaved});
         window.pause = time => new Promise(resolve => setTimeout(resolve, time));
-        window.until = async check => { while (!check()) await pause(5); };
+        window.until = async check => {
+            for (const end = Date.now() + 10_000; !check(); await pause(5)) {
+                if (Date.now() > end) throw new Error('Still waiting for ' + check);
+            }
+        };
         window.select = name => {
             main.deselectAll();
             main.selectedObjects = [main.scene.getObjectByName(name)];
@@ -146,6 +154,16 @@ async function boot(browser) {
             main.initHistory(true, undefined, {commitImmediately: true});
             main.notSaved = false;
         };
+        // Everything in the scene, and whether the panel works on one of those solids or on something else.
+        window.scene = () => {
+            const panel = angular.element(document.getElementById('mesh-properties-box')).scope();
+            const open = main.activeContextualTool === 'settings';
+            return {
+                solids: main.sceneObjects.filter(object => !main.isChildOfBooled(object)).map(object => object.name).sort(),
+                panel: !open ? null : panel.actualObject === main.settingsObject &&
+                    main.sceneObjects.includes(panel.actualObject) ? panel.actualObject.name : 'a solid out of the scene'
+            };
+        };
         window.scale = (name, factors) => main.$apply(() => {
             select(name);
             main.selectionGroup.scale.set(...factors);
@@ -162,6 +180,8 @@ async function boot(browser) {
 // The solids given become the whole scene, at the first step of History.
 function create(page, names) {
     return page.evaluate(async names => {
+        // A failed test does not leave its panel to the next one.
+        if (main.activeContextualTool) await closeSettings();
         main.$apply(() => {
             main.deselectAll();
             [...main.sceneObjects].forEach(object => main.deleteObject(object));
@@ -231,49 +251,34 @@ async function write(page, field, text) {
     await page.keyboard.press('Tab');
 }
 
+// The commands of the bar, with the panel open. Undo is off at the first step: there the keys do the same.
+async function recoverInPanel(page, command, step) {
+    const icon = page.locator(`.${command}-icon`), solids = await page.evaluateHandle(() => main.sceneObjects);
+    if (await icon.evaluate(icon => icon.classList.contains('disabled'))) {
+        await page.evaluate(() => document.activeElement.blur());
+        await page.keyboard.press(command === 'undo' ? 'Control+z' : 'Control+Shift+Z');
+    } else await icon.click();
+    // The step may be the same as before the open edit: the solids are not.
+    await page.waitForFunction(([solids, step]) => main.sceneObjects !== solids && main.history.actualState === step, [solids, step]);
+    await page.evaluate(() => main.settingsObject ? shown(main.settingsObject.name) : pause(20));
+}
+const scene = page => page.evaluate(() => scene());
+
 async function recover(page, keys, step) {
     await page.keyboard.press(keys);
     await page.waitForFunction(step => main.history.actualState === step, step);
     await page.evaluate(() => pause(10));
 }
 
-test('Settings and History in Chrome', async t => {
+test('Settings and History in Chrome', {concurrency: 2}, async t => {
     const browser = await chromium.launch({channel: 'chrome', headless: !process.env.SCHAD_HEADED,
         args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
     t.after(() => browser.close());
-    const page = await boot(browser);
+    const [page, second] = await Promise.all([boot(browser), boot(browser)]);
     const names = await page.evaluate(() => Object.keys(solids));
     const x = 'input[type=number][ng-model="meshProperties.position.x"]';
 
-    for (const [title, prepare] of [
-        ['looking at a solid changes neither the solid nor History, and keeps Redo', () => {}],
-        ['nor when the solid has been scaled down', created => {
-            // Rulers and set squares keep their real scale.
-            for (const [name, solid] of Object.entries(created)) {
-                if (!/ruler|square/.test(name)) scale(solid, [0.173, 0.137, 0.219]);
-            }
-        }]
-    ]) {
-        await t.test(title, async () => {
-            const created = await create(page, names);
-            await page.evaluate(prepare, created);
-            // One more step, taken back: Redo is there to be lost.
-            const next = await page.evaluate(solid => {
-                start();
-                main.sceneObjects.forEach(object => { if (!main.isChildOfBooled(object)) object.position.x += 1; });
-                main.initHistory(true, undefined, {commitImmediately: true});
-                return read(solid);
-            }, created.cube);
-            await recover(page, 'Control+z', 0);
-            assert.deepEqual(await look(page, created), {}, 'one at a time');
-            assert.deepEqual(await look(page, created, true), {}, 'one after the other');
-            assert.deepEqual(await steps(page), {step: 0, steps: 2, unsaved: false});
-            await recover(page, 'Control+Shift+Z', 1);
-            assert.deepEqual(await read(page, created.cube), next);
-        });
-    }
-
-    for (const [name, field, text] of [
+    const edits = [
         ['hemisphere', '#sphere-radius-v2', '14'], ['tube', '#tube-outer-radius-v2', '14'],
         ['torus', '#torus-tube-v2', '4'], ['roof', '#pyramid-height-value-v1', '27'],
         ['rounded roof', '#pyramid-width-value-v1', '26'], ['star', '#star-peaks-v2', '7'],
@@ -283,7 +288,72 @@ test('Settings and History in Chrome', async t => {
         ['union', x, '20'], ['lathe', x, '20'], ['relief', x, '20'],
         // A worker rebuilds it, with a step for every key.
         ['set square', x, '7']
-    ]) {
+    ];
+
+    // Half of the work on a page of its own, at the same time.
+    const looks = (async page => {
+        for (const [title, prepare] of [
+            ['looking at a solid changes neither the solid nor History, and keeps Redo', () => {}],
+            ['nor when the solid has been scaled down', created => {
+                // Rulers and set squares keep their real scale.
+                for (const [name, solid] of Object.entries(created)) {
+                    if (!/ruler|square/.test(name)) scale(solid, [0.173, 0.137, 0.219]);
+                }
+            }]
+        ]) {
+            await t.test(title, async () => {
+                const created = await create(page, names);
+                await page.evaluate(prepare, created);
+                // One more step, taken back: Redo is there to be lost.
+                const next = await page.evaluate(solid => {
+                    start();
+                    main.sceneObjects.forEach(object => { if (!main.isChildOfBooled(object)) object.position.x += 1; });
+                    main.initHistory(true, undefined, {commitImmediately: true});
+                    return read(solid);
+                }, created.cube);
+                await recover(page, 'Control+z', 0);
+                assert.deepEqual(await look(page, created), {}, 'one at a time');
+                assert.deepEqual(await look(page, created, true), {}, 'one after the other');
+                assert.deepEqual(await steps(page), {step: 0, steps: 2, unsaved: false});
+                await recover(page, 'Control+Shift+Z', 1);
+                assert.deepEqual(await read(page, created.cube), next);
+            });
+        }
+
+        await t.test('the other solids too are the same with the panel open or closed', async () => {
+            const wrong = {};
+            for (const name of names.filter(name => !edits.some(([edited]) => edited === name))) {
+                const {[name]: solid} = await create(page, [name]);
+                const told = await page.evaluate(async solid => {
+                    const now = () => JSON.stringify([read(solid), scene().solids, steps()]);
+                    const recover = async command => {
+                        const solids = main.sceneObjects;
+                        document.querySelector(`.${command}-icon`).click();
+                        await until(() => main.sceneObjects !== solids);
+                        if (main.settingsObject) await shown(solid);
+                        return now();
+                    };
+                    main.$apply(() => {
+                        main.scene.getObjectByName(solid).position.x += 5;
+                        main.initHistory(true, undefined, {commitImmediately: true});
+                    });
+                    const undone = await recover('undo'), redone = await recover('redo');
+                    await openSettings(solid);
+                    const told = [];
+                    if (await recover('undo') !== undone || scene().panel !== solid) told.push('Undo');
+                    if (await recover('redo') !== redone || scene().panel !== solid) told.push('Redo');
+                    await closeSettings();
+                    if (now() !== redone || scene().panel) told.push('closing');
+                    return told;
+                }, solid);
+                if (told.length) wrong[name] = told;
+            }
+            assert.deepEqual(wrong, {});
+        });
+        assert.deepEqual(page.errors, []);
+    })(second);
+
+    for (const [name, field, text] of edits) {
         await t.test(`an edit of the ${name} has one step, with its Undo and Redo`, async () => {
             const {[name]: solid} = await create(page, [name]);
             const before = await read(page, solid);
@@ -299,8 +369,101 @@ test('Settings and History in Chrome', async t => {
             assert.deepEqual(await look(page, {[name]: solid}), {}, 'a look after Undo');
             await recover(page, 'Control+Shift+Z', 1);
             assert.deepEqual(await read(page, solid), after, 'Redo');
+
+            // The same edit, taken back and repeated before the panel is closed.
+            await recover(page, 'Control+z', 0);
+            await open(page, solid);
+            await write(page, field, text);
+            if (name === 'set square') await page.waitForFunction(() => main.history.actualState === 1);
+            await recoverInPanel(page, 'undo', 0);
+            assert.deepEqual(await scene(page), {solids: [solid], panel: solid});
+            assert.deepEqual(await read(page, solid), before, 'Undo in the panel');
+            await recoverInPanel(page, 'redo', 1);
+            assert.deepEqual(await scene(page), {solids: [solid], panel: solid});
+            assert.deepEqual(await read(page, solid), after, 'Redo in the panel');
+            await close(page);
+            assert.deepEqual(await scene(page), {solids: [solid], panel: null});
+            assert.deepEqual(await read(page, solid), after, 'nothing more on closing');
+            assert.deepEqual(await steps(page), {step: 1, steps: 2, unsaved: true});
         });
     }
+
+    await t.test('Undo in the panel takes back the open edit alone, and the panel shows it', async () => {
+        const {cube, cylinder} = await create(page, ['cube', 'cylinder']);
+        const width = '#pyramid-width-value-v1', shown = () => page.locator(width).inputValue();
+        const position = () => page.evaluate(solid => main.scene.getObjectByName(solid).position.x, cube);
+        await page.evaluate(solid => main.$apply(() => {
+            main.scene.getObjectByName(solid).position.x = 30;
+            main.initHistory(true, undefined, {commitImmediately: true});
+        }), cube);
+        await open(page, cube);
+        const first = await shown();
+        await write(page, width, '33');
+        await recoverInPanel(page, 'undo', 1);
+        assert.deepEqual([await shown(), await position()], [first, 30], 'the move made before is still there');
+        await write(page, width, '41');
+        await recoverInPanel(page, 'undo', 1);
+        assert.equal(await shown(), first, 'an edit made after Undo is on the solid of the scene');
+        await recoverInPanel(page, 'redo', 2);
+        assert.equal(await shown(), '41');
+        // A new edit leaves nothing to repeat, as everywhere: Redo must not cover it.
+        await recoverInPanel(page, 'undo', 1);
+        await write(page, width, '27');
+        await page.locator('.redo-icon').click();
+        await page.waitForFunction(() => main.history.actualState === 2);
+        await page.evaluate(() => pause(150));
+        assert.deepEqual([await shown(), await steps(page)], ['27', {step: 2, steps: 3, unsaved: true}]);
+        await close(page);
+        assert.deepEqual(await scene(page), {solids: [cube, cylinder].sort(), panel: null});
+        assert.deepEqual(await steps(page), {step: 2, steps: 3, unsaved: true});
+    });
+
+    await t.test('the dimming around the open solid is saved nowhere', async () => {
+        const {cube, ...others} = await create(page, ['cube', 'imported solid', 'union', 'logo']);
+        const looks = () => page.evaluate(names => names.map(name => read(name).look), Object.values(others));
+        // The same data make a file, the copy in the browser and a shared project.
+        const saved = () => page.evaluate(() => JSON.parse(JSON.stringify(main.buildSPJData(false))).objects
+            .map(({object, materials}) => [object.name, ...materials.map(({opacity}) => opacity)].join()).sort());
+        const [usual, file] = [await looks(), await saved()];
+        await open(page, cube);
+        const dimmed = await looks();
+        assert.ok(dimmed.every(look => look.endsWith(',0.3')), 'the others are dimmed');
+        assert.deepEqual(await saved(), file);
+        assert.deepEqual(await looks(), dimmed, 'and stay so on the screen');
+        await write(page, '#pyramid-width-value-v1', '33');
+        await recoverInPanel(page, 'undo', 0);
+        await close(page);
+        await recover(page, 'Control+Shift+Z', 1);
+        assert.deepEqual(await looks(), usual, 'Redo');
+    });
+
+    await t.test('the axis of a twist goes away with the twist', async () => {
+        const {prism} = await create(page, ['prism']);
+        const twisted = () => page.evaluate(() => [!!main.sceneObjects[0].geometry.twist, !!main.scene.getObjectByName('twistNormal')]);
+        await open(page, prism);
+        await page.evaluate(() => {
+            const panel = angular.element(document.getElementById('mesh-properties-box')).scope();
+            panel.$apply(() => Object.assign(panel.meshProperties, {twisted: true, twistAngle: 40}));
+        });
+        assert.deepEqual(await twisted(), [true, true]);
+        await recoverInPanel(page, 'undo', 0);
+        assert.deepEqual(await twisted(), [false, false]);
+        await close(page);
+    });
+
+    await t.test('the panel closes with a solid that Undo takes away', async () => {
+        const {cube} = await create(page, ['cube']);
+        await page.locator('[ng-addgeometry-on-click="cylinder"]:visible').first().click();
+        await page.waitForFunction(() => main.history.actualState === 1);
+        const cylinder = await page.evaluate(() => main.sceneObjects[1].name);
+        await open(page, cylinder);
+        await recoverInPanel(page, 'undo', 0);
+        assert.deepEqual(await scene(page), {solids: [cube], panel: null});
+        assert.equal(await page.locator('#mesh-properties-box.open').count(), 0);
+        await recover(page, 'Control+Shift+Z', 1);
+        assert.deepEqual(await scene(page), {solids: [cube, cylinder].sort(), panel: null});
+        assert.deepEqual(await look(page, {cube, cylinder}), {}, 'the panel opens again');
+    });
 
     await t.test('an edit keeps the values its fields refuse', async () => {
         const {tube} = await create(page, ['tube']);
@@ -346,5 +509,6 @@ test('Settings and History in Chrome', async t => {
         });
     }
 
+    await looks;
     assert.deepEqual(page.errors, []);
 });
