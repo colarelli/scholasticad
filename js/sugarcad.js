@@ -439,6 +439,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			type === "PrismapoligonaleGeometry" || type === "SphereGeometry" || type === "HalfsphereGeometry" || type === "TorusGeometry" || type === "TubesegmentGeometry" || type === "RoofGeometry" || type === "RoundedroofGeometry" || type === "HeartGeometry" || type === "StarGeometry";
 	};
 	var attachingDrawingSelection = false;
+	var loadingObject = false;
 	$scope.getDrawingSettingsFamily = function(geometry){
 		if(!geometry) return null;
 		if(geometry.splineVertices) return "spline";
@@ -11910,7 +11911,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			}
 			var serializedGeometryIsBaked = !!(
 				serializedGeometry &&
-				serializedGeometry.type === "Geometry" &&
+				(serializedGeometry.type === "Geometry" || serializedGeometry.type === "BlocklyGeometry") &&
 				serializedGeometry.data &&
 				Array.isArray(serializedGeometry.data.vertices)
 			);
@@ -11983,8 +11984,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			// persisted pose. A synthetic select/deselect here only subtracts and
 			// re-adds the selection centre, losing translation bits on reload.
 			// addObject has initialized bounds/helpers already. Keep the ordinary
-			// selection path when placement needs the existing ground policy or
-			// when another selection is active; do not change that policy globally.
+			// selection path below the workplane or when another selection is active.
 			var loadedGeometryNeedsNoSelection = (preserveLogoSnapshot || regeneratedSetSquareGeometryOnLoad) &&
 				$scope.selectedObjects.length === 0 && $scope.selectionGroup.children.length === 0 &&
 				obj.children.length === 0 && !replicaMaster && !obj.modifierStack &&
@@ -12059,6 +12059,13 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		if(typeof ScholastiCADExactPoseCheckpoint !== 'undefined')ScholastiCADExactPoseCheckpoint.restoreRecord(historyRecord || geometryLocalFrameRestoreSerializedEntry,obj);
 		$rootScope.$broadcast('objectLoaded',{object:obj});		
 	}
+	// A solid that comes back from a file, from History or from the browser stays where it was, even below the workplane
+	// or beyond its edges. Loading selects it for a moment, and the handles would bring it back inside.
+	var loadObject = $scope.loadObject;
+	$scope.loadObject = function(){
+		loadingObject = true;
+		try{ return loadObject.apply($scope, arguments); }finally{ loadingObject = false; }
+	};
 
 	$scope.$on("objectLoaded",function(event,args){
 		var match = /^mesh(\d+)$/.exec(args.object.name);
@@ -16378,7 +16385,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 				//console.log(posClone.y,meshSizes.y,boundsMin.y,boundsMax.y);
 			
-				if($scope.transformer.planeBounds){
+				if($scope.transformer.planeBounds && !loadingObject){
 					//console.log(posClone.clamp(boundsMin,boundsMax));
 					var clampedPosition = posClone.clone().clamp(boundsMin,boundsMax);
 					if(suppressGroundClamp){
@@ -16388,7 +16395,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				}
 				
 				var yDiff = 0;
-				if(!suppressGroundClamp && ($scope.transformer.object.position.y - reachMin.y) <= 0){
+				if(!suppressGroundClamp && !loadingObject && ($scope.transformer.object.position.y - reachMin.y) <= 0){
 					
 					yDiff = -($scope.transformer.object.position.clone().y - reachMin.y);
 					$scope.transformer.object.position.y = reachMin.y;

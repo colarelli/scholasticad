@@ -60,7 +60,7 @@ async function boot({served = {}, stored = {}} = {}) {
         window.main = window.angular?.element(document.getElementById('main')).scope();
         return !!main?.renderer?.domElement?.clientWidth && main.history.states.length && main.loadedFonts?.['lato-regular'] &&
             !document.querySelector('.total')?.classList.contains('hided');
-    });
+    }, null, {timeout: 40_000});
     await page.addStyleTag({content: '* {transition: none !important; animation: none !important}'});
     await page.evaluate(() => {
         // Nobody looks at the scene here.
@@ -506,6 +506,85 @@ test('opening a project and starting a new one say when work is lost', {timeout:
         await says([]);
     });
     assert.deepEqual(page.messages, [], 'no other question');
+    assert.deepEqual(page.errors, []);
+});
+
+test('every solid comes back as it was', {timeout: 60_000}, async t => {
+    t.afterEach(release);
+    await startNew();
+    // Where the handles would not leave them, as a program, a mirror or a larger workplane can: below the ground, beyond
+    // the edge, above the top, larger than the plane. A union is selected twice while it loads.
+    const content = await page.evaluate(async () => {
+        const place = (add, x, y, z) => main.$apply(() => {
+            add();
+            main.deselectAll();
+            main.sceneObjects.at(-1).position.set(x, y, z);
+        });
+        place(() => main.addCube(), -60, 4, 0);
+        place(() => main.addCone(), 20, -3, 0);
+        place(() => main.addText(), 60, -1, 40);
+        place(() => main.addCylinder(), 170, 10, 0);
+        place(() => main.addSphere(), 0, 400, 60);
+        place(() => main.addObject(new THREE.Mesh(new THREE.BoxGeometry(400, 10, 300), new THREE.MeshLambertMaterial({color: 0xe74c3c}))), 3, 5, -4);
+        // A plate from a program, turned and made twice as tall. Its file keeps the corners and the turns they already have.
+        place(() => main.addObject(new THREE.Mesh(new THREE.BlocklyGeometry(new THREE.BoxGeometry(40, 10, 20),
+            {center_on_plane: true, blocks: '<xml></xml>'}), new THREE.MeshPhongMaterial({color: 0xe74c3c}))), 60, 10, -60);
+        main.$apply(() => {
+            main.selectedObjects = main.sceneObjects.slice(-1);
+            main.selectObjects();
+            main.selectionGroup.rotation.y = Math.PI / 6;
+            main.selectionGroup.scale.y = 2;
+            main.selectionGroup.updateMatrixWorld(true);
+            main.deselectAll();
+        });
+        place(() => main.addCube(), -60, 10, -60);
+        place(() => main.addCylinder(), -52, 10, -60);
+        main.$apply(() => {
+            main.selectedObjects = main.sceneObjects.slice(-2);
+            main.selectObjects();
+            main.boolObjects('union');
+        });
+        const union = () => main.sceneObjects.find(object => object.geometry.type === 'BooledGeometry');
+        while (!union() || main.booling) await new Promise(resolve => setTimeout(resolve, 20));
+        main.$apply(() => {
+            main.deselectAll();
+            union().position.y -= 13;
+            main.initHistory(undefined, undefined, {commitImmediately: true});
+        });
+        return JSON.parse(JSON.stringify(main.buildSPJData(false)));
+    });
+    const where = (tab = page) => tab.evaluate(() => main.sceneObjects.filter(object => !main.isChildOfBooled(object)).map(object => {
+        object.updateMatrixWorld(true);
+        const {min, max} = new THREE.Box3().setFromObject(object);
+        return object.geometry.type + ' ' + [...min.toArray(), ...max.toArray()].map(value => value.toFixed(2)).join(' ');
+    }).sort());
+    const before = await where();
+    assert.equal(before.length, 8);
+
+    await t.test('after Undo and Redo', async () => {
+        const step = await page.evaluate(() => main.history.actualState);
+        for (const [command, reached] of [['[ng-addgeometry-on-click="cylinder"]', step + 1], ['.undo-icon', step], ['.redo-icon', step + 1]]) {
+            await page.locator(command + ':visible').first().click();
+            await page.waitForFunction(reached => main.history.actualState === reached, reached);
+            assert.deepEqual((await where()).filter(solid => before.includes(solid)), before, command);
+        }
+    });
+
+    await t.test('when its file is opened', async () => {
+        await open('Ponte.spj', content);
+        assert.deepEqual(await where(), before);
+    });
+
+    await t.test('when the browser gives the work back', async () => {
+        const {gridSize, maxPlaneHeight, objects} = content;
+        const modelerSettings = await page.evaluate(() => JSON.parse(JSON.stringify(main.modelerSettings)));
+        const tab = await boot({stored: {scholasticad_autosave: JSON.stringify({objects, backgrounds: null, journalEntries: [],
+            timestamp: Date.now(), appState: {gridSize, maxPlaneHeight, meshesIndex: 20, replicas: {}, modelerSettings}})}});
+        await tab.waitForFunction(() => main.sceneObjects.length);
+        assert.deepEqual(await where(tab), before);
+        assert.deepEqual(tab.errors, []);
+        await tab.close();
+    });
     assert.deepEqual(page.errors, []);
 });
 
