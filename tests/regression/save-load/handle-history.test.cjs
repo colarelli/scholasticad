@@ -195,6 +195,18 @@ test('Undo and Redo after using the handles in Chrome', async t => {
         await retrace(page, [created, wide, high, thin]);
     });
 
+    await t.test('the same change made twice counts twice', async () => {
+        const states = [await cube()];
+        // Twice as wide and twice again, a quarter turn and another one.
+        for (const [mode, axis, value] of [['scale', 'X', '40'], ['scale', 'X', '80'], ['rotate', 'Y', '90'], ['rotate', 'Y', '90']]) {
+            await drag(page, mode, axis);
+            await type(page, mode, axis, 'Enter', value);
+            states.push(await state(page));
+        }
+        assert.deepEqual(states.map(({sizes: [size]}) => size), [[20, 20, 20], [40, 20, 20], [80, 20, 20], [20, 20, 80], [80, 20, 20]]);
+        await retrace(page, states);
+    });
+
     await t.test('Undo leaves the editor that Tab has opened, but not a number being written', async () => {
         const created = await cube();
         await drag(page, 'scale', 'X');

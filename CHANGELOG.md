@@ -12,6 +12,7 @@ Che cosa indica ogni numero, e come nasce una versione, è spiegato in [Versioni
 - Apri / importa. Si aprono anche i progetti che scrivono la forma delle unioni una volta sola invece di due, tra cui qualche vecchio progetto finora rifiutato. È il primo passo verso file molto più leggeri: per ora quelli nuovi restano scritti come prima.
 - Salvataggio automatico. Scrive solo se qualcosa è cambiato. Prima riscriveva tutto ogni trenta secondi anche a lavoro fermo, e con un progetto molto grande la pagina si bloccava ogni volta per alcuni secondi. Dopo una modifica un progetto così grande si ferma ancora, per il tempo di una scrittura.
 - Salvataggio automatico. Con un progetto grande l’ultima modifica si ritrova anche se si chiude o si ricarica subito la pagina. Prima poteva andare persa.
+- Annulla, Ripeti e riapertura. Due modifiche uguali di seguito sullo stesso solido contano tutte e due, per esempio da 20 a 40 e poi a 80 mm, oppure 30° e ancora 30°. Prima, dopo Ripeti, in una copia o riaprendo il progetto, ne restava una sola, senza avviso. Un progetto già salvato così va corretto a mano.
 
 ## 2.7.0 · 30 dicembre 2026
 

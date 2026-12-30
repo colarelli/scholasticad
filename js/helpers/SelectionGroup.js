@@ -212,16 +212,8 @@ THREE.SelectionGroup.prototype.applyTransformation = function(object){
 	//object.geometry.translate(diff.x,diff.y,diff.z);
 	
 	
-	if(object.transformations.length > 0){
-		if(
-			!rotationMatrix.equals(object.transformations[object.transformations.length-1]) && 
-			!rotationMatrix.equals(new THREE.Matrix4())
-		){
-			object.transformations.push(rotationMatrix);
-		}
-	}else{
-		object.transformations.push(rotationMatrix);
-	}
+	// The shape has just changed: every change is recorded, also one equal to the last.
+	object.transformations.push(rotationMatrix);
 	
 	var scope = this;
 	

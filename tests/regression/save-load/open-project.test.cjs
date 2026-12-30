@@ -523,6 +523,14 @@ test('every solid comes back as it was', {timeout: 60_000}, async t => {
             main.deselectAll();
             main.sceneObjects.at(-1).position.set(x, y, z);
         });
+        const change = (turn, height) => main.$apply(() => {
+            main.selectedObjects = main.sceneObjects.slice(-1);
+            main.selectObjects();
+            main.selectionGroup.rotation.y = turn;
+            main.selectionGroup.scale.y = height;
+            main.selectionGroup.updateMatrixWorld(true);
+            main.deselectAll();
+        });
         place(() => main.addCube(), -60, 4, 0);
         place(() => main.addCone(), 20, -3, 0);
         place(() => main.addText(), 60, -1, 40);
@@ -532,14 +540,10 @@ test('every solid comes back as it was', {timeout: 60_000}, async t => {
         // A plate from a program, turned and made twice as tall. Its file keeps the corners and the turns they already have.
         place(() => main.addObject(new THREE.Mesh(new THREE.BlocklyGeometry(new THREE.BoxGeometry(40, 10, 20),
             {center_on_plane: true, blocks: '<xml></xml>'}), new THREE.MeshPhongMaterial({color: 0xe74c3c}))), 60, 10, -60);
-        main.$apply(() => {
-            main.selectedObjects = main.sceneObjects.slice(-1);
-            main.selectObjects();
-            main.selectionGroup.rotation.y = Math.PI / 6;
-            main.selectionGroup.scale.y = 2;
-            main.selectionGroup.updateMatrixWorld(true);
-            main.deselectAll();
-        });
+        change(Math.PI / 6, 2);
+        // Turned and turned again by the same angle, made twice as tall and twice again: each change counts.
+        place(() => main.addCube(), 100, 10, -60);
+        [[Math.PI / 6, 1], [Math.PI / 6, 1], [0, 2], [0, 2]].forEach(([turn, height]) => change(turn, height));
         place(() => main.addCube(), -60, 10, -60);
         place(() => main.addCylinder(), -52, 10, -60);
         main.$apply(() => {
@@ -562,7 +566,7 @@ test('every solid comes back as it was', {timeout: 60_000}, async t => {
         return object.geometry.type + ' ' + [...min.toArray(), ...max.toArray()].map(value => value.toFixed(2)).join(' ');
     }).sort());
     const before = await where();
-    assert.equal(before.length, 8);
+    assert.equal(before.length, 9);
 
     await t.test('after Undo and Redo', async () => {
         const step = await page.evaluate(() => main.history.actualState);
