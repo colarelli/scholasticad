@@ -162,11 +162,15 @@ test('Undo and Redo after using the handles in Chrome', async t => {
         args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
     t.after(() => browser.close());
     const page = await boot(browser);
-    const cube = async () => {
-        await page.evaluate(() => build(() => box(20, 20, 20)));
+    const cube = async (x = 0) => {
+        await page.evaluate(x => build(() => box(20, 20, 20, x)), x);
         await select(page);
         return state(page);
     };
+    const touch = await page.context().newCDPSession(page);
+    const finger = (type, ...points) => touch.send('Input.dispatchTouchEvent', {type, touchPoints: points.map(([x, y]) => ({x, y}))});
+    const everyHandle = ['translate', 'rotate', 'scale'].flatMap(mode => ['X', 'Y', 'Z'].map(axis => [mode, axis]));
+    everyHandle.push(['scale', 'XYZ']);
 
     await t.test('a click that moves nothing adds no step and keeps Redo', async () => {
         const created = await cube();
@@ -182,16 +186,116 @@ test('Undo and Redo after using the handles in Chrome', async t => {
         await recover(page, 'Control+z', moved.step);
         await recover(page, 'Control+z', created.step);
         await select(page);
-        for (const mode of ['translate', 'rotate', 'scale']) {
-            for (const axis of ['X', 'Y', 'Z']) await drag(page, mode, axis);
-        }
-        await drag(page, 'scale', 'XYZ');
+        for (const [mode, axis] of everyHandle) await drag(page, mode, axis);
         assert.deepEqual(await state(page), {...created, steps: enlarged.steps});
 
         await recover(page, 'Control+Shift+Z', moved.step);
         assert.deepEqual(await state(page), {...moved, steps: enlarged.steps});
         await recover(page, 'Control+Shift+Z', enlarged.step);
         assert.deepEqual(await state(page), enlarged);
+    });
+
+    await t.test('a gesture that changes nothing leaves every handle in its place', async t => {
+        await page.evaluate(() => {
+            // The handles that can be seen and what feels the pointer.
+            window.handles = () => {
+                const parts = [];
+                main.transformer.traverseVisible(({name, gizmoType, guideAxis, parent: {parent}}) => {
+                    if (guideAxis || ['handle', 'picker'].includes(gizmoType)) {
+                        const mode = Object.entries(main.transformer.getGizmos()).find(([, gizmo]) => gizmo === parent)[0];
+                        parts.push([mode, gizmoType || 'guide', name].join(' '));
+                    }
+                });
+                return parts;
+            };
+            // The measures that can be seen: lines and numbers. An open editor stands in for its number.
+            window.measures = () => {
+                const parts = [...document.querySelectorAll('.transform-label.show')].map(({dataset}) => 'number ' + dataset.axis);
+                main.transformer.traverseVisible(({name, gizmoType, material}) => {
+                    if (gizmoType === 'quota' && material.opacity) parts.push('number ' + name);
+                });
+                return parts.concat(['X', 'Y', 'Z'].map(axis => 'line ' + axis)
+                    .filter(name => main.scene.getObjectByName('quota-' + name.replace(' ', '-')).visible)).sort();
+            };
+            // The screen keeps what was drawn last.
+            const {render} = main;
+            main.render = (...options) => {
+                render(...options);
+                window.onScreen = {handles: handles(), measures: measures()};
+            };
+        });
+        const shown = async () => {
+            const [now, onScreen] = await page.evaluate(() => [handles(), onScreen.handles]);
+            assert.deepEqual(onScreen, now, 'on the screen');
+            return now;
+        };
+        // As it was before, for the eyes and for the next gesture.
+        const check = async (before, created) => {
+            assert.deepEqual(await shown(), before);
+            assert.deepEqual(await state(page), created);
+            await drag(page, 'translate', 'X', 60, 10);
+            const moved = await state(page);
+            assert.equal(moved.step, created.step + 1);
+            assert.notDeepEqual(moved.centres, created.centres);
+            assert.deepEqual(await shown(), before);
+        };
+        for (const [name, handles, press] of [
+            ['when the mouse moves by a pixel', everyHandle, (mode, axis) => drag(page, mode, axis, 1)],
+            ['when the finger moves by a pixel', [['translate', 'X'], ['rotate', 'Y'], ['scale', 'Y']], async (mode, axis) => {
+                const [x, y] = await handle(page, mode, axis);
+                await finger('touchStart', [x, y]);
+                await finger('touchMove', [x + 1, y]);
+                await finger('touchEnd');
+            }]
+        ]) {
+            await t.test(name, async () => {
+                const created = await cube(10);
+                const before = await shown();
+                assert.equal(before.filter(part => part.includes('picker')).length, everyHandle.length);
+                for (const [mode, axis] of handles) {
+                    await press(mode, axis);
+                    assert.deepEqual(await shown(), before, `${mode} ${axis}`);
+                }
+                await check(before, created);
+            });
+        }
+        await t.test('when the mouse stays still, with the measures of the handle under it', async () => {
+            const measured = () => page.evaluate(() => onScreen.measures);
+            for (const [mode, axis] of everyHandle) {
+                const created = await cube(10);
+                const before = await shown();
+                await page.mouse.move(...await handle(page, mode, axis));
+                const measures = await measured();
+                assert.equal(measures.length, {translate: 0, rotate: 1, scale: 2 * axis.length}[mode], `${mode} ${axis}`);
+                await drag(page, mode, axis);
+                assert.deepEqual(await measured(), measures, `${mode} ${axis}`);
+                assert.deepEqual(await shown(), before, `${mode} ${axis}`);
+                assert.deepEqual(await state(page), created);
+            }
+        });
+        await t.test('when the solid is already as long as the plane', async () => {
+            await page.evaluate(() => build(() => box(main.gridSize.w, 20, 20)));
+            await select(page);
+            const [created, before] = [await state(page), await shown()];
+            await drag(page, 'scale', 'X', 40, 10);
+            assert.deepEqual(await shown(), before);
+            assert.deepEqual(await state(page), created);
+            await drag(page, 'translate', 'Z', -20, 20);
+            assert.equal((await state(page)).step, created.step + 1);
+        });
+        await t.test('and a ruler still has none that resize', async () => {
+            await page.evaluate(() => build(() => {
+                box(60, 4, 20);
+                const [ruler] = main.sceneObjects;
+                ruler.geometry.type = 'SimpleRulerGeometry';
+                ruler.userData.measurementCalibrated = true;
+            }));
+            await select(page);
+            const [created, before] = [await state(page), await shown()];
+            assert.deepEqual(before.filter(part => part.startsWith('scale')), []);
+            await drag(page, 'translate', 'X', 1);
+            await check(before, created);
+        });
     });
 
     await t.test('every typed length is a step of its own', async () => {
@@ -208,6 +312,17 @@ test('Undo and Redo after using the handles in Chrome', async t => {
         const thin = await state(page);
         assert.deepEqual([thin.step, thin.sizes], [high.step + 1, [[50, 35, 10]]]);
         await retrace(page, [created, wide, high, thin]);
+    });
+
+    await t.test('a length can be typed when the drag has ended over another handle', async () => {
+        const created = await cube();
+        const [from, to] = [await handle(page, 'scale', 'X'), await handle(page, 'translate', 'X')];
+        await drag(page, 'scale', 'X', to[0] - from[0], to[1] - from[1]);
+        const dragged = await state(page);
+        assert.equal(dragged.step, created.step + 1);
+        await type(page, 'scale', 'X', 'Enter', '33');
+        const typed = await state(page);
+        assert.deepEqual([typed.step, typed.sizes], [dragged.step + 1, [[33, 20, 20]]]);
     });
 
     await t.test('the same change made twice counts twice', async () => {
@@ -520,8 +635,6 @@ test('Undo and Redo after using the handles in Chrome', async t => {
         }
         await ruler();
 
-        const touch = await page.context().newCDPSession(page);
-        const finger = (type, ...points) => touch.send('Input.dispatchTouchEvent', {type, touchPoints: points.map(([x, y]) => ({x, y}))});
         for (const [name, end] of [['with a finger, over a button', 'touchEnd'], ['when the device takes the finger away', 'touchCancel']]) {
             await t.test(name, () => check(async () => {
                 const [x, y] = await handle(page, 'translate', 'X');

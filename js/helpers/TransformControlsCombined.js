@@ -1690,10 +1690,7 @@
 			this.visible = true;
 			this.update();
 			scope.dispatchEvent( {type:"attached"} );
-
-			for(var mode in _gizmo){
-				_gizmo[mode].toggle(true);
-			}
+			showHandles();
 		};
 
 		this.detach = function () {
@@ -1748,6 +1745,14 @@
 
 		function scaleAllowed(){
 			return !THREE.MeasurementCalibration || !THREE.MeasurementCalibration.protects(scope.object);
+		}
+
+		// The handle being dragged shows its guide and hides the others, with the areas that feel the pointer.
+		function showHandles(){
+			for(var mode in _gizmo){
+				_gizmo[mode].toggle(true);
+				_gizmo[mode].resetGuides();
+			}
 		}
 
 		this.cancelScaleDrag = function(){
@@ -2327,7 +2332,8 @@
 
 			if ( event.button !== undefined && event.button !== 0 ) return;
 
-			if ( _dragging && ( scope.axis !== null ) ) {
+			var released = _dragging && ( scope.axis !== null );
+			if ( released ) {
 				fillLabels();
 				
 				var point = {
@@ -2366,14 +2372,13 @@
 
 			
 			onPointerHover( event );
-			_gizmo[ _mode ].resetGuides();
-			/*_gizmo[ _mode ].resetGuides();
-			_gizmo[ "rotate" ].update( new THREE.Euler() );
-			for(var mode in _gizmo){
-				_gizmo[mode].toggle(false);
-			}*/
-			
-			
+			// Last of all: the pointer may now be over another handle, which would take the measure away from the open editor.
+			// The update gives the handle under the pointer its measures back, and hides those that resize from a ruler.
+			if ( released ) {
+				showHandles();
+				scope.update();
+				scope.dispatchEvent( changeEvent );
+			}
 		}
 
 		function onPointerUpElsewhere( event ) {
