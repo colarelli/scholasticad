@@ -4814,6 +4814,8 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			// Three.js recreates these renderer conversion caches from authoritative
 			// vertices/faces. Neither copying nor sharing them is semantic cloning.
 			if(key === "__directGeometry" || key === "_bufferGeometry") return;
+			// A renderer listens to what it has drawn: it could not free a clone it has never seen.
+			if(key === "_listeners") return;
 			if(coreGeometryKeys.indexOf(key) === -1 && key !== "parameters"){
 				if(key === "booleanBody" && geometry[key] && geometry[key].isGeometry){
 					// Logo Boolean bodies are cheap, lazy derivatives of the exact
@@ -4828,52 +4830,15 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			}
 		});
 
-		if(geometry.type == "TextGeometry"){
-			newGeometry.textParams = geometry.textParams;
-		}
 		if(geometry.type === "ScholafabraLogoGeometry" && THREE.ScholafabraLogoGeometry.invalidateBooleanBody){
 			THREE.ScholafabraLogoGeometry.invalidateBooleanBody(newGeometry);
 		}
 
-		if(geometry.type == "ExtrudeGeometry"){
-			// Controlla se la geometria ha le proprietà necessarie per la clonazione
-			// (potrebbero mancare per geometrie create con lo strumento spline)
-			if(geometry.shapeSources && geometry.directionSources){
-				var params = [];
-				
-				var shapeSources = JSON.parse(geometry.shapeSources);
-				var directionSources = JSON.parse(geometry.directionSources);
-				var drawAreaSizes = geometry.drawAreaSizes;
-				var curveType = geometry.curveType;
-				var geometryParams = $scope.computeExtrudeParams(shapeSources,directionSources,drawAreaSizes,curveType);
-				
-				params.push(geometryParams.shape);
-				params.push(geometryParams.extrudeSettings);
-
-				
-				
-				newGeometry.slicesSources = geometry.slicesSources;
-				newGeometry.shapeSources = geometry.shapeSources;
-				newGeometry.directionSources = geometry.directionSources;
-				newGeometry.drawAreaSizes = drawAreaSizes;
-				newGeometry.curveType = curveType;
-			}
-			// Se mancano shapeSources/directionSources, la geometria viene clonata normalmente
-			// (caso per geometrie spline che non hanno queste proprietà)
-			
-			// Preserve spline-specific properties if present (deep clone to avoid reference issues)
-			if(geometry.splineVertices){
-				newGeometry.splineVertices = JSON.parse(JSON.stringify(geometry.splineVertices));
-				newGeometry.splineClosedPath = geometry.splineClosedPath !== undefined ? geometry.splineClosedPath : false;
-			}
-		}else if(geometry.type == "FreehandGeometry"){
-			newGeometry.curvePoints = geometry.curvePoints;
-		}else if(geometry.type == "LatheGeometry"){
-			newGeometry.slicesSources = geometry.slicesSources;
-		}
-
 		if(geometry.parameters){
-			newGeometry.parameters = superClone(geometry.parameters);
+			// The font of a text is too large to copy, and nobody changes it.
+			newGeometry.parameters = geometry.type == "TextGeometry" ? _.cloneDeep(geometry.parameters, function(value){
+				if(value && value.isFont) return value;
+			}) : superClone(geometry.parameters);
 		}
 
 		if(geometry.roundSize){
@@ -5540,74 +5505,6 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		previousGeometry.dispose();
 	};
 
-	// Clona una geometria in modo sicuro con fallback multipli
-	// Gestisce geometrie che falliscono con clone() standard
-	$scope.safeCloneGeometry = function(sourceGeom){
-		if(!sourceGeom) return null;
-
-		var newGeom = null;
-
-		// Metodo 1: clone() standard
-		try {
-			newGeom = sourceGeom.clone();
-			if(newGeom && newGeom.faces && newGeom.faces.length > 0){
-				return newGeom;
-			}
-			console.warn("safeCloneGeometry: clone() ha prodotto geometria senza facce");
-		} catch(e) {
-			console.warn("safeCloneGeometry: clone() fallito:", e.message);
-		}
-
-		// Metodo 2: copia manuale di vertices e faces
-		if(sourceGeom.vertices && sourceGeom.vertices.length > 0 &&
-		   sourceGeom.faces && sourceGeom.faces.length > 0){
-			try {
-				newGeom = new THREE.Geometry();
-				// Copia vertices
-				for(var vi = 0; vi < sourceGeom.vertices.length; vi++){
-					newGeom.vertices.push(sourceGeom.vertices[vi].clone());
-				}
-				// Copia faces
-				for(var fi = 0; fi < sourceGeom.faces.length; fi++){
-					var oldFace = sourceGeom.faces[fi];
-					var newFace = new THREE.Face3(oldFace.a, oldFace.b, oldFace.c);
-					if(oldFace.normal) newFace.normal.copy(oldFace.normal);
-					if(oldFace.color) newFace.color.copy(oldFace.color);
-					if(oldFace.vertexNormals){
-						for(var vn = 0; vn < oldFace.vertexNormals.length; vn++){
-							newFace.vertexNormals[vn] = oldFace.vertexNormals[vn].clone();
-						}
-					}
-					newGeom.faces.push(newFace);
-				}
-				// Copia faceVertexUvs
-				if(sourceGeom.faceVertexUvs && sourceGeom.faceVertexUvs[0]){
-					newGeom.faceVertexUvs[0] = [];
-					for(var ui = 0; ui < sourceGeom.faceVertexUvs[0].length; ui++){
-						var oldUvs = sourceGeom.faceVertexUvs[0][ui];
-						if(oldUvs){
-							var newUvs = [];
-							for(var uvi = 0; uvi < oldUvs.length; uvi++){
-								newUvs.push(oldUvs[uvi].clone());
-							}
-							newGeom.faceVertexUvs[0].push(newUvs);
-						}
-					}
-				}
-				newGeom.computeFaceNormals();
-				newGeom.computeVertexNormals();
-				newGeom.computeBoundingBox();
-				return newGeom;
-			} catch(e) {
-				console.warn("safeCloneGeometry: copia manuale fallita:", e.message);
-			}
-		}
-
-		// Metodo 3: ritorna la geometria originale (condivisa)
-		console.warn("safeCloneGeometry: tutti i metodi falliti, uso geometria originale");
-		return sourceGeom;
-	}
-
 	function removeObjectOutline(name, owner){
 		var outline = $scope.outlines[name];
 		if(!outline || (owner && outline.object !== owner)) return;
@@ -5831,13 +5728,35 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
         $scope.render();
 	}
 
+	// The solid as it is now, with nothing in common with the original. Its vertices already hold every change made
+	// to it: a copy built again from the recipe would get them twice, or in another order.
+	function cloneSolid(source){
+		var copy = source.clone();
+		var originals = sourceObjectsForClone(source, copy);
+		copy.traverse(function(object){
+			var original = originals.get(object.uuid);
+			var geometry = original.geometry;
+			// The vertices shown to be dragged are not parts of the solid.
+			object.children = object.children.filter(function(child){ return !$scope.isModifier(child); });
+			object.geometry = $scope.cloneGeometry(geometry);
+			// THREE clones into a plain Geometry, which would be saved without the recipe of a text or of the blocks.
+			Object.setPrototypeOf(object.geometry, Object.getPrototypeOf(geometry));
+			if(geometry._textRecipeFont) ScholastiCADTextReconstruction.track(object.geometry, geometry._textRecipeFont);
+			object.material = original.material.clone();
+			object.originalHex = original.originalHex && original.originalHex.clone();
+			object.hole = original.hole;
+			object.transformations = (original.transformations || []).map(cloneSerializableMatrix4).filter(Boolean);
+			if(original.rawTransform) object.rawTransform = _.mapValues(original.rawTransform, function(value){ return value.clone(); });
+			if(original._preserveSerializedLocalFrame) object._preserveSerializedLocalFrame = true;
+		});
+		return copy;
+	}
+
 	//duplica gli oggetti selezionati
 	$scope.duplicateObjects = function(){
 		$scope.cancelPendingScale();
 		$scope.selectionGroup.flush();
-		
-		var scannedObjects = [];
-		var newObjects = [];
+
 		var reliefBatches = new Map();
 		function remapReliefBatch(copy){
 			var trace = copy.userData?.vectorRelief;
@@ -5846,769 +5765,31 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			if(!reliefBatches.has(batch)) reliefBatches.set(batch, copy.uuid);
 			trace.batch = reliefBatches.get(batch);
 		}
-		
-		_.each($scope.selectedObjects,function(obj){
-			
-			//se ho un mesh modifier selezionato prendi la mesh hammered
-			if($scope.isModifier(obj)){
-				obj2 = $scope.getMeshFromModifier(obj);
-				obj = obj2;
-				
-				if(scannedObjects.indexOf(obj.name) >= 0){
-					return;
-				}else{
-					scannedObjects.push(obj.name);
-				}
+
+		//se ho un mesh modifier selezionato prendi la mesh hammered
+		var solids = _.uniq($scope.selectedObjects.map(function(obj){
+			return $scope.isModifier(obj) ? $scope.getMeshFromModifier(obj) : obj;
+		}));
+		var newObjects = solids.map(function(solid){
+			var freeTool = THREE.MeasurementCalibration.state(solid) === "unverified" || solid.userData.freeMeasurementSolid;
+			if(!freeTool && window.ScholastiCADSetSquareWorker && window.ScholastiCADSetSquareWorker.has(solid)){
+				var workerDuplicate = window.ScholastiCADSetSquareWorker.duplicate(solid);
+				return $scope.addObject(workerDuplicate, workerDuplicate.rawTransform);
 			}
-			
-			//mesh da clonare
-			var oldObject = obj;
-			if(!oldObject.children.length && (oldObject.geometry.type === "ArchGeometry" ||
-				(oldObject.geometry.type === "ImportedGeometry" && oldObject.userData?.depthRelief) ||
-				oldObject.geometry.type === "LineSolidGeometry" ||
-				THREE.ScholafabraLogoGeometry?.isCAD?.(oldObject.geometry) ||
-				THREE.MeasurementCalibration.state(oldObject) === "unverified" ||
-				(oldObject.userData && oldObject.userData.freeMeasurementSolid))){
-				var snapshotDuplicate = oldObject.clone(false);
-				remapReliefBatch(snapshotDuplicate);
-				snapshotDuplicate.name = "";
-				snapshotDuplicate.geometry = $scope.cloneGeometry(oldObject.geometry);
-				snapshotDuplicate.material = oldObject.material.clone();
-				snapshotDuplicate.originalHex = oldObject.originalHex.clone();
-				snapshotDuplicate.hole = oldObject.hole;
-				snapshotDuplicate.transformations = oldObject.transformations.map(cloneSerializableMatrix4).filter(Boolean);
-				newObjects.push($scope.addObject(snapshotDuplicate, {
-					translation: oldObject.position.clone(), rotation: oldObject.rotation.clone(), scale: oldObject.scale.clone()
-				}, true));
-				return;
-			}
-            if(window.ScholastiCADSetSquareWorker && window.ScholastiCADSetSquareWorker.has(oldObject)){
-                var workerDuplicate = window.ScholastiCADSetSquareWorker.duplicate(oldObject);
-                newObjects.push($scope.addObject(workerDuplicate,workerDuplicate.rawTransform));
-                return;
-            }
-			if(typeof ScholastiCADGeometryAuthority !== 'undefined' && ScholastiCADGeometryAuthority.isActive(oldObject)){
-				var exactDuplicate = THREE.ScholastiCADExactGeometryProxy.cloneMesh(oldObject);
+			if(typeof ScholastiCADGeometryAuthority !== 'undefined' && ScholastiCADGeometryAuthority.isActive(solid)){
+				var exactDuplicate = THREE.ScholastiCADExactGeometryProxy.cloneMesh(solid);
 				exactDuplicate.name = '';
-				newObjects.push($scope.addObject(exactDuplicate, exactDuplicate.rawTransform));
-				return;
+				return $scope.addObject(exactDuplicate, exactDuplicate.rawTransform);
 			}
 
-			var freehandSource = $scope.canEditFreehandSource(oldObject);
-			var latheSource = $scope.canEditLatheSource(oldObject);
-			if(freehandSource || latheSource || $scope.matchesSplineSource(oldObject)){
-				var drawingDuplicate = oldObject.clone();
-				remapReliefBatch(drawingDuplicate);
-				drawingDuplicate.name = "";
-				if(latheSource){
-					drawingDuplicate.geometry = $scope.cloneLatheDrawingGeometry(oldObject.geometry);
-				}else{
-					drawingDuplicate.geometry = freehandSource ? $scope.cloneFreehandDrawingGeometry(oldObject.geometry) :
-						$scope.cloneGeometry(oldObject.geometry);
-				}
-				drawingDuplicate.material = oldObject.material.clone();
-				drawingDuplicate.originalHex = oldObject.originalHex.clone();
-				drawingDuplicate.hole = oldObject.hole;
-				drawingDuplicate.transformations = oldObject.transformations.map(function(matrix){ return matrix.clone(); });
-				var drawingTransform = {
-					rotation: oldObject.rawTransform.rotation.clone(),
-					scale: oldObject.rawTransform.scale.clone(),
-					translation: oldObject.rawTransform.translation.clone()
-				};
-				newObjects.push($scope.addObject(drawingDuplicate, drawingTransform, latheSource));
-				return;
-			}
-
-			//nuova mesh
-			var newObject = oldObject.clone();
-			newObject.traverse(remapReliefBatch);
-			var duplicateSources = sourceObjectsForClone(oldObject, newObject);
-			var oldObjPosition = oldObject.position.clone();
-			newObject.scale.copy(oldObject.scale.clone());
-			newObject.rotation.copy(oldObject.rotation.clone());
-			newObject.transformations = [];
-			
-			var params = [];
-			// Recupero parametri geometria: per alcune custom geometry serve ricostruire
-			// la signature corretta (argomenti + options object) o si perdono opzioni.
-			if(oldObject.geometry && oldObject.geometry.parameters){
-				var geomParams = oldObject.geometry.parameters;
-				if(oldObject.geometry.type === "ScholafabraLogoGeometry"){
-					params = [
-						geomParams.size, geomParams.height, geomParams.segments, geomParams.bevelEnabled,
-						geomParams.bevelThickness, geomParams.bevelSize, geomParams.bevelSegments,
-						geomParams.heightSegments, geomParams.showPittogramma, geomParams.showLettering, geomParams.logoGenerator
-					];
-				}else if(oldObject.geometry.type == "SimpleRulerGeometry"){
-					params = [
-						geomParams.length,
-						geomParams.width,
-						geomParams.height,
-						geomParams.units,
-						geomParams.showNumbers,
-						geomParams.reversed,
-						geomParams.roundCorners,
-						{
-							negativeMarks: geomParams.negativeMarks !== undefined ? !!geomParams.negativeMarks : false,
-							tickWidth: geomParams.tickWidth !== undefined ? geomParams.tickWidth : 0.4,
-							enableChamfer: geomParams.enableChamfer !== undefined ? !!geomParams.enableChamfer : false,
-							chamferDepth: geomParams.chamferDepth !== undefined ? geomParams.chamferDepth : 3,
-							negativeDepth: geomParams.negativeDepth !== undefined ? geomParams.negativeDepth : 0.8,
-							mmTickExtra: geomParams.mmTickExtra !== undefined ? geomParams.mmTickExtra : 0,
-							baseWall: geomParams.baseWall !== undefined ? geomParams.baseWall : 1
-						}
-					];
-				}else if(oldObject.geometry.type == "SimpleSetSquareGeometry"){
-					params = [
-						geomParams.legA,
-						geomParams.legB,
-						geomParams.thickness,
-						geomParams.type,
-						geomParams.withWindow,
-						geomParams.showNumbers,
-						geomParams.negativeMarks,
-						{
-							border: geomParams.border !== undefined ? geomParams.border : 15,
-							tickWidth: geomParams.tickWidth !== undefined ? geomParams.tickWidth : 0.4,
-							markDepth: geomParams.markDepth !== undefined ? geomParams.markDepth : 0.6,
-							markSide: geomParams.markSide !== undefined ? geomParams.markSide : 'A+B',
-							roundCorners: geomParams.roundCorners !== undefined ? geomParams.roundCorners : 0,
-							mmTickExtra: geomParams.mmTickExtra !== undefined ? geomParams.mmTickExtra : 0,
-							enableChamfer: geomParams.enableChamfer !== undefined ? !!geomParams.enableChamfer : false,
-							chamferDepth: geomParams.chamferDepth !== undefined ? geomParams.chamferDepth : 3,
-							baseWall: geomParams.baseWall !== undefined ? geomParams.baseWall : 1,
-                            canonicalDirectBeta: geomParams.canonicalDirectBeta === true
-						}
-					];
-				}else{
-					for(var prop in geomParams){
-						if(geomParams.hasOwnProperty(prop)){
-							params.push(geomParams[prop]);
-						}
-					}
-				}
-			}
-
-			if(oldObject.geometry.type == "TextGeometry"){
-				//aggiungi i parametri specifici per il testo
-				var duplicateParams = ScholastiCADLegacyTextFonts.recipe(oldObject.geometry.textParams);
-				var font = duplicateParams.font;
-				var fontExploded = font.split("-");
-				// SPJ reconstruction already associates the source font, independently of the UI cache.
-				var duplicateFont = oldObject.geometry._textRecipeFont || $scope.loadedFonts[font];
-
-				var loader = new THREE.FontLoader();
-					
-				if(duplicateFont){
-					params = {
-						font			: duplicateFont,
-						size			: duplicateParams.size,
-						height			: duplicateParams.height,
-						curveSegments	: duplicateParams.curveSegments,
-						bevelEnabled	: duplicateParams.bevelEnabled,
-						bevelThickness	: duplicateParams.bevelThickness,
-						bevelSize		: duplicateParams.bevelSize
-					};
-
-					//creo la nuova geometria
-					var newGeom = new THREE.TextGeometry( duplicateParams.text, params );
-					newGeom.textParams = superClone(duplicateParams);
-					ScholastiCADTextReconstruction.track(newGeom,duplicateFont);
-
-					newGeom.computeBoundingBox();
-					
-					var rotationMatrix = new THREE.Matrix4();
-						
-					//quaterna di base
-					var quaternion = new THREE.Quaternion();
-					
-					//traslazione di base
-					var translation = new THREE.Vector3(0,0,0);
-					
-					//setto la scala a seconda della scala della mesh
-					var scale = new THREE.Vector3(1,1,1);
-					
-					//setto la quaterna a seconda della rotazione della mesh
-					quaternion.setFromEuler(new THREE.Euler(
-						Math.PI * 1.5,
-						0,
-						0,
-						"XYZ"	
-					));
-					//compongo la matrice ed aggiornaro la mesh
-					rotationMatrix.compose(translation,quaternion,scale);
-					newGeom.applyMatrix( rotationMatrix );
-					newGeom.center();
-				
-				}else{
-					//se il font che ha realizzato questa mesh non è fra i caricati allora caricalo e dopo esegui il resto
-					// Mappatura per gestire nomi di file diversi
-					var fontFileName = font;
-					if(fontExploded[0] === "notosansbengali"){
-						// Mappa i nomi per Noto Sans Bengali
-						if(font === "notosansbengali-thin"){
-							fontFileName = "NotoSansBengali_Thin_Regular";
-						}else if(font === "notosansbengali-light"){
-							fontFileName = "NotoSansBengali_Light_Regular";
-						}else if(font === "notosansbengali-regular"){
-							fontFileName = "NotoSansBengali_Regular";
-						}else if(font === "notosansbengali-semibold"){
-							fontFileName = "NotoSansBengali_SemiBold_Regular";
-						}else if(font === "notosansbengali-bold"){
-							fontFileName = "NotoSansBengali_Bold";
-						}else if(font === "notosansbengali-extrabold"){
-							fontFileName = "NotoSansBengali_ExtraBold_Regular";
-						}
-					}else if(fontExploded[0] === "notoserifbengali"){
-						// Mappa i nomi per Noto Serif Bengali
-						if(font === "notoserifbengali-thin"){
-							fontFileName = "NotoSerifBengali_Thin_Regular";
-						}else if(font === "notoserifbengali-light"){
-							fontFileName = "NotoSerifBengali_Light_Regular";
-						}else if(font === "notoserifbengali-regular"){
-							fontFileName = "NotoSerifBengali_Regular";
-						}else if(font === "notoserifbengali-semibold"){
-							fontFileName = "NotoSerifBengali_SemiBold_Regular";
-						}else if(font === "notoserifbengali-bold"){
-							fontFileName = "NotoSerifBengali_Bold";
-						}else if(font === "notoserifbengali-extrabold"){
-							fontFileName = "NotoSerifBengali_ExtraBold_Regular";
-						}
-					}else if(fontExploded[0] === "notosansarabic"){
-						// Mappa i nomi per Noto Sans Arabic
-						if(font === "notosansarabic-thin"){
-							fontFileName = "NotoSansArabicThin_Regular";
-						}else if(font === "notosansarabic-light"){
-							fontFileName = "NotoSansArabicLight_Regular";
-						}else if(font === "notosansarabic-regular"){
-							fontFileName = "NotoSansArabic_Regular";
-						}else if(font === "notosansarabic-semibold"){
-							fontFileName = "NotoSansArabicSemiBold_Regular";
-						}else if(font === "notosansarabic-bold"){
-							fontFileName = "NotoSansArabic_Bold";
-						}else if(font === "notosansarabic-extrabold"){
-							fontFileName = "NotoSansArabicExtraBold_Regular";
-						}else if(font === "notosansarabic-black"){
-							fontFileName = "NotoSansArabicBlack_Regular";
-						}
-					}else if(fontExploded[0] === "notosanssimpchinese"){
-						// Mappa i nomi per Noto Sans SC
-						if(font === "notosanssimpchinese-regular"){
-							fontFileName = "NotoSansSC_Regular";
-						}else if(font === "notosanssimpchinese-bold"){
-							fontFileName = "NotoSansSC_Bold";
-						}else if(font === "notosanssimpchinese-black"){
-							fontFileName = "NotoSansSCBlack_Regular";
-						}
-					}
-					loader.load( $scope.fontFolder+fontExploded[0]+"/"+fontFileName+'.json', function ( fontLoaded ) {
-						//setto i parametri
-						params = {
-							size			: duplicateParams.size,
-							height			: duplicateParams.height,
-							curveSegments	: duplicateParams.curveSegments,
-							bevelEnabled	: duplicateParams.bevelEnabled,
-							bevelThickness	: duplicateParams.bevelThickness,
-							bevelSize		: duplicateParams.bevelSize
-						};
-
-						//creo la nuova geometria
-						var newGeom = new THREE.TextGeometry( duplicateParams.text, params );
-						newGeom.textParams = superClone(duplicateParams);
-						ScholastiCADTextReconstruction.track(newGeom,fontLoaded);
-
-						newGeom.computeBoundingBox();
-					
-						var rotationMatrix = new THREE.Matrix4();
-							
-						//quaterna di base
-						var quaternion = new THREE.Quaternion();
-						
-						//traslazione di base
-						var translation = new THREE.Vector3(0,0,0);
-						
-						//setto la scala a seconda della scala della mesh
-						var scale = new THREE.Vector3(1,1,1);
-						
-						//setto la quaterna a seconda della rotazione della mesh
-						quaternion.setFromEuler(new THREE.Euler(
-							Math.PI * 1.5,
-							0,
-							0,
-							"XYZ"	
-						));
-						//compongo la matrice ed aggiornaro la mesh
-						rotationMatrix.compose(translation,quaternion,scale);
-						newGeom.applyMatrix( rotationMatrix );
-						newGeom.center();
-					});	
-				}
-			}else{
-				//se non è un testo crea la geometria a seconda del tipo di geometria di partenza
-				var newGeom = null;
-
-				// PRIORITÀ ASSOLUTA: se ha splineVertices, è una spline (tracciato a punti)
-				// Questo controllo deve venire PRIMA di createGeometry perché le spline
-				// separate da booleane hanno geometry.type="Geometry" con parameters invalidi
-				if(oldObject.geometry && oldObject.geometry.splineVertices){
-					var depth = 50; // default
-					if(oldObject.geometry.parameters && oldObject.geometry.parameters.options){
-						depth = oldObject.geometry.parameters.options.depth || 50;
-					}
-					var closedPath = oldObject.geometry.splineClosedPath || false;
-					newGeom = $scope.rebuildSplineGeometry(
-						oldObject.geometry.splineVertices,
-						closedPath,
-						depth
-					);
-					if(newGeom){
-						// Spline ricostruita con successo, salta createGeometry
-					} else {
-						// Fallback: usa clone
-						console.warn("rebuildSplineGeometry fallito (pre-createGeometry), uso clone()");
-						newGeom = oldObject.geometry.clone();
-						if(newGeom){
-							newGeom.splineVertices = JSON.parse(JSON.stringify(oldObject.geometry.splineVertices));
-							newGeom.splineClosedPath = closedPath;
-						}
-					}
-				}
-
-				// Se non è una spline, usa il metodo standard
-				if(!newGeom){
-					try {
-						// Prova createGeometry
-						newGeom = $scope.createGeometry(THREE[ oldObject.geometry.type ],params);
-
-						// Verifica che la geometria sia valida (abbia facce)
-						if(!newGeom || !newGeom.faces || newGeom.faces.length === 0){
-							console.warn("createGeometry ha prodotto geometria senza facce, provo clone()");
-							newGeom = null;
-						}
-					} catch(e) {
-						console.warn("createGeometry fallito:", e.message);
-						newGeom = null;
-					}
-
-					// Fallback 1: geometry.clone()
-					if(!newGeom && oldObject.geometry){
-						try {
-							newGeom = oldObject.geometry.clone();
-							if(!newGeom || !newGeom.faces || newGeom.faces.length === 0){
-								console.warn("geometry.clone() ha prodotto geometria senza facce, provo copia manuale");
-								newGeom = null;
-							}
-						} catch(e) {
-							console.warn("geometry.clone() fallito:", e.message);
-							newGeom = null;
-						}
-					}
-
-					// Fallback 2: copia manuale di vertices e faces
-					if(!newGeom && oldObject.geometry && oldObject.geometry.vertices && oldObject.geometry.faces){
-						try {
-							newGeom = new THREE.Geometry();
-							// Copia vertices
-							for(var vi = 0; vi < oldObject.geometry.vertices.length; vi++){
-								newGeom.vertices.push(oldObject.geometry.vertices[vi].clone());
-							}
-							// Copia faces
-							for(var fi = 0; fi < oldObject.geometry.faces.length; fi++){
-								var oldFace = oldObject.geometry.faces[fi];
-								var newFace = new THREE.Face3(oldFace.a, oldFace.b, oldFace.c);
-								if(oldFace.normal) newFace.normal.copy(oldFace.normal);
-								if(oldFace.color) newFace.color.copy(oldFace.color);
-								newGeom.faces.push(newFace);
-							}
-							// Copia faceVertexUvs se presenti
-							if(oldObject.geometry.faceVertexUvs && oldObject.geometry.faceVertexUvs[0]){
-								newGeom.faceVertexUvs[0] = [];
-								for(var ui = 0; ui < oldObject.geometry.faceVertexUvs[0].length; ui++){
-									var oldUvs = oldObject.geometry.faceVertexUvs[0][ui];
-									if(oldUvs){
-										var newUvs = [];
-										for(var uvi = 0; uvi < oldUvs.length; uvi++){
-											newUvs.push(oldUvs[uvi].clone());
-										}
-										newGeom.faceVertexUvs[0].push(newUvs);
-									}
-								}
-							}
-							newGeom.computeFaceNormals();
-							newGeom.computeVertexNormals();
-							console.log("Copia manuale riuscita: " + newGeom.vertices.length + " vertices, " + newGeom.faces.length + " faces");
-						} catch(e) {
-							console.error("Anche copia manuale fallita:", e.message);
-							// Ultimo fallback: usa la geometria originale (condivisa)
-							newGeom = oldObject.geometry;
-						}
-					}
-
-					// Se ancora non abbiamo nulla, usa la geometria originale
-					if(!newGeom){
-						console.warn("Tutti i metodi falliti, uso geometria originale (condivisa)");
-						newGeom = oldObject.geometry;
-					}
-				}
-
-				// Se l'originale era BooledGeometry/ImportedGeometry ma newGeom è una Geometry semplice,
-				// crea una nuova BooledGeometry/ImportedGeometry e importa i dati
-				if(newGeom && oldObject.geometry.type == "BooledGeometry" && newGeom.type != "BooledGeometry"){
-					var booledGeom = new THREE.BooledGeometry(oldObject.geometry.mode || "union");
-					booledGeom.importFromGeometry(newGeom);
-					newGeom = booledGeom;
-					console.log("Convertito Geometry in BooledGeometry per preservare separabilità");
-				} else if(newGeom && oldObject.geometry.type == "ImportedGeometry" && newGeom.type != "ImportedGeometry"){
-					var importedGeom = new THREE.ImportedGeometry();
-					importedGeom.importFromGeometry(newGeom);
-					newGeom = importedGeom;
-					console.log("Convertito Geometry in ImportedGeometry per preservare separabilità");
-				}
-
-				if(newGeom && newGeom.type == "TorusGeometry"){
-					newGeom.applyMatrix(
-						new THREE.Matrix4().compose(
-							new THREE.Vector3(0,0,0),
-							new THREE.Quaternion().setFromEuler(new THREE.Euler(
-								Math.PI * 1.5,
-								0,
-								0,
-								"XYZ"	
-							)),
-							new THREE.Vector3(1,1,1)
-						)
-					);
-				}	
-			}
-			
-			// Verifica sia newGeom.type che oldObject.geometry.type per gestire i fallback
-			var isBooledOrImported = (newGeom.type == "BooledGeometry" || newGeom.type == "ImportedGeometry" ||
-				oldObject.geometry.type == "BooledGeometry" || oldObject.geometry.type == "ImportedGeometry");
-			var isHammered = (newGeom.type == "HammeredGeometry" || oldObject.geometry.type == "HammeredGeometry");
-
-			if((isBooledOrImported || isHammered) && typeof newGeom.importFromGeometry === 'function'){
-				newGeom.importFromGeometry(oldObject.geometry);
-			}
-
-			if(isBooledOrImported){
-				//setto i parametri dei figli prendendoli da quelli dei figli della mesh di partenza
-				newObject.traverse(function(child){
-					var originalChild = duplicateSources.get(child.uuid);
-
-					// Controllo null per sicurezza
-					if(!originalChild) return;
-
-					var rawTransform = {
-						"rotation" 		: new THREE.Euler(0,0,0,"XYZ"),
-						"scale" 		: new THREE.Vector3(1,1,1),
-						"translation" 	: new THREE.Vector3(0,0,0)
-					};
-					//zazzamaglia varia
-					child.rawTransform = rawTransform;
-					child.rawTransform.scale.copy(originalChild.rawTransform.scale.clone());
-					child.rawTransform.rotation.copy(originalChild.rawTransform.rotation.clone());
-					// Its own colour and its own list of changes: what happens to the copy must not reach the original.
-					child.originalHex = originalChild.originalHex && originalChild.originalHex.clone();
-					child.transformations = (originalChild.transformations || []).slice();
-					child.hole = originalChild.hole;
-
-					// IMPORTANTE: THREE.Mesh.clone() NON clona la geometry, la condivide!
-					// Dobbiamo clonare esplicitamente la geometry per evitare modifiche all'originale
-					if(originalChild.geometry){
-						// Caso 1: Spline (tracciato a punti)
-						if(originalChild.geometry.splineVertices){
-							var depth = 50;
-							if(originalChild.geometry.parameters && originalChild.geometry.parameters.options){
-								depth = originalChild.geometry.parameters.options.depth || 50;
-							}
-							var closedPath = originalChild.geometry.splineClosedPath || false;
-							var rebuiltGeom = $scope.rebuildSplineGeometry(
-								originalChild.geometry.splineVertices,
-								closedPath,
-								depth
-							);
-							if(rebuiltGeom){
-								child.geometry = rebuiltGeom;
-							} else {
-								// Fallback: copia manuale
-								child.geometry = $scope.safeCloneGeometry(originalChild.geometry);
-								if(child.geometry){
-									child.geometry.splineVertices = JSON.parse(JSON.stringify(originalChild.geometry.splineVertices));
-									child.geometry.splineClosedPath = originalChild.geometry.splineClosedPath;
-								}
-							}
-						}
-						// Caso 2: Geometria normale - clona se è condivisa
-						else if(child.geometry === originalChild.geometry || !child.geometry){
-							child.geometry = $scope.safeCloneGeometry(originalChild.geometry);
-						}
-					}
-
-				});
-			}
-			
-			if(newGeom.type == "HammeredGeometry"){
-				//rimuovo i mesh modifiers
-				newObject.children = [];
-			}
-			
-			if(oldObject.geometry.type == "ExtrudeGeometry"){
-				//recupero i parametri specifici per le mesh di estrusione
-				// PRIORITÀ: se ha splineVertices, è una spline (tracciato a punti)
-				// Questo controllo deve venire PRIMA di shapeSources perché le spline
-				// potrebbero avere dati shapeSources corrotti dopo separazione da booleane
-				if(oldObject.geometry.splineVertices){
-					// Ricostruisci la geometria dai dati splineVertices invece di clonarla
-					// (THREE.Geometry.clone() non funziona correttamente per ExtrudeGeometry già clonate)
-					var depth = 50; // default
-					if(oldObject.geometry.parameters && oldObject.geometry.parameters.options){
-						depth = oldObject.geometry.parameters.options.depth || 50;
-					}
-					var closedPath = oldObject.geometry.splineClosedPath || false;
-					newGeom = $scope.rebuildSplineGeometry(
-						oldObject.geometry.splineVertices,
-						closedPath,
-						depth
-					);
-					if(!newGeom){
-						// Fallback al clone se la ricostruzione fallisce
-						console.warn("rebuildSplineGeometry fallito, uso clone()");
-						newGeom = oldObject.geometry.clone();
-						if(newGeom){
-							newGeom.splineVertices = JSON.parse(JSON.stringify(oldObject.geometry.splineVertices));
-							newGeom.splineClosedPath = closedPath;
-						}
-					}
-				} else if(oldObject.geometry.shapeSources && oldObject.geometry.directionSources){
-					// ExtrudeGeometry normale (non spline)
-					var params = [];
-
-					var shapeSources = JSON.parse(oldObject.geometry.shapeSources);
-					var directionSources = JSON.parse(oldObject.geometry.directionSources);
-					var drawAreaSizes = oldObject.geometry.drawAreaSizes;
-					var curveType = oldObject.geometry.curveType;
-					var geometryParams = $scope.computeExtrudeParams(shapeSources,directionSources,drawAreaSizes,curveType);
-
-					params.push(geometryParams.shape);
-					params.push(geometryParams.extrudeSettings);
-
-					newGeom = $scope.createGeometry(THREE[ oldObject.geometry.type ],params);
-
-					newGeom.slicesSources = oldObject.geometry.slicesSources;
-					newGeom.shapeSources = oldObject.geometry.shapeSources;
-					newGeom.directionSources = oldObject.geometry.directionSources;
-					newGeom.drawAreaSizes = drawAreaSizes;
-					newGeom.curveType = curveType;
-					newGeom.center();
-				} else {
-					// Fallback per ExtrudeGeometry senza splineVertices né shapeSources
-					newGeom = oldObject.geometry.clone();
-				}
-				
-			}else if(oldObject.geometry.type == "FreehandGeometry"){
-				//recupero i parametri specifici per le mesh disegnate a mano
-				
-				var curvePoints = oldObject.geometry.curvePoints;
-				var geometry = null;
-				var drawGeom = null;
-				for(var p=0;p<curvePoints.length;p++){
-					var simplifiedCurvePoints = curvePoints[p];
-					
-					if(curvePoints[p].smoothness > 0){
-						var simplifiedCurvePoints = simplify(curvePoints[p].points,curvePoints[p].smoothness,false);
-					}
-
-					var path = new THREE.CatmullRomCurve3(simplifiedCurvePoints);
-					//var tube = new THREE.FreehandGeometry(path, curvePoints[p].precision, curvePoints[p].width, curvePoints[p].height);
-					if(curvePoints[p].hasOwnProperty("role")){
-						var tube = new THREE.FreehandGeometry(path, curvePoints[p].precision, curvePoints[p].width, curvePoints[p].height);
-						
-						tube.computeBoundingBox();
-						drawGeom.computeBoundingBox();
-						
-						var drawBB = drawGeom.boundingBox;
-						var junctorBB = tube.boundingBox;
-						var junctorSizes = junctorBB.max.sub(junctorBB.min);
-						
-						
-						var junctorMatrix = new THREE.Matrix4();
-						var quaternion = new THREE.Quaternion();
-						var translation = new THREE.Vector3(0,0,drawBB.max.z - junctorSizes.z/2);
-						var scale = new THREE.Vector3(1,1,1);
-						junctorMatrix.compose(translation,quaternion,scale);
-						
-						tube.applyMatrix( junctorMatrix );
-					}else{
-						var tube = new THREE.FreehandGeometry(path, curvePoints[p].precision, curvePoints[p].width, curvePoints[p].height);
-					}
-					
-					if(p==0){
-						geometry = tube;
-						drawGeom = tube.clone();
-					}else{
-						geometry.merge(tube);
-					}
-					
-				}
-			
-				geometry.applyMatrix(new THREE.Matrix4().makeRotationX(Math.PI/2))
-				geometry.curvePoints = curvePoints;
-				geometry.center();
-				
-				newGeom = geometry;
-			}else if(oldObject.geometry.type == "LatheGeometry"){
-				//recupero i parametri specifici per le mesh di rotazione
-				newGeom.center();
-				newGeom.scale( - 1, 1, 1 );
-				newGeom.slicesSources = oldObject.geometry.slicesSources;
-			}
-
-			//aggiorno la geometria della nuova mesh
-			newObject.geometry = newGeom;
-			
-			var rawTransform = {
-				"rotation" 		: new THREE.Euler(0,0,0,"XYZ"),
-				"scale" 		: new THREE.Vector3(1,1,1),
-				"translation" 	: new THREE.Vector3(0,0,0)
-			};
-			//zazzamaglia varia
-			newObject.rawTransform = rawTransform;
-			newObject.rawTransform.scale.copy(oldObject.rawTransform.scale.clone());
-			newObject.rawTransform.rotation.copy(oldObject.rawTransform.rotation.clone());
-			
-			newObject.hole = oldObject.hole;
-			newObject.material = oldObject.material.clone();
-			newObject.originalHex = oldObject.originalHex.clone();
-			newObject.material.color = oldObject.originalHex.clone();
-			
-			// Duplica "sul posto": stessa posizione del solido originale.
-			newObject.position.copy(oldObjPosition);
-
-			// Verifica sia newGeom che oldObject.geometry per gestire fallback
-			var isSpecialGeom = (newGeom.type == "BooledGeometry" || newGeom.type == "HammeredGeometry" || newGeom.type == "ImportedGeometry" ||
-				oldObject.geometry.type == "BooledGeometry" || oldObject.geometry.type == "HammeredGeometry" || oldObject.geometry.type == "ImportedGeometry");
-
-			if(!isSpecialGeom){
-				var meshRotation = new THREE.Euler(
-					newObject.rawTransform.rotation.x,
-					newObject.rawTransform.rotation.y,
-					newObject.rawTransform.rotation.z,
-					"XYZ"
-				);
-
-				var meshScale = new THREE.Vector3(
-					newObject.rawTransform.scale.x,
-					newObject.rawTransform.scale.y,
-					newObject.rawTransform.scale.z
-				);
-
-				_.each(oldObject.transformations,function(matrix){
-					newObject.transformations.push(matrix);
-
-					newObject.updateMatrix();
-					newObject.geometry.applyMatrix( matrix );
-				});
-				newObject.rotation.set( 0, 0, 0 );
-				newObject.scale.set( 1, 1, 1 );
-				newObject.updateMatrix();
-				newObject.updateMatrixWorld();
-			}
-			
-			if(oldObject.geometry.twist){
-				newObject.geometry.twist = superClone(oldObject.geometry.twist);
-
-				var twister = new MOD3.ModifierStack( MOD3.LibraryThree, newObject );
-				var s = THREE.Math.degToRad(newObject.geometry.twist.s);
-				var t = THREE.Math.degToRad(newObject.geometry.twist.t);
-
-				var normal = new THREE.Vector3(
-					Math.cos(s) * Math.sin(t),
-					Math.cos(t),
-					Math.sin(s) * Math.sin(t)
-				);
-
-				
-				mod = new MOD3.Twist( 0 );
-				mod.vector.xyz[0] = normal.x;
-				mod.vector.xyz[1] = normal.y;
-				mod.vector.xyz[2] = normal.z;
-
-					
-		        mod.angle = THREE.Math.degToRad(newObject.geometry.twist.angle);
-		        twister.addModifier( mod );
-		        twister.apply();
-			}
-
-			if(oldObject.geometry.taper){
-				newObject.geometry.taper = superClone(oldObject.geometry.taper);
-
-				if(!twister){
-					var twister = new MOD3.ModifierStack( MOD3.LibraryThree, newObject );
-				}
-
-				mod = new MOD3.Taper(0);
-				mod.force = newObject.geometry.taper.taperForce;
-				mod.power = newObject.geometry.taper.taperPower;
-
-				mod.vector.xyz[0] = $scope.taperDimensions[newObject.geometry.taper.taperDimensions][0];
-				mod.vector.xyz[1] = $scope.taperDimensions[newObject.geometry.taper.taperDimensions][1];
-				mod.vector.xyz[2] = $scope.taperDimensions[newObject.geometry.taper.taperDimensions][2];
-
-				mod.vector2.xyz[0] = $scope.taperNormals[newObject.geometry.taper.taperNormal][0];
-				mod.vector2.xyz[1] = $scope.taperNormals[newObject.geometry.taper.taperNormal][1];
-				mod.vector2.xyz[2] = $scope.taperNormals[newObject.geometry.taper.taperNormal][2];
-
-		        twister.addModifier( mod );
-		        twister.apply();
-			}
-
-			if(oldObject.geometry.bend){
-				newObject.geometry.bend = superClone(oldObject.geometry.bend);
-
-				if(!twister){
-					var twister = new MOD3.ModifierStack( MOD3.LibraryThree, newObject );
-				}
-				mod = new MOD3.Bend();
-				mod.angle = THREE.Math.degToRad(newObject.geometry.bend.angle);
-				mod.force = newObject.geometry.bend.force;
-				mod.offset = newObject.geometry.bend.offset;
-				mod.constraint = 0;
-		        
-		        twister.addModifier( mod );
-		        twister.apply();
-			}
-
-			if(oldObject.geometry.hasOwnProperty("roundSize") && oldObject.geometry.hasOwnProperty("roundPrecision") && $scope.checkRoundable(oldObject.geometry.type)){
-				newObject = $scope.roundMesh(newObject,oldObject.geometry.roundSize,oldObject.geometry.roundPrecision);
-			}
-			
-			newObject.name = "";
-			var toAdd = $scope.addObject(newObject,newObject.rawTransform);
-			if(toAdd.children.length > 0){
-				for(c = toAdd.children.length - 1;c >= 0; c--){
-					toAdd.children[c].traverse(function(ch){
-						ch.name = $scope.nextMeshName();
-						if(ch.geometry){
-							var newGeometry = $scope.cloneGeometry(ch.geometry);
-							if(newGeometry){
-								ch.geometry = newGeometry;
-							}
-						}
-						if(ch.material){
-							ch.material = ch.material.clone();
-							if(ch.originalHex){
-								ch.material.color = ch.originalHex.clone();
-							}
-						}
-					});
-				}
-			}
-			newObjects.push(toAdd);
+			var copy = cloneSolid(solid);
+			copy.traverse(remapReliefBatch);
+			copy.name = "";
+			$scope.addObject(copy, copy.rawTransform, true);
+			copy.traverse(function(part){ if(part !== copy) part.name = $scope.nextMeshName(); });
+			return copy;
 		});
 
-
-		
-		
 		$scope.initHistory();
 		$scope.selectedObjects = newObjects;
 		$scope.selectObjects();

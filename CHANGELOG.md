@@ -5,6 +5,7 @@ Che cosa indica ogni numero, e come nasce una versione, è spiegato in [Versioni
 ## In arrivo
 
 - Prima di stampare. Una cavità chiusa conta nel solido che la contiene, anche se un altro pezzo gli gira attorno, come una cornice. Prima il controllo poteva dire che due pezzi lontani si toccano appena e tacere su un pezzo sospeso nel vuoto o sciolto dentro la cavità.
+- Duplica. La copia è identica all’originale per ogni tipo di solido, anche se era stato girato, ridimensionato o modificato in Proprietà, e in Proprietà si modifica allo stesso modo. Prima un prisma poligonale, un solido fatto con i blocchi e alcuni altri uscivano deformati e senza le loro misure. Lo stesso valeva per quasi tutti i solidi torti, piegati, rastremati o arrotondati e poi girati. Una copia già salvata così va rifatta.
 
 ## 2.7.1 · 30 dicembre 2026
 
