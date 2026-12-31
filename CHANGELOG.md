@@ -7,6 +7,7 @@ Che cosa indica ogni numero, e come nasce una versione, è spiegato in [Versioni
 - Prima di stampare. Una cavità chiusa conta nel solido che la contiene, anche se un altro pezzo gli gira attorno, come una cornice. Prima il controllo poteva dire che due pezzi lontani si toccano appena e tacere su un pezzo sospeso nel vuoto o sciolto dentro la cavità.
 - Duplica. La copia è identica all’originale per ogni tipo di solido, anche se era stato girato, ridimensionato o modificato in Proprietà, e in Proprietà si modifica allo stesso modo. Prima un prisma poligonale, un solido fatto con i blocchi e alcuni altri uscivano deformati e senza le loro misure. Lo stesso valeva per quasi tutti i solidi torti, piegati, rastremati o arrotondati e poi girati. Una copia già salvata così va rifatta.
 - Salvataggio automatico. Aspetta che si rilasci la maniglia o la freccia della tastiera. Prima, se arrivava durante il gesto, spostamento e rotazione si fermavano a metà e non si potevano annullare, e un ridimensionamento tornava da capo.
+- Selezione. Dopo le frecce della tastiera il primo clic sceglie il solido toccato, e nessun solido risulta scelto due volte. Prima quel clic toglieva la scelta, e il seguente aggiungeva anche il solido toccato prima, dovunque cadesse: ne restavano scelti due, che si spostavano insieme.
 
 ## 2.7.1 · 30 dicembre 2026
 

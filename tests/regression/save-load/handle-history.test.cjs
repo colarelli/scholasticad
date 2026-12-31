@@ -53,10 +53,19 @@ async function boot(browser) {
             [...main.sceneObjects].forEach(object => main.deleteObject(object));
             main.modelerSettings.lockProportions = false;
             make();
+            window.names = main.sceneObjects.map(({name}) => name);
             main.history = {states: [], actualState: -1};
             main.initHistory(true, undefined, {commitImmediately: true});
             main.camera.position.set(170, 140, 230);
             main.render();
+        };
+        // The solids in the order they were made in. Selecting one changes the order of the scene.
+        window.solid = index => main.sceneObjects.find(({name}) => name === names[index]);
+        // Where a point of the scene is drawn on the page.
+        window.drawn = point => {
+            const box = main.renderer.domElement.getBoundingClientRect();
+            point.project(main.camera);
+            return [box.x + (point.x + 1) * box.width / 2, box.y + (1 - point.y) * box.height / 2];
         };
         window.selectAll = objects => main.$apply(() => {
             main.selectedObjects = [...objects];
@@ -66,14 +75,20 @@ async function boot(browser) {
     return page;
 }
 
+// Where a solid is drawn: its centre, or the point at the given distance from it.
+async function spot(page, index, from = [0, 0, 0]) {
+    return page.evaluate(({index, from}) =>
+        drawn(solid(index).getWorldPosition().add(new THREE.Vector3(...from))), {index, from});
+}
+
 async function select(page) {
-    const point = await page.evaluate(() => {
-        const point = main.sceneObjects[0].getWorldPosition().project(main.camera);
-        const box = main.renderer.domElement.getBoundingClientRect();
-        return [box.x + (point.x + 1) * box.width / 2, box.y + (1 - point.y) * box.height / 2];
-    });
-    await page.mouse.click(...point);
-    await page.waitForFunction(() => main.selectedObjects.includes(main.sceneObjects[0]));
+    await page.mouse.click(...await spot(page, 0));
+    await page.waitForFunction(() => main.selectedObjects.includes(solid(0)));
+}
+
+// Which solids are selected. One selected twice appears twice.
+async function selected(page) {
+    return page.evaluate(() => main.selectedObjects.map(({name}) => names.indexOf(name)));
 }
 
 // Where a handle is drawn.
@@ -84,9 +99,7 @@ async function handle(page, mode, axis) {
         const {min, max} = picker.geometry.boundingBox;
         const point = min.clone().add(max).multiplyScalar(0.5);
         picker.updateMatrixWorld(true);
-        point.applyMatrix4(picker.matrixWorld).project(main.camera);
-        const box = main.renderer.domElement.getBoundingClientRect();
-        return [box.x + (point.x + 1) * box.width / 2, box.y + (1 - point.y) * box.height / 2];
+        return drawn(point.applyMatrix4(picker.matrixWorld));
     }, {mode, axis});
 }
 
@@ -334,6 +347,110 @@ test('Undo and Redo after using the handles in Chrome', async t => {
         assert.deepEqual(await state(page), wide);
     });
 
+    // A large cube and a small one on its right, far from the handles of the first.
+    const cubes = () => page.evaluate(() => build(() => { box(40, 40, 40, -40); box(20, 20, 20, 40); }));
+    const free = [18, 20, 18]; // On the first cube, where it has no handle.
+    const plane = [250, 620];
+    // Drags a solid by itself, without its handles: that starts a moment after the press.
+    const carry = async (from, to) => {
+        await page.mouse.move(...from);
+        await page.mouse.down();
+        await page.waitForTimeout(100);
+        await page.mouse.move(...to, {steps: 5});
+        await page.mouse.up();
+    };
+
+    await t.test('the first press after an arrow key counts', async t => {
+        const nudge = async key => {
+            await cubes();
+            await select(page);
+            const created = await state(page);
+            await page.keyboard[key]('ArrowRight');
+            return created;
+        };
+        const click = async (...solid) => page.mouse.click(...solid.length ? await spot(page, ...solid) : plane);
+        const presses = {
+            'on another solid': [() => click(1), [1]],
+            'on the same solid': [() => click(0, free), [0]],
+            'on the workplane': [() => click(), []],
+            'on another solid with Shift': [async () => {
+                await page.keyboard.down('Shift');
+                await click(1);
+                await page.keyboard.up('Shift');
+            }, [0, 1]]
+        };
+        for (const [name, [press, expected]] of Object.entries(presses)) {
+            await t.test(name, async () => {
+                const created = await nudge('press');
+                for (let times = 0; times < 2; times++) {
+                    await press();
+                    assert.deepEqual(await selected(page), expected);
+                }
+                assert.equal((await state(page)).step, created.step + 1);
+            });
+        }
+        await t.test('that drags another solid', async () => {
+            const created = await nudge('press');
+            const moved = await state(page);
+            const [x, y] = await spot(page, 1);
+            await carry([x, y], [x + 60, y + 20]);
+            assert.deepEqual(await selected(page), [1]);
+            const dragged = await state(page);
+            assert.equal(dragged.step, moved.step + 1);
+            assert.deepEqual(dragged.centres[0], moved.centres[0]);
+            assert.notDeepEqual(dragged.centres[1], moved.centres[1]);
+            await retrace(page, [created, moved, dragged]);
+        });
+        await t.test('with the key still down', async () => {
+            const created = await nudge('down');
+            await click(1);
+            assert.deepEqual(await selected(page), [1]);
+            await page.keyboard.up('ArrowRight');
+            const moved = await state(page);
+            assert.equal(moved.step, created.step + 1);
+            assert.notDeepEqual(moved.centres[0], created.centres[0]);
+            await retrace(page, [created, moved]);
+        });
+        await t.test('that turns the view, with the key still down', async () => {
+            const created = await nudge('down');
+            const viewCube = () => page.evaluate(() => main.cameraCube.position.toArray());
+            const before = await viewCube();
+            await page.mouse.move(...plane);
+            await page.mouse.down();
+            await page.mouse.move(plane[0] + 80, plane[1], {steps: 5});
+            assert.notDeepEqual(await viewCube(), before);
+            await page.mouse.up();
+            assert.deepEqual(await selected(page), [0]);
+            await page.keyboard.up('ArrowRight');
+            assert.equal((await state(page)).step, created.step + 1);
+        });
+        await t.test('but a handle in the hand is not let go', async () => {
+            await cube();
+            const [x, y] = await handle(page, 'translate', 'X');
+            await page.mouse.move(x, y);
+            await page.mouse.down();
+            await page.keyboard.press('ArrowRight');
+            await page.mouse.move(x + 60, y + 10, {steps: 5});
+            await page.mouse.up();
+            assert.deepEqual(await selected(page), [0]);
+        });
+    });
+
+    await t.test('a solid let go over a button does not come along with the next one', async () => {
+        await cubes();
+        const button = await page.locator('button[data-tool="settings"]:visible').first().boundingBox();
+        // Held by the bottom: the rest of the cube stays in sight above the button.
+        for (const from of [[18, -18, 20], [0, 0, 0]]) {
+            await carry(await spot(page, 0, from), [button.x + button.width / 2, button.y + button.height / 2]);
+        }
+        const centre = () => page.evaluate(() => solid(0).getWorldPosition().toArray());
+        const before = await centre();
+        const [x, y] = await spot(page, 1);
+        await carry([x, y], [x + 60, y + 20]);
+        assert.deepEqual(await selected(page), [1]);
+        assert.deepEqual(await centre(), before);
+    });
+
     await t.test('a save does not come in the middle of a gesture', async t => {
         const gestures = {
             'a movement': () => drag(page, 'translate', 'X', 60, 10),
@@ -347,7 +464,6 @@ test('Undo and Redo after using the handles in Chrome', async t => {
                     await page.waitForTimeout(held);
                 }
                 await page.keyboard.up('ArrowRight');
-                await page.mouse.click(250, 620); // The scene does not hear the first click after the arrow keys.
             }
         };
         const undisturbed = {};

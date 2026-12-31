@@ -12705,11 +12705,14 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			(!!workOnItsWay || (!leaving && !document.hasFocus()) || window.scholasticadStorage.holdsLastSave());
 	}
 
+	function isHandleHeld(){
+		return $scope.transformer.isDragging() && $scope.transformer.axis !== null;
+	}
+
 	// A save puts the selected solids down: a handle or an arrow key still held would lose its gesture, and its Undo step.
 	// The release may never be heard, as outside the scene: after a minute the work comes first.
 	function isGestureUnderWay(){
-		return ($scope.arrowTransforming || ($scope.transformer.isDragging() && $scope.transformer.axis !== null)) &&
-			Date.now() - pressedAt < 60000;
+		return ($scope.arrowTransforming || isHandleHeld()) && Date.now() - pressedAt < 60000;
 	}
 
 	// Preparing a large project stops the page for seconds: the automatic saving starts only when there is something new.
@@ -15465,6 +15468,16 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				break;
 		}
 	}
+
+	// The arrow keys turn on `transforming` as a handle does, and only the release of the mouse turns it off:
+	// the next click would be taken for that release, and lost.
+	function endArrowGesture(){
+		if(!$scope.arrowTransforming) return;
+		$scope.onObjectTransformationEnd(null);
+		$scope.arrowTransforming = false;
+		$scope.transforming = isHandleHeld();
+	}
+
 	//rilascio tasto
 	$scope.onKeyUp = function(event){
 		if($scope.showLinePanelFlag) return;
@@ -15480,10 +15493,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			$scope.ctrlPressed = false;
 		}
 
-		if($scope.arrowTransforming){
-			$scope.onObjectTransformationEnd(null);
-			$scope.arrowTransforming = false;
-		}
+		endArrowGesture();
 		
 		$rootScope.$broadcast("keyup",{
 			shift 	: $scope.shiftPressed,
@@ -15558,7 +15568,8 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				z : new THREE.Euler().setFromQuaternion($scope.transformer.object.quaternion.clone(),"ZXY").z,
 			}
 		};	
-		$scope.orbit.setStateNone();
+		// The arrow keys end here without an event. The mouse may already be turning the view.
+		if(event) $scope.orbit.setStateNone();
 		//$scope.totalShiftHammer = new THREE.Vector3();
 		
 		//aggiorno il gruppo di selezione togliendo gli elementi selezionati e reinserendoli
@@ -15572,7 +15583,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		
 		$scope.render();
 		
-		// A click that moves nothing is not an Undo step. The arrow keys end here without an event.
+		// A click that moves nothing is not an Undo step.
 		if(!event || !_.isEqual(transformerPose(), pressedPose)){
 			$scope.initHistory();
 		}
@@ -16572,6 +16583,11 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		){
 			return;
 		}
+
+		// The arrow key may still be down, or its release may have gone to another window.
+		endArrowGesture();
+		// A solid left over from an earlier press would be moved and selected with this one.
+		$scope.prevSelectedObjects = [];
 		
 		var isTouch = $scope.isDefined(event.touches);
 		
