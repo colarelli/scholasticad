@@ -4,6 +4,7 @@ Che cosa indica ogni numero, e come nasce una versione, è spiegato in [Versioni
 
 ## In arrivo
 
+- Selezione. Dove un Vuoto è a filo di un solido, il clic sceglie sempre il Vuoto. Prima prendeva l’uno o l’altro a caso.
 - Prima di stampare. Una cavità chiusa conta nel solido che la contiene, anche se un altro pezzo gli gira attorno, come una cornice. Prima il controllo poteva dire che due pezzi lontani si toccano appena e tacere su un pezzo sospeso nel vuoto o sciolto dentro la cavità.
 - Duplica. La copia è identica all’originale per ogni tipo di solido, anche se era stato girato, ridimensionato o modificato in Proprietà, e in Proprietà si modifica allo stesso modo. Prima un prisma poligonale, un solido fatto con i blocchi e alcuni altri uscivano deformati e senza le loro misure. Lo stesso valeva per quasi tutti i solidi torti, piegati, rastremati o arrotondati e poi girati. Una copia già salvata così va rifatta.
 - Arrotondamento. Un solido arrotondato in Proprietà e poi girato o ridimensionato resta com’è con Annulla, con Ripeti e alla riapertura del progetto. Prima cambiava forma senza avviso: un cubo di 20 mm girato di 30° arrivava a 20,54 mm. Le sue repliche, alla riapertura, tornavano a spigoli vivi. Anche arrotondare un solido già girato non lo ingrandisce più. Un progetto già salvato si apre come prima: se il solido era stato solo girato, torna giusto cambiando il raggio in Proprietà e rimettendolo com’era.

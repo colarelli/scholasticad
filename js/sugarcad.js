@@ -16542,6 +16542,13 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		$scope.render();
 	}
 
+	// The nearest first. A hole level with a solid comes before it: the two are at the same distance, and rounding would choose at random.
+	function solidsUnderPointer(){
+		var hits = $scope.raycaster.intersectObjects($scope.intersectables);
+		var hole = hits.findIndex(function(hit){ return hit.object.hole && hit.distance - hits[0].distance < 1e-3; });
+		return hole > 0 ? hits.splice(hole, 1).concat(hits) : hits;
+	}
+
 	//pressione del tasto sinistro del mouse / inizio tocco
 	$scope.onWindowMouseDown = function(event){
 		if($scope.showArchPanelFlag || $scope.showLinePanelFlag || $(event.target).closest("[data-open-arch], [data-open-line]").length) return;
@@ -16600,7 +16607,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			return;
 		}
 		
-		var intersects = $scope.raycaster.intersectObjects( $scope.intersectables );
+		var intersects = solidsUnderPointer();
 		
 		if($scope.shiftPressed){
 			return;
@@ -17230,7 +17237,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		$scope.intersectables = $scope.findIntersectables($scope.sceneObjects);
 		$scope.raycaster.setFromCamera( $scope.mouse, $scope.camera );
 		
-		var intersects = $scope.raycaster.intersectObjects( $scope.intersectables );
+		var intersects = solidsUnderPointer();
 		
 		if(intersects.length > 0){
 			var hitObject = $scope.resolveSelectableObject(intersects[0]["object"]);

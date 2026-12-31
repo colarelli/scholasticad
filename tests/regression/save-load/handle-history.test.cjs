@@ -360,6 +360,30 @@ test('Undo and Redo after using the handles in Chrome', async t => {
         await page.mouse.up();
     };
 
+    await t.test('a hole level with a solid is taken before it', async () => {
+        // Its top and that of the solid are at the same distance from the eye.
+        await page.evaluate(() => build(() => {
+            box(100, 20, 60);
+            box(40, 10, 30);
+            const [, hole] = main.sceneObjects;
+            hole.position.y = 15;
+            hole.hole = true;
+        }));
+        const free = () => page.evaluate(() => main.$apply(() => main.deselectAll()));
+        const click = async (index, from) => {
+            await free();
+            await page.mouse.click(...await spot(page, index, from));
+            assert.deepEqual(await selected(page), [index], from.join());
+        };
+        for (const x of [-17, -11, -5, 1, 7, 13]) for (const z of [-12, -3, 6]) await click(1, [x, 5, z]);
+        for (const from of [[-40, 10, 0], [40, 10, 12], [0, 10, 24]]) await click(0, from);
+        await free();
+        await carry(await spot(page, 1, [-11, 5, 6]), await spot(page, 1, [9, 5, 6]));
+        const [base, [x, y, z]] = await page.evaluate(() => [0, 1].map(index => solid(index).getWorldPosition().toArray()));
+        assert.deepEqual(base, [0, 10, 0], 'the solid stays');
+        assert.ok(Math.hypot(x, z) > 10 && y === 15, `the hole is moved: ${x}, ${y}, ${z}`);
+    });
+
     await t.test('the first press after an arrow key counts', async t => {
         const nudge = async key => {
             await cubes();
