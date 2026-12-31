@@ -1379,12 +1379,6 @@
 			Z : {value : 0,step : (this.settings.snap)?this.settings.scaleSnap:1}
 		};	
 		
-		var maxes = {
-			X : this.settings.gridSize.w,
-			Y : this.settings.maxPlaneHeight,
-			Z : this.settings.gridSize.h,
-		}
-
 		this.nextForTab = {
 			"X" : "Y",
 			"Y" : "Z",
@@ -1425,7 +1419,7 @@
 
 		for(var a=0;a<axes.length;a++){
 			var axis = axes[a];		
-			$("<div class='axis-label transform-label' id='scale-label-"+axis+"' data-gizmo='scale' data-axis='"+axis+"'><input type='number' class='input-number' value='"+scaleLabels[axis]["value"]+"' min=0 max="+maxes[axis]+" step='"+scaleLabels[axis]["step"]+"' /><span class='measure-unit'>mm</span></div>").appendTo(".cad-stuff");	
+			$("<div class='axis-label transform-label' id='scale-label-"+axis+"' data-gizmo='scale' data-axis='"+axis+"'><input type='number' class='input-number' value='"+scaleLabels[axis]["value"]+"' min=0 step='"+scaleLabels[axis]["step"]+"' /><span class='measure-unit'>mm</span></div>").appendTo(".cad-stuff");
 			$("<div class='rotation-label transform-label' id='rotate-label-"+axis+"' data-gizmo='rotate' data-axis='"+axis+"'><input type='number' class='input-number' min=-360 max=360 value='"+rotationLabels[axis]["value"]+"' step='"+rotationLabels[axis]["step"]+"' /><span class='measure-unit'>&deg;</span></div>").appendTo(".cad-stuff");	
 		}
 
@@ -1513,6 +1507,7 @@
 				rotationLabels[axis].value = THREE.Math.radToDeg((raw ? raw.rotation[name] : 0) + target.rotation[name]);
 				fillLabel("rotate", axis, Math.round(rotationLabels[axis].value));
 				fillLabel("scale", axis, _gizmo["scale"].formatNumber(sizes[name],2));
+				$("#scale-label-"+axis+" .input-number").attr("max", scope.planeSizes[name]); // Where the arrow keys stop.
 			});
 			turnCentre.set(0,0,0);
 		}
@@ -1628,7 +1623,7 @@
 			var inputVal = currentMeasure;
 			if(scope.isTyping(this)){
 				inputVal = Math.max(0.1,this.value);
-				inputVal = Math.min($(this).attr("max"),inputVal);
+				inputVal = Math.min(scope.planeSizes[axis.toLowerCase()],inputVal);
 				inputVal = Math.max($(this).attr("min"),inputVal);
 			}
 

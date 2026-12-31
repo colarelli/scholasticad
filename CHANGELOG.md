@@ -23,6 +23,7 @@ Che cosa indica ogni numero, e come nasce una versione, è spiegato in [Versioni
 - Salvataggio automatico. Aspetta che si rilasci la maniglia o la freccia della tastiera. Prima, se arrivava durante il gesto, spostamento e rotazione si fermavano a metà e non si potevano annullare, e un ridimensionamento tornava da capo.
 - Selezione. Dopo le frecce della tastiera il primo clic sceglie il solido toccato, e nessun solido risulta scelto due volte. Prima quel clic toglieva la scelta, e il seguente aggiungeva anche il solido toccato prima, dovunque cadesse: ne restavano scelti due, che si spostavano insieme.
 - Maniglie. Si possono rilasciare dovunque, anche sopra un pulsante, sul ViewCube o fuori dalla finestra: il solido resta dove lo si è lasciato, con un solo passo di Annulla. Prima continuava a seguire il mouse fino al clic seguente nella scena, e se quel clic cadeva su un altro solido il movimento non si poteva più annullare. Anche dopo un tocco interrotto dal dispositivo il tocco seguente conta.
+- Maniglie. Seguono le misure del piano di lavoro attuale, anche dopo aver aperto un progetto, ripreso il lavoro dal browser o aperto un collegamento condiviso. Prima restavano ferme al piano precedente, di solito 250 × 250 mm: un solido più in fuori saltava verso il centro, uno più grande non si poteva allargare, e una misura scritta oltre 250 mm diventava 250, anche dopo Impostazioni e Salva. Con un piano più piccolo, invece, un solido poteva diventare più grande del piano.
 
 ## 2.7.1 · 30 dicembre 2026
 

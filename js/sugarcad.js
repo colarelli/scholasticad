@@ -11749,9 +11749,6 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	      		
 	      		$scope.ruler.setModelerSettings($scope.modelerSettings);
 	      		//$scope.transformerLabels.setModelerSettings($scope.modelerSettings);
-	      		$scope.transformer.planeSizes.x = $scope.gridSize.w;
-		  		$scope.transformer.planeSizes.y = $scope.maxPlaneHeight;
-		  		$scope.transformer.planeSizes.z = $scope.gridSize.h;
 		  		$scope.transformer.maxPlaneHeight = $scope.maxPlaneHeight;
 		  		$scope.transformer.planeBounds = preferences.planeBounds;
 	      		
@@ -18086,9 +18083,13 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			$scope.transformer.setScaleSnap($scope.modelerSettings.scaleSnap);
 			$scope.transformer.setRotationSnap(THREE.Math.degToRad($scope.modelerSettings.rotationSnap));
 			$scope.transformer.planeBounds = true;
-			$scope.transformer.planeSizes.x = $scope.gridSize.w;
-			$scope.transformer.planeSizes.y = $scope.maxPlaneHeight;
-			$scope.transformer.planeSizes.z = $scope.gridSize.h;
+			// Always the workplane as it is now: a project, the copy in the browser, a shared link and Settings all change it.
+			// A field left empty in Settings gives no measure, and no limit.
+			$scope.transformer.planeSizes = {
+				get x(){ return $scope.gridSize.w || Infinity; },
+				get y(){ return $scope.maxPlaneHeight || Infinity; },
+				get z(){ return $scope.gridSize.h || Infinity; }
+			};
 			
 			/*if(isTouch){
 				$scope.transformer.addEventListener("mouseDown",$scope.onObjectTransformationStart,false);
