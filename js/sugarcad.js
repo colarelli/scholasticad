@@ -17834,8 +17834,10 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
     window.addEventListener( 'marqueeEnd',$scope.onMarqueeEnd,false);
 	window.addEventListener( 'resize', $scope.onWindowResize, false );
 	$scope.resumeSceneEvents();
-	// The scene cancels the press of the mouse, so the last command pressed would keep the focus and Enter would repeat it.
 	window.addEventListener( 'pointerdown', function(event){
+		// Every press is a new one, whatever became of the last. A second finger is not, nor the click a browser adds to a tap.
+		if(event.isPrimary) $scope.touchDown = false;
+		// The scene cancels the press of the mouse, so the last command pressed would keep the focus and Enter would repeat it.
 		var focused = document.activeElement;
 		if($(focused).is(barCommands) && !focused.contains(event.target)){
 			focused.blur();

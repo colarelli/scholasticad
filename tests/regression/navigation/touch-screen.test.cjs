@@ -48,6 +48,7 @@ async function boot(browser, hasTouch) {
             scene.updateMatrixWorld();
             camera.updateMatrixWorld();
         };
+        window.view = main.camera.position.clone();
         // The scene listens as at the start, whatever the case before has left.
         window.listen = () => {
             for (const [type, listener] of Object.entries({keydown: 'onKeyDown', keyup: 'onKeyUp', mousedown: 'onWindowMouseDown',
@@ -93,6 +94,13 @@ async function boot(browser, hasTouch) {
 // History is written ten milliseconds after a gesture: a later timer of the page always finds it.
 const look = page => page.evaluate(() => new Promise(resolve => setTimeout(() => resolve(look()), 20)));
 const spot = (page, index) => page.evaluate(index => drawn(solids()[index].getWorldPosition(new THREE.Vector3())), index);
+const handle = (page, axis) => page.evaluate(axis => {
+    const picker = main.transformer.getGizmos().translate.pickers.children.find(child => child.name === axis);
+    picker.geometry.computeBoundingBox();
+    const {min, max} = picker.geometry.boundingBox;
+    picker.updateMatrixWorld(true);
+    return drawn(min.clone().add(max).multiplyScalar(0.5).applyMatrix4(picker.matrixWorld));
+}, axis);
 
 async function devices(page) {
     const session = await page.context().newCDPSession(page);
@@ -107,6 +115,7 @@ async function devices(page) {
     };
     const finger = {
         name: 'finger',
+        touch,
         tap: point => page.touchscreen.tap(...point),
         press: point => touch('touchStart', point),
         move: point => touch('touchMove', point),
@@ -228,6 +237,77 @@ for (const hasTouch of [true, false]) {
             }
         }
 
+        // A press is a new one whatever became of the last: with the finger, and then with the mouse.
+        const endings = {
+            'the finger has turned the view': async () => {
+                const {camera} = await look(page);
+                await finger.drag(plane, [60, 20]);
+                assert.notDeepEqual((await look(page)).camera, camera);
+            },
+            'the finger has moved a handle': async () => {
+                await finger.tap(await spot(page, 1));
+                const {step} = await look(page);
+                await finger.drag(await handle(page, 'X'), [40, 0]);
+                assert.equal((await look(page)).step, step + 1);
+            },
+            'the finger has moved the guides': async () => {
+                const guides = () => main.scene.getObjectByName('ruler-control').getWorldPosition(new THREE.Vector3());
+                await page.evaluate(() => main.$apply(() => main.ruler.toggle()));
+                const before = await page.evaluate(`(${guides})().toArray()`);
+                await finger.drag(await page.evaluate(`drawn((${guides})())`), [40, 20]);
+                assert.notDeepEqual(await page.evaluate(`(${guides})().toArray()`), before);
+                await page.evaluate(() => main.$apply(() => main.ruler.toggle()));
+            },
+            'the finger has drawn a selection box': async () => {
+                await page.locator('button.marquee').tap();
+                const [x, y] = await spot(page, 1);
+                await finger.drag([x - 60, y - 60], [120, 120]);
+                assert.deepEqual((await look(page)).chosen, [1]);
+                await page.locator('button.pointer').tap();
+            },
+            'the device has taken the finger away': async () => {
+                await finger.press(plane);
+                await finger.move([plane[0] + 30, plane[1]]);
+                await finger.touch('touchCancel');
+            }
+        };
+        for (const [name, end] of hasTouch ? Object.entries(endings) : []) {
+            await t.test(`a solid is dragged after ${name}`, async () => {
+                await page.evaluate(() => { listen(); build(); });
+                for (const device of used) {
+                    await end();
+                    await assertDrags(page, device, `after ${name}`);
+                    await device.tap(plane);
+                }
+            });
+        }
+        if (hasTouch) await t.test('a second finger does not take the solid that is under the first one', async () => {
+            await page.evaluate(() => {
+                listen();
+                build();
+                main.camera.position.copy(view);
+                main.orbit.update();
+                main.camera.updateMatrixWorld();
+            });
+            await finger.tap(await spot(page, 0));
+            const {places, chosen, step} = await look(page);
+            assert.deepEqual(chosen, [0]);
+            const [x, y] = await spot(page, 1);
+            // The first finger turns the view and stops over the other solid.
+            await finger.press([x, y + 60]);
+            for (const far of [40, 20, 0]) await finger.move([x, y + far]);
+            const now = await spot(page, 1);
+            assert.ok(Math.hypot(now[0] - x, now[1] - y) < 20, 'over the solid');
+            await finger.touch('touchStart', [x, y], plane);
+            await page.waitForTimeout(100);
+            assert.deepEqual((await look(page)).chosen, chosen, 'with two fingers');
+            await finger.touch('touchEnd', [x, y]);
+            for (const far of [10, 20, 30]) await finger.move([x + far, y]);
+            await finger.leave();
+            const after = await look(page);
+            assert.deepEqual([after.places, after.step], [places, step]);
+            await assertDrags(page, finger, 'after two fingers', 1);
+        });
         assert.deepEqual(page.errors, []);
     });
 }
