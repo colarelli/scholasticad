@@ -132,6 +132,38 @@ test('the pieces of a union keep their shape too, together and apart', {timeout:
     assertSame(byTitle(await shapes()), byTitle(pieces), 'the pieces, separated and opened again');
 });
 
+test('the replicas of a deformed solid are as it is', {timeout: 90_000}, async () => {
+    const steps = await page.evaluate(async ({turned, twist, taper}) => {
+        const solid = await create('Cube', 'cube');
+        await edit(solid, twist);
+        handle(solid, turned);
+        replicate(solid);
+        const parts = [await create('Cube'), await create('Cylinder')];
+        parts.forEach((part, i) => part.position.set(9 * i, 60, 500));
+        const union = await join(...parts);
+        await edit(union, taper);
+        replicate(union);
+        return step();
+    }, {turned, twist, taper});
+    const volumes = shapes => [...new Set(shapes.map(({title, volume}) => title + ' ' + volume.toFixed(3)))].sort();
+    const now = await shapes();
+    assert.equal(now.length, 6);
+    assert.equal(volumes(now).length, 2, 'a replica is another solid: ' + volumes(now));
+    await page.evaluate(async () => {
+        await create('Cube', 'another');
+        await step();
+    });
+    await recover('-', steps);
+    assert.deepEqual(volumes(await shapes()), volumes(now), 'Undo');
+    await openFile(await saveFile());
+    assert.deepEqual(volumes(await shapes()), volumes(now), 'the file opened again');
+    // They follow it in Proprietà.
+    await page.evaluate(twist => edit(whole().find(solid => solid.replicaMaster && !solid.children.length), {twistAngle: 10}), twist);
+    const later = volumes(await shapes());
+    assert.equal(later.length, 2, 'after Proprietà: ' + later);
+    assert.notDeepEqual(later, volumes(now));
+});
+
 test('the dashed lines are the axes of the solid as it is now', {timeout: 60_000}, async () => {
     const lines = await page.evaluate(async change => {
         const solid = await create('Cube');

@@ -12225,62 +12225,6 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 					$scope.replicas[master].replicas.push($scope.addObject(meshClone));
 
-					if(referenceMesh.geometry.twist){
-						var twister = new MOD3.ModifierStack( MOD3.LibraryThree, meshClone );
-						var s = THREE.Math.degToRad(referenceMesh.geometry.twist.s);
-						var t = THREE.Math.degToRad(referenceMesh.geometry.twist.t);
-
-						var normal = new THREE.Vector3(
-							Math.cos(s) * Math.sin(t),
-							Math.cos(t),
-							Math.sin(s) * Math.sin(t)
-						);
-
-						mod = new MOD3.Twist( 0 );
-						mod.vector.xyz[0] = normal.x;
-						mod.vector.xyz[1] = normal.y;
-						mod.vector.xyz[2] = normal.z;
-
-					
-		            	mod.angle = THREE.Math.degToRad(referenceMesh.geometry.twist.angle);
-		            	twister.addModifier( mod );
-		            	twister.apply();
-	            	}
-
-	            	if(referenceMesh.geometry.taper){
-						if(!twister){
-							var twister = new MOD3.ModifierStack( MOD3.LibraryThree, meshClone );
-						}
-						mod = new MOD3.Taper(0);
-						mod.force = referenceMesh.geometry.taper.taperForce;
-						mod.power = referenceMesh.geometry.taper.taperPower;
-					
-						mod.vector.xyz[0] = $scope.taperDimensions[referenceMesh.geometry.taper.taperDimensions][0];
-						mod.vector.xyz[1] = $scope.taperDimensions[referenceMesh.geometry.taper.taperDimensions][1];
-						mod.vector.xyz[2] = $scope.taperDimensions[referenceMesh.geometry.taper.taperDimensions][2];
-
-						mod.vector2.xyz[0] = $scope.taperNormals[referenceMesh.geometry.taper.taperNormal][0];
-						mod.vector2.xyz[1] = $scope.taperNormals[referenceMesh.geometry.taper.taperNormal][1];
-						mod.vector2.xyz[2] = $scope.taperNormals[referenceMesh.geometry.taper.taperNormal][2];
-						        
-				        twister.addModifier( mod );
-				        twister.apply();
-					}
-
-					if(referenceMesh.geometry.bend){
-						if(!twister){
-							var twister = new MOD3.ModifierStack( MOD3.LibraryThree, meshClone );
-						}
-						mod = new MOD3.Bend();
-						mod.angle = THREE.Math.degToRad(referenceMesh.geometry.bend.angle);
-						mod.force = referenceMesh.geometry.bend.force;
-						mod.offset = referenceMesh.geometry.bend.offset;
-						mod.constraint = 0;
-				        
-				        twister.addModifier( mod );
-				        twister.apply();
-					}
-
 					$scope.updateProjections(meshClone);
 					$scope.updateWireframes(meshClone);
 				}
