@@ -298,6 +298,20 @@ test('Undo and Redo after using the handles in Chrome', async t => {
         });
     });
 
+    await t.test('a solid at the centre does not jump when a handle is pressed right in the middle', async () => {
+        await cube(10);
+        await drag(page, 'scale', 'Y', 0, -20);
+        // The press falls between two triangles of the plane that measures the gesture, and finds no point to start from. The
+        // one of the gesture before is not good.
+        const created = await cube();
+        await drag(page, 'scale', 'Y', 1);
+        assert.deepEqual(await state(page), created);
+        await drag(page, 'scale', 'Y', 0, -20);
+        const {step, sizes: [[, height]]} = await state(page);
+        assert.equal(step, created.step + 1);
+        assert.ok(height > 22 && height < 32, `${height} mm`);
+    });
+
     await t.test('every typed length is a step of its own', async () => {
         const created = await cube();
         await drag(page, 'scale', 'X');

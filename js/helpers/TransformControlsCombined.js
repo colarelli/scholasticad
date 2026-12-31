@@ -1284,6 +1284,7 @@
 		
 		var _mode = "translate";
 		var _dragging = false;
+		var measuring = false;
 		var ignoreScaleRelease = false;
 		var _plane = "XY";
 		var _gizmo = {
@@ -1955,32 +1956,8 @@
 						_gizmo[ _mode ].setActivePlane( scope.axis, eye );
 
 						var planeIntersect = intersectObjects( pointer, [ _gizmo[ _mode ].activePlane ] );
-						
-						if ( planeIntersect ) {
-
-							oldPosition.copy( scope.object.position );
-							oldScale.copy( scope.object.scale );
-
-							if(scope.object.bb){
-								var workableBox = scope.object.bb.clone();							
-							}else{
-								scope.object.geometry.computeBoundingBox();
-								var workableBox = scope.object.geometry.boundingBox.clone();
-							}
-
-							//var workableBox = scope.object.bb.clone();
-							workableBox.applyMatrix4(scope.object.matrixWorld);
-							oldSizes = workableBox.max.sub(workableBox.min);
-
-							oldRotationMatrix.extractRotation( scope.object.matrix );
-							worldRotationMatrix.extractRotation( scope.object.matrixWorld );
-
-							parentRotationMatrix.extractRotation( scope.object.parent.matrixWorld );
-							parentScale.setFromMatrixScale( tempMatrix.getInverse( scope.object.parent.matrixWorld ) );
-
-							offset.copy( planeIntersect.point );
-
-						}
+						measuring = false;
+						if ( planeIntersect ) startMeasuring( planeIntersect.point );
 
 					}else{
 						continue;
@@ -1991,6 +1968,31 @@
 
 			_dragging = true;
 
+		}
+
+		// The solid as it is and the point under the pointer: a gesture is measured from here.
+		function startMeasuring( from ) {
+			measuring = true;
+			oldPosition.copy( scope.object.position );
+			oldScale.copy( scope.object.scale );
+
+			if(scope.object.bb){
+				var workableBox = scope.object.bb.clone();
+			}else{
+				scope.object.geometry.computeBoundingBox();
+				var workableBox = scope.object.geometry.boundingBox.clone();
+			}
+
+			workableBox.applyMatrix4(scope.object.matrixWorld);
+			oldSizes = workableBox.max.sub(workableBox.min);
+
+			oldRotationMatrix.extractRotation( scope.object.matrix );
+			worldRotationMatrix.extractRotation( scope.object.matrixWorld );
+
+			parentRotationMatrix.extractRotation( scope.object.parent.matrixWorld );
+			parentScale.setFromMatrixScale( tempMatrix.getInverse( scope.object.parent.matrixWorld ) );
+
+			offset.copy( from );
 		}
 
 		function onPointerMove( event ) {
@@ -2030,6 +2032,8 @@
 
 
 			if ( planeIntersect === false ) return;
+			// A press right between two triangles of the plane finds no point. The gesture starts from the first one found.
+			if ( !measuring ) startMeasuring( planeIntersect.point );
 
 			event.preventDefault();
 			event.stopPropagation();
