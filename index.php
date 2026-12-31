@@ -3085,8 +3085,8 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <div class="pyramid-inspector-v1-dimension-row" ng-if="meshProperties.drawingFamily === 'freehand' && meshProperties.drawingEditable">
 <label class="pyramid-inspector-v1-label" id="drawing-smoothness-label" for="drawing-smoothness">[[i18n.t('geometryEditors.settings.rounding')]]</label>
 <div class="inspector-thumb-value" inspector-thumb-value>
-<input class="range-slider__range" min="0" ng-attr-max="[[meshProperties.freehandSourceEditable ? 1 : 5]]" step="0.01" ng-model="meshProperties.smoothness" ng-change="noteDrawingSettingsEdit()" aria-labelledby="drawing-smoothness-label" type="range"/>
-<span class="inspector-thumb-value-box"><input id="drawing-smoothness" class="inspector-thumb-value-number" min="0" ng-attr-max="[[meshProperties.freehandSourceEditable ? 1 : 5]]" step="0.01" ng-model="meshProperties.smoothness" ng-change="noteDrawingSettingsEdit()" type="number"/></span>
+<input class="range-slider__range" min="0" ng-attr-max="[[meshProperties.freehandHasSource ? 1 : 5]]" step="0.01" ng-model="meshProperties.smoothness" ng-change="noteDrawingSettingsEdit()" aria-labelledby="drawing-smoothness-label" type="range"/>
+<span class="inspector-thumb-value-box"><input id="drawing-smoothness" class="inspector-thumb-value-number" min="0" ng-attr-max="[[meshProperties.freehandHasSource ? 1 : 5]]" step="0.01" ng-model="meshProperties.smoothness" ng-change="noteDrawingSettingsEdit()" type="number"/></span>
 </div>
 </div>
 <h5 ng-if="meshProperties.drawingFamily === 'freehand' && meshProperties.drawingEditable">[[i18n.t('meshProperties.freehand.strokeDimensions')]]</h5>

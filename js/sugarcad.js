@@ -5340,6 +5340,10 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		}
 	}
 
+	$scope.isDeformed = function(geometry){
+		return !!(geometry.twist || geometry.taper || geometry.bend);
+	};
+
 	$scope.canEditSplineSource = function(mesh){
 		if(!mesh || !$scope.sceneObjects.includes(mesh) || !mesh.parent ||
 			$scope.isChildOfBooled(mesh) || mesh.children.length || mesh.replicaMaster || mesh.replicaCoords) return false;
@@ -5350,7 +5354,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			return point && Number.isFinite(point.x) && Number.isFinite(point.y);
 		};
 		return (geometry.type === "ExtrudeGeometry" || geometry.type === "Geometry") &&
-			!geometry.twist && !geometry.bend && !geometry.taper && !geometry.roundSize &&
+			!$scope.isDeformed(geometry) && !geometry.roundSize &&
 			recipe && recipe.version === 1 && recipe.coordinates === "workplane-cm-xz" &&
 			Number.isFinite(recipe.depth) && recipe.depth > 0 &&
 			Array.isArray(recipe.offset) && recipe.offset.length === 3 && recipe.offset.every(Number.isFinite) &&
@@ -5390,15 +5394,12 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		return matches;
 	};
 
-	$scope.canEditFreehandSource = function(mesh){
-		if(!mesh || !$scope.sceneObjects.includes(mesh) || !mesh.parent || $scope.isChildOfBooled(mesh) ||
-			mesh.children.length || mesh.replicaMaster || mesh.replicaCoords) return false;
-		var geometry = mesh.geometry;
+	// With its strokes, and how they were made solid, a freehand drawing can be made again also turned or deformed.
+	$scope.hasFreehandSource = function(geometry){
 		var recipe = geometry.freehandRecipe;
-		if(geometry.type !== "FreehandGeometry" || geometry.twist || geometry.bend || geometry.taper ||
-			geometry.roundSize || !recipe || recipe.version !== 1 || recipe.coordinates !== "workplane-cm") return false;
-		var settings = recipe.settings;
-		return settings && typeof settings.enableJunctions === "boolean" &&
+		var settings = recipe && recipe.settings;
+		return geometry.type === "FreehandGeometry" && !!settings && recipe.version === 1 && recipe.coordinates === "workplane-cm" &&
+			typeof settings.enableJunctions === "boolean" &&
 			["drawWidth", "drawHeight", "junctorWidth", "junctorHeight"].every(function(key){
 				return Number.isFinite(settings[key]) && settings[key] > 0;
 			}) && Number.isFinite(settings.drawSmoothness) && settings.drawSmoothness >= 0 && settings.drawSmoothness <= 1 &&
@@ -5408,7 +5409,15 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				return Array.isArray(piece) && piece.every(function(point){
 					return point && Number.isFinite(point.x) && Number.isFinite(point.y);
 				});
-			}) && Array.isArray(mesh.transformations) && mesh.transformations.every(function(matrix){
+			});
+	};
+
+	$scope.canEditFreehandSource = function(mesh){
+		if(!mesh || !$scope.sceneObjects.includes(mesh) || !mesh.parent || $scope.isChildOfBooled(mesh) ||
+			mesh.children.length || mesh.replicaMaster || mesh.replicaCoords) return false;
+		var geometry = mesh.geometry;
+		return !$scope.isDeformed(geometry) && !geometry.roundSize && $scope.hasFreehandSource(geometry) &&
+			Array.isArray(mesh.transformations) && mesh.transformations.every(function(matrix){
 				return matrix && matrix.elements && matrix.elements.every(Number.isFinite) && Math.abs(matrix.determinant()) > 1e-12;
 			});
 	};
@@ -5424,16 +5433,13 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		return geometry;
 	};
 
-	$scope.canEditLatheSource = function(mesh){
-		if(!mesh || !$scope.sceneObjects.includes(mesh) || !mesh.parent || $scope.isChildOfBooled(mesh) ||
-			mesh.children.length || mesh.replicaMaster || mesh.replicaCoords) return false;
-		var geometry = mesh.geometry;
+	// The same for a drawing turned on the lathe, with its profile.
+	$scope.hasLatheSource = function(geometry){
 		var source = geometry.latheSource;
-		if(geometry.type !== "LatheGeometry" || geometry.latheRecipe || geometry.twist || geometry.bend ||
-			geometry.taper || geometry.roundSize || !source || source.version !== 1 ||
-			source.coordinates !== "workplane-cm-axis-x0") return false;
-		var settings = source.settings;
-		return settings && Number.isInteger(settings.segments) && settings.segments >= 3 && settings.segments <= 100 &&
+		var settings = source && source.settings;
+		return geometry.type === "LatheGeometry" && !geometry.latheRecipe && !!settings && source.version === 1 &&
+			source.coordinates === "workplane-cm-axis-x0" &&
+			Number.isInteger(settings.segments) && settings.segments >= 3 && settings.segments <= 100 &&
 			Number.isFinite(settings.drawSmoothness) && settings.drawSmoothness >= 0 && settings.drawSmoothness <= 1 &&
 			Number.isFinite(settings.wallThickness) && settings.wallThickness >= (settings.solidFill ? 0 : 1) &&
 			typeof settings.solidFill === "boolean" &&
@@ -5443,7 +5449,15 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				return Array.isArray(profile) && profile.every(function(point){
 					return point && Number.isFinite(point.x) && Number.isFinite(point.y);
 				});
-			}) && Array.isArray(mesh.transformations) && mesh.transformations.every(function(matrix){
+			});
+	};
+
+	$scope.canEditLatheSource = function(mesh){
+		if(!mesh || !$scope.sceneObjects.includes(mesh) || !mesh.parent || $scope.isChildOfBooled(mesh) ||
+			mesh.children.length || mesh.replicaMaster || mesh.replicaCoords) return false;
+		var geometry = mesh.geometry;
+		return !$scope.isDeformed(geometry) && !geometry.roundSize && $scope.hasLatheSource(geometry) &&
+			Array.isArray(mesh.transformations) && mesh.transformations.every(function(matrix){
 				return matrix && matrix.elements && matrix.elements.every(Number.isFinite) && Math.abs(matrix.determinant()) > 1e-12;
 			});
 	};

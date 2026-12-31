@@ -88,7 +88,7 @@ sections(context, cad, [
     'function syncRawTransformFromObject(', 'function getSafeObjectColor(',
     'function colorFromSerializedHex(', 'function roundWhenDue(', 'function restoreBooledChildTransformations(', 'function hydrateBooledChildrenFromSerialized(',
     '$scope.scanChildrenForSave =', '$scope.findChildInSerializedObj =', '$scope.walkChildren =',
-    '$scope.canEditLatheSource =', '$scope.matchesLatheSource =', '$scope.isChildOfBooled ='
+    '$scope.isDeformed =', '$scope.hasLatheSource =', '$scope.canEditLatheSource =', '$scope.matchesLatheSource =', '$scope.isChildOfBooled ='
 ]);
 const checkpointStart = cad.indexOf('\tvar drawingGeometryByHistoryRecord');
 if (checkpointStart >= 0) {

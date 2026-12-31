@@ -1836,7 +1836,8 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 						$scope.meshProperties.smoothness = curve.smoothness;
 					}
 				});
-				if($scope.$parent.canEditFreehandSource(target)){
+				$scope.meshProperties.freehandHasSource = $scope.$parent.hasFreehandSource(target.geometry);
+				if($scope.meshProperties.freehandHasSource){
 					var settings = target.geometry.freehandRecipe.settings;
 					$scope.meshProperties.manualWidth = settings.drawWidth;
 					$scope.meshProperties.manualHeight = settings.drawHeight;
@@ -2471,9 +2472,8 @@ $scope.$watch('meshProperties', function(newValue, oldValue) {
 
 						$scope.updateGroupGeometry( $scope.actualObject,newGeom,newRotation);
 					}
-				}else if(drawingSettings && $scope.actualObject.geometry.type === "LatheGeometry" &&
-					$scope.$parent.matchesLatheSource($scope.actualObject) &&
-					!newValue.twisted && !newValue.taped && !newValue.bended && angular.equals(controls.rotation, oldValue.rotation)){
+				}else if(drawingSettings && $scope.$parent.hasLatheSource($scope.actualObject.geometry) &&
+					($scope.$parent.isDeformed($scope.actualObject.geometry) || $scope.$parent.matchesLatheSource($scope.actualObject))){
 					var source = angular.copy($scope.actualObject.geometry.latheSource);
 					source.settings.segments = newValue.parameters.segments;
 					var newLathe;
@@ -2490,11 +2490,9 @@ $scope.$watch('meshProperties', function(newValue, oldValue) {
 				}else if($scope.actualObject.geometry.type == "FreehandGeometry"){
 					
 					var target = $scope.actualObject;
-					var canKeepSource = $scope.$parent.canEditFreehandSource(target) &&
-						!newValue.twisted && !newValue.taped && !newValue.bended &&
-						angular.equals(controls.rotation, oldValue.rotation);
 					var geometry;
-					if(canKeepSource){
+					// Only the strokes make the same drawing again. Older drawings do not have them.
+					if($scope.$parent.hasFreehandSource(target.geometry)){
 						var recipe = angular.copy(target.geometry.freehandRecipe);
 						angular.extend(recipe.settings, {
 							drawWidth: newValue.manualWidth,
@@ -2508,7 +2506,8 @@ $scope.$watch('meshProperties', function(newValue, oldValue) {
 						} catch(error) {
 							geometry = null;
 						}
-						if(!geometry || !THREE.BooleanGeometryUtils.validateBooleanResultGeometry(geometry).ok){
+						if(!geometry || (!angular.equals(recipe.settings, target.geometry.freehandRecipe.settings) &&
+							!THREE.BooleanGeometryUtils.validateBooleanResultGeometry(geometry).ok)){
 							if(geometry) geometry.dispose();
 							["manualWidth", "manualHeight", "smoothness", "junctorWidth", "junctorHeight"].forEach(function(key){
 								$scope.meshProperties[key] = oldValue[key];
@@ -2519,8 +2518,8 @@ $scope.$watch('meshProperties', function(newValue, oldValue) {
 					}else{
 						geometry = buildFreehandSettingsGeometry(newValue.curvePoints, newValue);
 					}
-					$scope.meshProperties.freehandSourceEditable = canKeepSource;
 					$scope.updateGroupGeometry(target, geometry, newRotation);
+					$scope.meshProperties.freehandSourceEditable = $scope.$parent.canEditFreehandSource(target);
 					
 					$scope.actualObject.geometry.computeBoundingBox();
 					meshSizes = $scope.$parent.computeMeshSizes($scope.actualObject);

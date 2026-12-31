@@ -3,18 +3,40 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {after, before, beforeEach, test} = require('node:test');
-const {both, compare, ...solids} = require('../solids-page.cjs');
+const {both, assertSame, compare, ...solids} = require('../solids-page.cjs');
 
 const root = path.resolve(__dirname, '../../..');
 const {chromium} = require(require.resolve('@playwright/test', {
     paths: [root, path.resolve(root, '../scholasticad-engineering')]
 }));
+const twist = {twisted: true, twistAngle: 20};
 const seeThrough = {opacity: 0.5};
 let page;
 
 before(async () => { page = await solids.start(chromium); });
 beforeEach(() => page.evaluate(() => clear()));
 after(() => solids.stop());
+
+test('a drawing turned or deformed in Proprietà can still be drawn again', {timeout: 60_000}, async () => {
+    const told = await page.evaluate(async twist => {
+        const told = {};
+        for (const [kind, can] of [['Freehand', 'canEditFreehandSource'], ['Revolution', 'matchesLatheSource']]) {
+            const solid = await create(kind), before = shapes([solid]), editable = [];
+            for (const change of [{rotation: {x: 30}}, {rotation: {x: -30}}, twist, {twisted: false}]) {
+                await openPanel(solid);
+                await type(change);
+                editable.push(main[can](solid));
+                await closePanel();
+            }
+            told[kind] = {editable, before, now: shapes([solid])};
+        }
+        return told;
+    }, twist);
+    for (const [kind, {editable, before, now}] of Object.entries(told)) {
+        assert.deepEqual(editable, [true, true, false, true], kind + ': only a deformation prevents it, while there is one');
+        assertSame(now, before, 'as it was');
+    }
+});
 
 test('a resized solid keeps its sizes, unless another one is typed', {timeout: 90_000}, async () => {
     const wrong = {};
