@@ -74,6 +74,14 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 			type === "CylinderGeometry" || type === "ConeGeometry" || type === "BoxGeometry" || type === "SphereGeometry";
 	}
 
+	// The fields of the other solids show a rounded size. As long as one shows the size that the solid has, that size stays.
+	function sizeInField(name){
+		var form = $scope.meshProperties, value = form.parameters[name];
+		var size = Number($scope.actualObject.geometry.parameters[name]), scale = form.matrix.scale[$scope.refactorUnits[name]];
+		if($scope.formatNumber(size * scale, 1) === value) return size;
+		return Math.max(0.1, $scope.formatNumber(value / scale, 1));
+	}
+
 	$scope.refactorUnits = {
 		"width" 		: "x",
 		"height" 		: "y",
@@ -2675,21 +2683,15 @@ $scope.$watch('meshProperties', function(newValue, oldValue) {
 						// Box/Roof share constructor order; dimensions use this edit, not the previous snapshot.
 						var boxParameters = $scope.meshProperties.parameters;
 						var boxDimension = function(name){
-							var axis = $scope.refactorUnits[name];
-							var scale = newValue.matrix.scale[axis];
-							return Math.max(0.1,$scope.meshProperties.type === "BoxGeometry"
-								? boxParameters[name] / Math.abs(scale) : $scope.formatNumber(boxParameters[name] / scale,1));
+							return $scope.meshProperties.type === "BoxGeometry"
+								? Math.max(0.1,boxParameters[name] / Math.abs(newValue.matrix.scale[$scope.refactorUnits[name]])) : sizeInField(name);
 						};
 						params = [boxDimension("width"), boxDimension("height"), boxDimension("depth"),
 							boxParameters.widthSegments, boxParameters.heightSegments, boxParameters.depthSegments];
 					} else if($scope.meshProperties.type === "RoundedroofGeometry"){
 						// Rounded Roof has only width/depth dimensions; use current values in constructor order.
 						var roundedRoofParameters = $scope.meshProperties.parameters;
-						var roundedRoofDimension = function(name){
-							var axis = $scope.refactorUnits[name];
-							return Math.max(0.1,$scope.formatNumber(roundedRoofParameters[name] / newValue.matrix.scale[axis],1));
-						};
-						params = [roundedRoofDimension("width"), roundedRoofDimension("depth"),
+						params = [sizeInField("width"), sizeInField("depth"),
 							roundedRoofParameters.widthSegments, roundedRoofParameters.radialSegments, roundedRoofParameters.depthSegments];
 					} else if($scope.meshProperties.type === "CylinderGeometry" || $scope.meshProperties.type === "ConeGeometry" ||
 						$scope.meshProperties.type === "PrismapoligonaleGeometry"){
@@ -2709,7 +2711,7 @@ $scope.$watch('meshProperties', function(newValue, oldValue) {
 						_.each(Object.keys($scope.meshProperties.parameters),function(name){
 							var value = $scope.meshProperties.parameters[name];
 							if($scope.refactorUnits.hasOwnProperty(name) && !(name === "innerRadius" && value === 0)){
-								value = Math.max(0.1,$scope.formatNumber(value / newValue.matrix.scale[$scope.refactorUnits[name]],1));
+								value = sizeInField(name);
 							}
 							params.push(value);
 						});
@@ -2728,24 +2730,14 @@ $scope.$watch('meshProperties', function(newValue, oldValue) {
 							if($scope.convertRadDeg.hasOwnProperty(name)){
 								value = THREE.Math.degToRad(value);
 							}else if($scope.refactorUnits.hasOwnProperty(name)){
-								value = Math.max(0.1,$scope.formatNumber(value / newValue.matrix.scale[$scope.refactorUnits[name]],1));
+								value = sizeInField(name);
 							}
 							params.push(value);
 						});
 					} else if($scope.meshProperties.type === "HeartGeometry" || $scope.meshProperties.type === "StarGeometry"){
-						// Preserve historical zero height, but rebuild explicit edits from current values.
+						// Historical projects can have a height of zero.
 						var extrusionParameters = $scope.meshProperties.parameters;
-						var currentExtrusionHeight = extrusionParameters.height;
-						if($scope.meshProperties.type === "HeartGeometry" && oldValue.parameters &&
-							currentExtrusionHeight === oldValue.parameters.height){
-							// An unchanged displayed height can be scaled/rounded. Keep its nominal scalar.
-							currentExtrusionHeight = $scope.actualObject.geometry.parameters.height;
-						}else if($scope.refactorUnits.hasOwnProperty("height")){
-							currentExtrusionHeight = currentExtrusionHeight / newValue.matrix.scale[$scope.refactorUnits.height];
-							if(currentExtrusionHeight !== 0){
-								currentExtrusionHeight = $scope.formatNumber(currentExtrusionHeight,1);
-							}
-						}
+						var currentExtrusionHeight = extrusionParameters.height === 0 ? 0 : sizeInField("height");
 						if($scope.meshProperties.type === "HeartGeometry"){
 							params = [extrusionParameters.size, currentExtrusionHeight, extrusionParameters.segments,
 								extrusionParameters.bevelEnabled, extrusionParameters.bevelThickness, extrusionParameters.bevelSize,
@@ -2760,13 +2752,8 @@ $scope.$watch('meshProperties', function(newValue, oldValue) {
 						_.each(Object.keys($scope.meshProperties.parameters),function(val){
 							if($scope.convertRadDeg.hasOwnProperty(val)){
 								params.push(THREE.Math.degToRad($scope.meshProperties.parameters[val]));
-							}else if(oldValue.parameters && $scope.refactorUnits.hasOwnProperty(val)){
-
-								var axis = $scope.refactorUnits[val];
-								var realOldValue = oldValue.parameters[val] / oldValue.matrix.scale[axis];
-
-								var value = $scope.formatNumber(realOldValue,1);
-								params.push(Math.max(0.1,value));
+							}else if($scope.refactorUnits.hasOwnProperty(val)){
+								params.push(sizeInField(val));
 							}else{
 								params.push($scope.meshProperties.parameters[val]);
 							}
