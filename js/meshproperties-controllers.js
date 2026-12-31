@@ -663,9 +663,9 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		var slicesSources = null;
 		var rulerGeometry = mesh.geometry.type === "SimpleRulerGeometry";
 		var preserveRulerBottom = rulerGeometry &&
-			rotation.x === mesh.rawTransform.rotation.x &&
-			rotation.y === mesh.rawTransform.rotation.y &&
-			rotation.z === mesh.rawTransform.rotation.z;
+			rotation.x === mesh.settingsRotation.x &&
+			rotation.y === mesh.settingsRotation.y &&
+			rotation.z === mesh.settingsRotation.z;
 		var previousRulerBottom;
 		if(preserveRulerBottom){
 			mesh.geometry.computeBoundingBox();
@@ -785,9 +785,9 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		
 		//applico una eventuale rotazione aggiuntiva
 		var diffRotation = new THREE.Euler(
-			meshRotation.x - mesh.rawTransform.rotation.x,
-			meshRotation.y - mesh.rawTransform.rotation.y,
-			meshRotation.z - mesh.rawTransform.rotation.z,
+			meshRotation.x - mesh.settingsRotation.x,
+			meshRotation.y - mesh.settingsRotation.y,
+			meshRotation.z - mesh.settingsRotation.z,
 			"XYZ"
 		);
 
@@ -816,6 +816,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		mesh.updateMatrix(); 
 		mesh.updateMatrixWorld();
 		
+		mesh.settingsRotation = meshRotation.clone();
 		mesh.rawTransform.rotation = meshRotation;
 		mesh.rawTransform.scale = meshScale;
 		
@@ -1643,7 +1644,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		});
 		mesh.transformations = frame.equals(new THREE.Matrix4()) ? [] : [frame];
 		mesh.transformationsCount = mesh.transformations.length;
-		$scope.updateGroupGeometry(mesh, geometry, mesh.rawTransform.rotation.clone(), new THREE.Vector3(1,1,1));
+		$scope.updateGroupGeometry(mesh, geometry, mesh.settingsRotation.clone(), new THREE.Vector3(1,1,1));
 		noteEdit();
 		$scope.meshProperties = {};
 		$scope.getMeshParams();
@@ -1677,6 +1678,9 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 				bbox = $scope.actualObject.geometry.boundingBox.clone().applyMatrix4($scope.actualObject.matrixWorld);
 			}
 			
+			// The angle in the form has already been given to the solid. The solid itself does not remember it: a save or a
+			// History step makes it start again from zero.
+			target.settingsRotation = target.rawTransform.rotation.clone();
 			bbox.min.sub($scope.actualObject.position);
 			bbox.max.sub($scope.actualObject.position);
 			var objHeight = bbox.max.y-bbox.min.y;
@@ -2401,7 +2405,7 @@ $scope.$watch('meshProperties', function(newValue, oldValue) {
 					$scope.actualObject.position.copy(newPosition);
 				}
 				if(drawingSettings && angular.equals(controls.rotation, oldValue.rotation)){
-					newRotation = $scope.actualObject.rawTransform.rotation.clone();
+					newRotation = $scope.actualObject.settingsRotation.clone();
 				}
 				var splineDepthChanged = drawingSettings && drawingSettings.family === "spline" &&
 					newValue.splineDepthEditable && controls.parameters.depth !== oldValue.parameters.depth;

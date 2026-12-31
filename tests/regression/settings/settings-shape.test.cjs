@@ -38,6 +38,39 @@ test('a drawing turned or deformed in Proprietà can still be drawn again', {tim
     }
 });
 
+test('an angle already typed is not given again after the project is saved', {timeout: 120_000}, async () => {
+    const wrong = {};
+    for (const [saving, save] of Object.entries({
+        'the automatic save': () => new Promise((resolve, reject) =>
+            main.saveToLocalStorage(true, true, error => error ? reject(error) : resolve())),
+        'the file': () => main.buildSPJData(false),
+        'a step of the History': () => step()
+    })) {
+        for (const kind of ['Text', 'Dodecahedron', 'Points', 'Freehand', 'Revolution', 'Ruler']) {
+            await page.evaluate(() => clear());
+            const [before, later, again, expected] = await page.evaluate(async ({kind, save, seeThrough}) => {
+                const solid = await create(kind), other = await create(kind);
+                const shapeOf = solid => shapes([solid])[0];
+                handle(other, [[[40, 0, 0], [1, 1, 1]]]);
+                other.position.copy(solid.position);
+                await openPanel(solid);
+                await type({rotation: {x: 30}});
+                const before = shapeOf(solid);
+                await eval('(' + save + ')')();
+                await type(seeThrough);
+                const later = shapeOf(solid);
+                await type({rotation: {x: 40}});
+                const again = shapeOf(solid);
+                await closePanel();
+                return [before, later, again, shapeOf(other)];
+            }, {kind, save: String(save), seeThrough: {opacity: 0.5, bendForce: 0.6}});
+            const told = [solids.distance(before, later), solids.distance(again, expected)].map(far => far.toFixed(3));
+            if (told.some(far => far !== '0.000')) wrong[kind + ' and ' + saving] = told;
+        }
+    }
+    assert.deepEqual(wrong, {});
+});
+
 test('a resized solid keeps its sizes, unless another one is typed', {timeout: 90_000}, async () => {
     const wrong = {};
     // The panel shows them rounded.
