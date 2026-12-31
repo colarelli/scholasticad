@@ -95,6 +95,43 @@ test('Proprietà changes only what is asked', {timeout: 120_000}, async () => {
     assert.deepEqual(wrong, {});
 });
 
+test('the pieces of a union keep their shape too, together and apart', {timeout: 120_000}, async () => {
+    const steps = await page.evaluate(async ({turned, stretched, both, changes}) => {
+        const kinds = ['Cube', 'Cylinder', 'Prismapoligonale', 'ScholafabraLogo'], parts = [];
+        for (const [i, kind] of kinds.entries()) {
+            const part = await create(kind);
+            await edit(part, changes[i % 3]);
+            handle(part, [turned, stretched, both][i % 3]);
+            parts.push(part);
+        }
+        const others = parts.slice(1);
+        let union = parts[0];
+        union.position.set(0, 60, 500);
+        for (const [i, part] of others.entries()) {
+            part.position.set(9 * (i + 1), 60 + 3 * (i % 2), 500);
+            union = await join(union, part);
+        }
+        handle(union, both);
+        return step();
+    }, {turned, stretched, both, changes: [twist, taper, bend]});
+    const now = await shapes(), pieces = leaves(now);
+    assert.equal(pieces.length, 4);
+    await page.evaluate(async () => {
+        await create('Cube', 'another');
+        await step();
+    });
+    await recover('-', steps);
+    assertSame(leaves(await shapes()), pieces, 'Undo');
+    await openFile(await saveFile());
+    assertSame(await shapes(), now, 'the union opened again');
+    assertSame(leaves(await shapes()), pieces, 'its pieces in the file opened again');
+
+    await page.evaluate(() => separate());
+    assertSame(byTitle(await shapes()), byTitle(pieces), 'the pieces, separated');
+    await openFile(await saveFile());
+    assertSame(byTitle(await shapes()), byTitle(pieces), 'the pieces, separated and opened again');
+});
+
 test('the dashed lines are the axes of the solid as it is now', {timeout: 60_000}, async () => {
     const lines = await page.evaluate(async change => {
         const solid = await create('Cube');

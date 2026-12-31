@@ -88,7 +88,7 @@ sections(context, cad, [
     'function syncRawTransformFromObject(', 'function getSafeObjectColor(',
     'function colorFromSerializedHex(', 'function deformationsOf(', '$scope.remakeMesh =', 'function savedPlace(',
     'function saveDeformations(', 'function restoreShapeChanges(', 'function restoreBooledChildTransformations(',
-    'function hydrateBooledChildrenFromSerialized(',
+    'function remakeBooledChild(', 'function hydrateBooledChildrenFromSerialized(',
     '$scope.scanChildrenForSave =', '$scope.findChildInSerializedObj =', '$scope.walkChildren =',
     '$scope.isDeformed =', '$scope.hasLatheSource =', '$scope.canEditLatheSource =', '$scope.matchesLatheSource =', '$scope.isChildOfBooled ='
 ]);

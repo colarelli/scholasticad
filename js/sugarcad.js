@@ -10889,16 +10889,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 						newRulerGeom.type = "SimpleRulerGeometry";
 						newRulerGeom.computeFlatVertexNormals();
 
-						// Riapplica le trasformazioni alla nuova geometria
-						_.each(child.transformations, function(matrix){
-							newRulerGeom.applyMatrix(matrix);
-						});
-
-						// Sostituisci la geometria
-						if(child.geometry){
-							child.geometry.dispose();
-						}
-						child.geometry = newRulerGeom;
+						remakeBooledChild(child, newRulerGeom, serializedChild);
 						child.geometry.computeBoundingBox();
 					}
 
@@ -10929,14 +10920,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 						newSSQGeom.type = "SimpleSetSquareGeometry";
 						newSSQGeom.computeFlatVertexNormals();
 
-						_.each(child.transformations, function(matrix){
-							newSSQGeom.applyMatrix(matrix);
-						});
-
-						if(child.geometry){
-							child.geometry.dispose();
-						}
-						child.geometry = newSSQGeom;
+						remakeBooledChild(child, newSSQGeom, serializedChild);
 						child.geometry.computeBoundingBox();
 					}
 
@@ -10964,13 +10948,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 							);
 							newLogoGeom.type = "ScholafabraLogoGeometry";
 							newLogoGeom.computeFlatVertexNormals();
-							_.each(child.transformations, function(matrix){
-								newLogoGeom.applyMatrix(matrix);
-							});
-							if(child.geometry){
-								child.geometry.dispose();
-							}
-							child.geometry = newLogoGeom;
+							remakeBooledChild(child, newLogoGeom, serializedChild);
 						}
 						child.geometry.computeBoundingBox();
 					}
@@ -10992,13 +10970,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 						);
 						newPrismaGeom.type = "PrismapoligonaleGeometry";
 						newPrismaGeom.computeFlatVertexNormals();
-						_.each(child.transformations, function(matrix){
-							newPrismaGeom.applyMatrix(matrix);
-						});
-						if(child.geometry){
-							child.geometry.dispose();
-						}
-						child.geometry = newPrismaGeom;
+						remakeBooledChild(child, newPrismaGeom, serializedChild);
 						child.geometry.computeBoundingBox();
 					}
 
@@ -13377,6 +13349,14 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		if(!isometry && !THREE.ObjectLoader.isFinalLoadedGeometry(child.geometry)) $scope.remakeMesh(child, child.transformations);
 	}
 
+	// The loader does not know the geometry of this piece. The right one takes its place, with what was done to the piece.
+	function remakeBooledChild(child, geometry, serializedChild){
+		child.geometry.dispose();
+		child.geometry = geometry;
+		restoreShapeChanges(geometry, serializedChild, child.transformations.length);
+		$scope.remakeMesh(child, child.transformations);
+	}
+
 	function hydrateBooledChildrenFromSerialized(parsedObj, serializedObj, drawingGeometry){
 		if(!parsedObj || !serializedObj || !parsedObj.geometry || parsedObj.geometry.type !== "BooledGeometry"){
 			return;
@@ -13565,6 +13545,8 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			if(realObj.geometry && realObj.geometry.hasOwnProperty("roundAfterTransformations")){
 				child.roundAfterTransformations = savedPlace(realObj, "round");
 			}
+
+			if(realObj.geometry) saveDeformations(realObj, child);
 
 			// Salva parametri SimpleRulerGeometry per i figli delle booleane
 			if(realObj.geometry && realObj.geometry.type === "SimpleRulerGeometry"){
