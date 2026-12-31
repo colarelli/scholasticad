@@ -695,6 +695,9 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 				angular.extend({}, geometry.parameters, {showLettering: null})
 			);
 
+		var rounded = $scope.meshProperties.roundSize > 0 && $scope.$parent.checkRoundable(geometry.type);
+		var beforeRounding = rounded ? $scope.$parent.placeOfRounding(mesh, $scope.meshProperties.roundSize) : mesh.transformations.length;
+
 		var previousWorkerGeometry = geometry.canonicalDirectWorker ? mesh.geometry : null;
         if(!previousWorkerGeometry) mesh.geometry.dispose();
         mesh.geometry = geometry;
@@ -761,12 +764,16 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		);
 
 		//applico le trasformazioni passate
-		_.each(mesh.transformations,function(matrix){
+		function transform(matrix){
 			mesh.updateMatrix();
 			mesh.geometry.applyMatrix( matrix );
-		});
+		}
+		mesh.transformations.slice(0, beforeRounding).forEach(transform);
 
 		$scope.twistBendTape();
+
+		if(rounded) $scope.$parent.roundMesh(mesh,$scope.meshProperties.roundSize,$scope.meshProperties.roundPrecision,beforeRounding);
+		mesh.transformations.slice(beforeRounding).forEach(transform);
 		
 		//applico una eventuale rotazione aggiuntiva
 		var diffRotation = new THREE.Euler(
@@ -793,12 +800,6 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 				mesh.transformations.push(rotationMatrix);			
 			}else{
 				mesh.transformations[mesh.transformations.length-1].multiply(rotationMatrix);			
-			}
-		}
-
-		if($scope.$parent.checkRoundable(mesh.geometry.type)){
-			if($scope.meshProperties.roundSize > 0){
-				mesh = $scope.$parent.roundMesh(mesh,$scope.meshProperties.roundSize,$scope.meshProperties.roundPrecision);
 			}
 		}
 

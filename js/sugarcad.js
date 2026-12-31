@@ -6115,6 +6115,11 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 						serializedObj.object.roundPrecision = toScan[o].geometry.roundPrecision;
 					}
 
+					if(toScan[o].geometry.hasOwnProperty("roundAfterTransformations")){
+						serializedObj.roundAfterTransformations = savedPlaceOfRounding(toScan[o]);
+						serializedObj.object.roundAfterTransformations = serializedObj.roundAfterTransformations;
+					}
+
 					if(toScan[o].hasOwnProperty("replicaOf")){
 						serializedObj.replicaOf = toScan[o].replicaOf;
 						serializedObj.object.replicaOf = toScan[o].replicaOf;
@@ -10914,7 +10919,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 					child.updateMatrix();
 					child.updateMatrixWorld(true);
 
-					if(!preserveChildDrawingSnapshot && child.geometry.hasOwnProperty("roundSize") && child.geometry.hasOwnProperty("roundPrecision") && $scope.checkRoundable(child.geometry.type)){
+					if(!preserveChildDrawingSnapshot && child.geometry.hasOwnProperty("roundSize") && child.geometry.hasOwnProperty("roundPrecision") && !child.geometry.hasOwnProperty("roundAfterTransformations") && $scope.checkRoundable(child.geometry.type)){
 						child = $scope.roundMesh(child,child.geometry.roundSize,child.geometry.roundPrecision);
 					}
 
@@ -11112,6 +11117,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			// Ruler was regenerated from parameters above: its serialized vertex
 			// snapshot is no longer the loaded geometry and must not suppress replay.
 			var shouldReplaySerializedTransformationsOnLoad = !preserveLoadedMesh && !preserveLogoSnapshot && (isScholafabra || isSimpleRuler || regeneratedSetSquareGeometryOnLoad || !serializedGeometryIsBaked);
+			if(shouldReplaySerializedTransformationsOnLoad) roundWhenDue(obj, serializedObj);
 			if(serializedTransformations.length > 0){
 				_.each(serializedTransformations,function(matrix){
 					var transformationMatrix = cloneSerializableMatrix4(matrix);
@@ -11122,6 +11128,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 					if(shouldReplaySerializedTransformationsOnLoad){
 						obj.updateMatrix();
 						obj.geometry.applyMatrix( transformationMatrix );
+						roundWhenDue(obj, serializedObj);
 					}
 				});
 			}
@@ -11194,7 +11201,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			}
 		}
 
-		if(!preserveLoadedMesh && serializedObj.hasOwnProperty("roundSize") && serializedObj.hasOwnProperty("roundPrecision") && $scope.checkRoundable(obj.geometry.type)){
+		if(!preserveLoadedMesh && serializedObj.hasOwnProperty("roundSize") && serializedObj.hasOwnProperty("roundPrecision") && !obj.geometry.hasOwnProperty("roundAfterTransformations") && $scope.checkRoundable(obj.geometry.type)){
 			obj = $scope.roundMesh(obj,serializedObj.roundSize,serializedObj.roundPrecision);
 		}
 
@@ -12550,7 +12557,9 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		return Math.round(value * multiplier) / multiplier;
 	}
 
-	$scope.roundMesh = function(mesh,size,precision){
+	// The rounding measures the solid along the axes: it has a place among the transformations, told by how many come
+	// before it. A project saved before 2.7.2 does not hold it: there, as when it is not told, the rounding comes last.
+	$scope.roundMesh = function(mesh,size,precision,transformationsBefore){
 		if(THREE.MeasurementCalibration.protects(mesh)) return mesh;
 		if(typeof ScholastiCADGeometryAuthority !== 'undefined'){
 			ScholastiCADGeometryAuthority.assertLegacyMutation(mesh, 'Rounded edges');
@@ -12607,6 +12616,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 			mesh.geometry.roundSize = size;
 			mesh.geometry.roundPrecision = precision;
+			mesh.geometry.roundAfterTransformations = transformationsBefore ?? mesh.transformations.length;
 			$scope.syncObjectOutline(mesh);
 
 			//aggiorno la mappatura UV
@@ -12633,6 +12643,26 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
     	mesh.geometry.uvsNeedUpdate = true;
 
 		return mesh;
+	}
+
+	// The same rounding stays in its place. A new one goes before the last turns: they do not change the solid.
+	$scope.placeOfRounding = function(mesh, size){
+		if(Number(mesh.geometry.roundSize) === Number(size)) return mesh.geometry.roundAfterTransformations;
+		return _.findLastIndex(mesh.transformations, function(matrix){
+			return !isIdentityMatrix4(matrix.clone().multiply(matrix.clone().transpose()));
+		}) + 1;
+	};
+
+	// Transformations that do nothing are not saved, and so not counted.
+	function savedPlaceOfRounding(object){
+		return sanitizeSerializedTransformations((object.transformations || []).slice(0, object.geometry.roundAfterTransformations)).length;
+	}
+
+	// To be called while the saved transformations are made again. A place that makes no sense is never reached.
+	function roundWhenDue(mesh, record){
+		if(record.roundAfterTransformations === mesh.transformations.length && $scope.checkRoundable(mesh.geometry.type)){
+			$scope.roundMesh(mesh, record.roundSize, record.roundPrecision, record.roundAfterTransformations);
+		}
 	}
 	
 	//workaround per chiamare $apply in modo sicuro
@@ -13324,11 +13354,15 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			(serializedChild._isometrieMerge || (serializedChild._isometrieParts || []).length > 0 ||
 				(serializedChild._isometriePartsSerialized || []).length > 0);
 		var replay = !isometry && !THREE.ObjectLoader.isFinalLoadedGeometry(child.geometry);
+		if(replay) roundWhenDue(child, serializedChild);
 		_.each(serializedChild.transformations || [], function(matrixLike){
 			var matrix = cloneSerializableMatrix4(matrixLike);
 			if(!matrix) return;
 			child.transformations.push(matrix);
-			if(replay) child.geometry.applyMatrix(matrix);
+			if(replay){
+				child.geometry.applyMatrix(matrix);
+				roundWhenDue(child, serializedChild);
+			}
 		});
 	}
 
@@ -13515,6 +13549,10 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 			if(realObj.geometry && realObj.geometry.hasOwnProperty("roundPrecision")){
 				child.roundPrecision = realObj.geometry.roundPrecision;
+			}
+
+			if(realObj.geometry && realObj.geometry.hasOwnProperty("roundAfterTransformations")){
+				child.roundAfterTransformations = savedPlaceOfRounding(realObj);
 			}
 
 			// Salva parametri SimpleRulerGeometry per i figli delle booleane
