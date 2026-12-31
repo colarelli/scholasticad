@@ -20,7 +20,6 @@
 **/
 
 var $rootScp;
-var isTouch = 'ontouchstart' in document.documentElement;
 var p2s = /,?([achlmqrstvxz]),?/gi;
 
 //variabili di appoggio per i fonts di blockly
@@ -7256,7 +7255,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		window.attachRaycastIntersectables($scope);
 	}
 	if(window.attachExportCore){
-		window.attachExportCore($scope, $uibModal, isTouch);
+		window.attachExportCore($scope, $uibModal);
 	}
 	if(window.attachSvgImport){
 		window.attachSvgImport($scope, $rootScope);
@@ -9289,12 +9288,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			backdrop : "static"
       	});
       	
-      	window.removeEventListener( 'keydown', $scope.onKeyDown );
-		window.removeEventListener( 'keyup', $scope.onKeyUp );
-		window.removeEventListener( 'mousedown', $scope.onWindowMouseDown );
-		window.removeEventListener( 'touchstart', $scope.onWindowMouseDown );
-		window.removeEventListener( 'mouseup', $scope.onWindowMouseUp );
-		window.removeEventListener( 'touchend', $scope.onWindowMouseUp );
+		$scope.pauseSceneEvents();
 		
 
 		var importErrorMessage = function(detail){
@@ -9696,28 +9690,12 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 		      		
 			    		  	
-			    	if(isTouch){
-				    	window.addEventListener( 'touchstart', $scope.onWindowMouseDown, false );
-						window.addEventListener( 'touchend', $scope.onWindowMouseUp, false );
-			    	}else{
-				    	window.addEventListener( 'mousedown', $scope.onWindowMouseDown, false );	
-				    	window.addEventListener( 'mouseup', $scope.onWindowMouseUp, false );
-			    	}	
-	      			window.addEventListener( 'keydown', $scope.onKeyDown, false );
-		  			window.addEventListener( 'keyup', $scope.onKeyUp, false );
+					$scope.resumeSceneEvents();
 		  		},1000);
 	  			//$scope.render();
     		}, 
     		function() {
-	    		if(isTouch){
-			    	window.addEventListener( 'touchstart', $scope.onWindowMouseDown, false );
-					window.addEventListener( 'touchend', $scope.onWindowMouseUp, false );
-		    	}else{
-			    	window.addEventListener( 'mousedown', $scope.onWindowMouseDown, false );	
-			    	window.addEventListener( 'mouseup', $scope.onWindowMouseUp, false );
-		    	}	
-	    		window.addEventListener( 'keydown', $scope.onKeyDown, false );
-				window.addEventListener( 'keyup', $scope.onKeyUp, false );
+				$scope.resumeSceneEvents();
     		}
 		);
 	}
@@ -11641,12 +11619,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			backdrop 		: "static"
       	});
       	
-      	window.removeEventListener( 'keydown', $scope.onKeyDown );
-		window.removeEventListener( 'keyup', $scope.onKeyUp );
-		window.removeEventListener( 'mousedown', $scope.onWindowMouseDown );
-		window.removeEventListener( 'touchstart', $scope.onWindowMouseDown );
-		window.removeEventListener( 'mouseup', $scope.onWindowMouseUp );
-		window.removeEventListener( 'touchend', $scope.onWindowMouseUp );
+		$scope.pauseSceneEvents();
 				
 		modalInstance.result.then(
       		function (file) {
@@ -11654,28 +11627,12 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	      		$timeout(function(){
 	      					      		
 			    		  	
-			    	if(isTouch){
-				    	window.addEventListener( 'touchstart', $scope.onWindowMouseDown, false );
-						window.addEventListener( 'touchend', $scope.onWindowMouseUp, false );
-			    	}else{
-				    	window.addEventListener( 'mousedown', $scope.onWindowMouseDown, false );	
-				    	window.addEventListener( 'mouseup', $scope.onWindowMouseUp, false );
-			    	}	
-	      			window.addEventListener( 'keydown', $scope.onKeyDown, false );
-		  			window.addEventListener( 'keyup', $scope.onKeyUp, false );
+					$scope.resumeSceneEvents();
 		  		},1000);
 	  			//$scope.render();
     		}, 
     		function() {
-	    		if(isTouch){
-			    	window.addEventListener( 'touchstart', $scope.onWindowMouseDown, false );
-					window.addEventListener( 'touchend', $scope.onWindowMouseUp, false );
-		    	}else{
-			    	window.addEventListener( 'mousedown', $scope.onWindowMouseDown, false );	
-			    	window.addEventListener( 'mouseup', $scope.onWindowMouseUp, false );
-		    	}	
-	    		window.addEventListener( 'keydown', $scope.onKeyDown, false );
-				window.addEventListener( 'keyup', $scope.onKeyUp, false );
+				$scope.resumeSceneEvents();
     		}
 		);
 	}
@@ -11731,12 +11688,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
         	}
       	});
       	
-      	window.removeEventListener( 'keydown', $scope.onKeyDown );
-		window.removeEventListener( 'keyup', $scope.onKeyUp );
-		window.removeEventListener( 'mousedown', $scope.onWindowMouseDown );
-		window.removeEventListener( 'touchstart', $scope.onWindowMouseDown );
-		window.removeEventListener( 'mouseup', $scope.onWindowMouseUp );
-		window.removeEventListener( 'touchend', $scope.onWindowMouseUp );
+		$scope.pauseSceneEvents();
       	
       	modalInstance.result.then(
       		function (modalData) {
@@ -11900,16 +11852,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 	      		$scope.orbit.enableKeys = false;
 	      			      		
-	      		window.addEventListener( 'keydown', $scope.onKeyDown, false );
-	  			window.addEventListener( 'keyup', $scope.onKeyUp, false );
-	  			
-	  			//if(isTouch){
-			    	window.addEventListener( 'touchstart', $scope.onWindowMouseDown, false );
-					window.addEventListener( 'touchend', $scope.onWindowMouseUp, false );
-		    	//}else{
-			    	window.addEventListener( 'mousedown', $scope.onWindowMouseDown, false );	
-			    	window.addEventListener( 'mouseup', $scope.onWindowMouseUp, false );
-		    	//}
+				$scope.resumeSceneEvents();
 		    	
 		    	//aggiorno il righello
 		    	var oldRuler = $scope.scene.getObjectByName("ruler",true);
@@ -11947,15 +11890,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
     		function () {
 // 	    		controls.enableKeys = true;
 				$scope.orbit.enableKeys = false;
-	    		window.addEventListener( 'keydown', $scope.onKeyDown, false );
-				window.addEventListener( 'keyup', $scope.onKeyUp, false );
-				//if(isTouch){
-				    window.addEventListener( 'touchstart', $scope.onWindowMouseDown, false );
-					window.addEventListener( 'touchend', $scope.onWindowMouseUp, false );
-		    	//}else{
-			    	window.addEventListener( 'mousedown', $scope.onWindowMouseDown, false );	
-			    	window.addEventListener( 'mouseup', $scope.onWindowMouseUp, false );
-		    	//}	
+				$scope.resumeSceneEvents();
     		}
 		);
 	}
@@ -11974,27 +11909,16 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			backdrop : "static"
       	});
       	
-      	window.removeEventListener( 'keydown', $scope.onKeyDown );
-		window.removeEventListener( 'keyup', $scope.onKeyUp );
-		window.removeEventListener( 'mousedown', $scope.onWindowMouseDown );
-		window.removeEventListener( 'touchstart', $scope.onWindowMouseDown );
-		window.removeEventListener( 'mouseup', $scope.onWindowMouseUp );
-		window.removeEventListener( 'touchend', $scope.onWindowMouseUp );
+		$scope.pauseSceneEvents();
       	
       	modalInstance.result.then(
     		function () {
 				$scope.orbit.enableKeys = false;
-	    		window.addEventListener( 'keydown', $scope.onKeyDown, false );
-				window.addEventListener( 'keyup', $scope.onKeyUp, false );
-				window.addEventListener( 'mousedown', $scope.onWindowMouseDown, false );	
-				window.addEventListener( 'mouseup', $scope.onWindowMouseUp, false );
+				$scope.resumeSceneEvents();
     		}, 
     		function () {
 				$scope.orbit.enableKeys = false;
-	    		window.addEventListener( 'keydown', $scope.onKeyDown, false );
-				window.addEventListener( 'keyup', $scope.onKeyUp, false );
-				window.addEventListener( 'mousedown', $scope.onWindowMouseDown, false );	
-				window.addEventListener( 'mouseup', $scope.onWindowMouseUp, false );
+				$scope.resumeSceneEvents();
     		}
 		);
 	}
@@ -12025,23 +11949,10 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 		var restoreEditorEvents = function(){
 			$scope.orbit.enableKeys = false;
-	    		window.addEventListener( 'keydown', $scope.onKeyDown, false );
-			window.addEventListener( 'keyup', $scope.onKeyUp, false );
-			if(isTouch){
-		    	window.addEventListener( 'touchstart', $scope.onWindowMouseDown, false );
-				window.addEventListener( 'touchend', $scope.onWindowMouseUp, false );
-	    	}else{
-		    	window.addEventListener( 'mousedown', $scope.onWindowMouseDown, false );
-		    	window.addEventListener( 'mouseup', $scope.onWindowMouseUp, false );
-	    	}
+			$scope.resumeSceneEvents();
 		};
 
-		window.removeEventListener( 'keydown', $scope.onKeyDown );
-		window.removeEventListener( 'keyup', $scope.onKeyUp );
-		window.removeEventListener( 'mousedown', $scope.onWindowMouseDown );
-		window.removeEventListener( 'touchstart', $scope.onWindowMouseDown );
-		window.removeEventListener( 'mouseup', $scope.onWindowMouseUp );
-		window.removeEventListener( 'touchend', $scope.onWindowMouseUp );
+		$scope.pauseSceneEvents();
 
 		modalInstance.result.then(
 			function(){
@@ -17905,11 +17816,24 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		);
     },true);
     
+	// An open window keeps the keys, the mouse and the finger away from the scene. When it closes they all come back:
+	// a computer with a touch screen has a mouse too.
+	var sceneEvents = {
+		keydown: $scope.onKeyDown, keyup: $scope.onKeyUp,
+		mousedown: $scope.onWindowMouseDown, mouseup: $scope.onWindowMouseUp,
+		touchstart: $scope.onWindowMouseDown, touchend: $scope.onWindowMouseUp
+	};
+	$scope.pauseSceneEvents = function(){
+		_.each(sceneEvents, function(listener, name){ window.removeEventListener(name, listener); });
+	};
+	$scope.resumeSceneEvents = function(){
+		_.each(sceneEvents, function(listener, name){ window.addEventListener(name, listener); });
+	};
+
     //listeners standard js
     window.addEventListener( 'marqueeEnd',$scope.onMarqueeEnd,false);
 	window.addEventListener( 'resize', $scope.onWindowResize, false );
-	window.addEventListener( 'keydown', $scope.onKeyDown, false );
-	window.addEventListener( 'keyup', $scope.onKeyUp, false );
+	$scope.resumeSceneEvents();
 	// The scene cancels the press of the mouse, so the last command pressed would keep the focus and Enter would repeat it.
 	window.addEventListener( 'pointerdown', function(event){
 		var focused = document.activeElement;
@@ -17918,11 +17842,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		}
 	}, true );
 
-	window.addEventListener( 'touchstart', $scope.onWindowMouseDown, false );
-	window.addEventListener( 'touchend', $scope.onWindowMouseUp, false );
 	window.addEventListener( 'touchmove', $scope.onWindowMouseMove, false);
-    window.addEventListener( 'mousedown', $scope.onWindowMouseDown, false );	
-    window.addEventListener( 'mouseup', $scope.onWindowMouseUp, false );
     window.addEventListener( 'mousemove', $scope.onWindowMouseMove, false );
     window.addEventListener( 'dragover', $scope.onWindowMouseMove, false );
     window.addEventListener( 'contextmenu', $scope.onContextMenu, false );

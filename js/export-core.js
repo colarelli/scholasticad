@@ -2,7 +2,7 @@
 (function(){
 	"use strict";
 
-	window.attachExportCore = function(scope, uibModal, isTouchFlag){
+	window.attachExportCore = function(scope, uibModal){
 		if(!scope){
 			return;
 		}
@@ -1527,12 +1527,7 @@
 				backdrop : "static"
 			});
 
-			window.removeEventListener( 'keydown', scope.onKeyDown );
-			window.removeEventListener( 'keyup', scope.onKeyUp );
-			window.removeEventListener( 'mousedown', scope.onWindowMouseDown );
-			window.removeEventListener( 'touchstart', scope.onWindowMouseDown );
-			window.removeEventListener( 'mouseup', scope.onWindowMouseUp );
-			window.removeEventListener( 'touchend', scope.onWindowMouseUp );
+			scope.pauseSceneEvents();
 
 			scope.orbit.removeEventListener("start",scope.onOrbitStart);
 			scope.orbit.removeEventListener("end",scope.onOrbitEnd);
@@ -1546,15 +1541,7 @@
 				function (resp) {
 					scope.exportProjectAs(resp.options.format);
 
-					if(isTouchFlag){
-						window.addEventListener( 'touchstart', scope.onWindowMouseDown, false );
-						window.addEventListener( 'touchend', scope.onWindowMouseUp, false );
-					}else{
-						window.addEventListener( 'mousedown', scope.onWindowMouseDown, false );
-						window.addEventListener( 'mouseup', scope.onWindowMouseUp, false );
-					}
-					window.addEventListener( 'keydown', scope.onKeyDown, false );
-					window.addEventListener( 'keyup', scope.onKeyUp, false );
+					scope.resumeSceneEvents();
 
 					scope.orbit.addEventListener("start",scope.onOrbitStart,false);
 					scope.orbit.addEventListener("end",scope.onOrbitEnd,false);
@@ -1565,15 +1552,7 @@
 					scope.orbitCube.addEventListener("change",scope.onOrbitCubeRunning,false);
 				},
 				function() {
-					if(isTouchFlag){
-						window.addEventListener( 'touchstart', scope.onWindowMouseDown, false );
-						window.addEventListener( 'touchend', scope.onWindowMouseUp, false );
-					}else{
-						window.addEventListener( 'mousedown', scope.onWindowMouseDown, false );
-						window.addEventListener( 'mouseup', scope.onWindowMouseUp, false );
-					}
-					window.addEventListener( 'keydown', scope.onKeyDown, false );
-					window.addEventListener( 'keyup', scope.onKeyUp, false );
+					scope.resumeSceneEvents();
 
 					scope.orbit.addEventListener("start",scope.onOrbitStart,false);
 					scope.orbit.addEventListener("end",scope.onOrbitEnd,false);
@@ -1597,12 +1576,7 @@
 				backdrop : "static"
 			});
 
-			window.removeEventListener( 'keydown', scope.onKeyDown );
-			window.removeEventListener( 'keyup', scope.onKeyUp );
-			window.removeEventListener( 'mousedown', scope.onWindowMouseDown );
-			window.removeEventListener( 'touchstart', scope.onWindowMouseDown );
-			window.removeEventListener( 'mouseup', scope.onWindowMouseUp );
-			window.removeEventListener( 'touchend', scope.onWindowMouseUp );
+			scope.pauseSceneEvents();
 
 			modalInstance.result.then(
 				function (resp) {
@@ -1626,26 +1600,10 @@
 							break;
 					}
 
-					if(isTouchFlag){
-						window.addEventListener( 'touchstart', scope.onWindowMouseDown, false );
-						window.addEventListener( 'touchend', scope.onWindowMouseUp, false );
-					}else{
-						window.addEventListener( 'mousedown', scope.onWindowMouseDown, false );
-						window.addEventListener( 'mouseup', scope.onWindowMouseUp, false );
-					}
-					window.addEventListener( 'keydown', scope.onKeyDown, false );
-					window.addEventListener( 'keyup', scope.onKeyUp, false );
+					scope.resumeSceneEvents();
 				},
 				function() {
-					if(isTouchFlag){
-						window.addEventListener( 'touchstart', scope.onWindowMouseDown, false );
-						window.addEventListener( 'touchend', scope.onWindowMouseUp, false );
-					}else{
-						window.addEventListener( 'mousedown', scope.onWindowMouseDown, false );
-						window.addEventListener( 'mouseup', scope.onWindowMouseUp, false );
-					}
-					window.addEventListener( 'keydown', scope.onKeyDown, false );
-					window.addEventListener( 'keyup', scope.onKeyUp, false );
+					scope.resumeSceneEvents();
 				}
 			);
 		};
