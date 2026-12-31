@@ -8,6 +8,7 @@ Che cosa indica ogni numero, e come nasce una versione, è spiegato in [Versioni
 - Duplica. La copia è identica all’originale per ogni tipo di solido, anche se era stato girato, ridimensionato o modificato in Proprietà, e in Proprietà si modifica allo stesso modo. Prima un prisma poligonale, un solido fatto con i blocchi e alcuni altri uscivano deformati e senza le loro misure. Lo stesso valeva per quasi tutti i solidi torti, piegati, rastremati o arrotondati e poi girati. Una copia già salvata così va rifatta.
 - Salvataggio automatico. Aspetta che si rilasci la maniglia o la freccia della tastiera. Prima, se arrivava durante il gesto, spostamento e rotazione si fermavano a metà e non si potevano annullare, e un ridimensionamento tornava da capo.
 - Selezione. Dopo le frecce della tastiera il primo clic sceglie il solido toccato, e nessun solido risulta scelto due volte. Prima quel clic toglieva la scelta, e il seguente aggiungeva anche il solido toccato prima, dovunque cadesse: ne restavano scelti due, che si spostavano insieme.
+- Maniglie. Si possono rilasciare dovunque, anche sopra un pulsante, sul ViewCube o fuori dalla finestra: il solido resta dove lo si è lasciato, con un solo passo di Annulla. Prima continuava a seguire il mouse fino al clic seguente nella scena, e se quel clic cadeva su un altro solido il movimento non si poteva più annullare. Anche dopo un tocco interrotto dal dispositivo il tocco seguente conta.
 
 ## 2.7.1 · 30 dicembre 2026
 

@@ -12710,7 +12710,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	}
 
 	// A save puts the selected solids down: a handle or an arrow key still held would lose its gesture, and its Undo step.
-	// The release may never be heard, as outside the scene: after a minute the work comes first.
+	// The release may never be heard, as when another program takes the mouse: after a minute the work comes first.
 	function isGestureUnderWay(){
 		return ($scope.arrowTransforming || isHandleHeld()) && Date.now() - pressedAt < 60000;
 	}
@@ -15555,6 +15555,9 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	var stop = false;
 	//transformer : fine trasformazione
 	$scope.onObjectTransformationEnd = function(event){
+		// The release still has to reach the window, which must not take it for a click: `transforming` goes off after that.
+		// Left to the window, it would stay on over a button, or when the device takes the finger away.
+		if(event) setTimeout(function(){ $scope.transforming = isHandleHeld(); }, 0);
 		if(!$scope.transformer.object || ($scope.transformer.getMode() === "scale" && !$scope.canScaleSelection())) return;
 		pendingScale = null;
 

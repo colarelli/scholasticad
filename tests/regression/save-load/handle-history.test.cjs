@@ -436,19 +436,88 @@ test('Undo and Redo after using the handles in Chrome', async t => {
         });
     });
 
+    const middle = async selector => {
+        const {x, y, width, height} = await page.locator(selector + ':visible').first().boundingBox();
+        return [x + width / 2, y + height / 2];
+    };
+    const button = 'button[data-tool="settings"]';
+
     await t.test('a solid let go over a button does not come along with the next one', async () => {
         await cubes();
-        const button = await page.locator('button[data-tool="settings"]:visible').first().boundingBox();
         // Held by the bottom: the rest of the cube stays in sight above the button.
-        for (const from of [[18, -18, 20], [0, 0, 0]]) {
-            await carry(await spot(page, 0, from), [button.x + button.width / 2, button.y + button.height / 2]);
-        }
+        for (const from of [[18, -18, 20], [0, 0, 0]]) await carry(await spot(page, 0, from), await middle(button));
         const centre = () => page.evaluate(() => solid(0).getWorldPosition().toArray());
         const before = await centre();
         const [x, y] = await spot(page, 1);
         await carry([x, y], [x + 60, y + 20]);
         assert.deepEqual(await selected(page), [1]);
         assert.deepEqual(await centre(), before);
+    });
+
+    await t.test('a handle can be let go anywhere', async t => {
+        // The gesture is a single step, the solid stays there and the next press counts.
+        const check = async (gesture, press) => {
+            await cubes();
+            await select(page);
+            const created = await state(page);
+            await gesture();
+            const left = await state(page);
+            assert.equal(left.step, created.step + 1);
+            assert.notDeepEqual([left.centres, left.sizes], [created.centres, created.sizes]);
+            await page.mouse.move(600, 500, {steps: 3});
+            assert.deepEqual(await state(page), left);
+            await press(...await spot(page, 1));
+            assert.deepEqual(await selected(page), [1]);
+            assert.deepEqual(await state(page), left);
+            await retrace(page, [created, left]);
+        };
+        const mouse = async (mode, axis, reach) => {
+            const [x, y] = await handle(page, mode, axis);
+            await page.mouse.move(x, y);
+            await page.mouse.down();
+            await page.mouse.move(x + 30, y + 5, {steps: 3});
+            await reach();
+            await page.mouse.up();
+        };
+        const go = async point => page.mouse.move(...point, {steps: 3});
+        const ruler = () => page.evaluate(() => main.$apply(() => main.ruler.toggle()));
+        for (const [name, mode, axis, reach] of [
+            ['a movement, over a button', 'translate', 'X', async () => go(await middle(button))],
+            ['a turn, over the view cube', 'rotate', 'Y', async () => go(await middle('#cube-helper canvas'))],
+            ['a resize, outside the window', 'scale', 'X', () => go([-40, 400])],
+            // It keeps the release for itself. It also moves with the solid, and the mouse goes after it.
+            ['a turn, over a measure of the guides', 'rotate', 'Y', async () => {
+                await ruler();
+                for (let times = 0; times < 5; times++) await go(await middle('.ruler-label'));
+                assert.ok(await page.locator('.ruler-label:hover').count());
+            }]
+        ]) {
+            await t.test(name, () => check(() => mouse(mode, axis, reach), (x, y) => page.mouse.click(x, y)));
+        }
+        await ruler();
+
+        const touch = await page.context().newCDPSession(page);
+        const finger = (type, ...points) => touch.send('Input.dispatchTouchEvent', {type, touchPoints: points.map(([x, y]) => ({x, y}))});
+        for (const [name, end] of [['with a finger, over a button', 'touchEnd'], ['when the device takes the finger away', 'touchCancel']]) {
+            await t.test(name, () => check(async () => {
+                const [x, y] = await handle(page, 'translate', 'X');
+                await finger('touchStart', [x, y]);
+                await finger('touchMove', [x + 30, y + 5]);
+                await finger('touchMove', await middle(button));
+                await finger(end);
+            }, (x, y) => page.touchscreen.tap(x, y)));
+        }
+
+        await t.test('and so can the view, which leaves the handles free', async () => {
+            const created = await cube();
+            await page.mouse.move(...plane);
+            await page.mouse.down();
+            await page.mouse.move(plane[0] + 30, plane[1], {steps: 3});
+            await go(await middle(button));
+            await page.mouse.up();
+            await drag(page, 'translate', 'X', 60, 10);
+            assert.equal((await state(page)).step, created.step + 1);
+        });
     });
 
     await t.test('a save does not come in the middle of a gesture', async t => {

@@ -1361,6 +1361,9 @@
 		domElement.addEventListener( "touchcancel", onPointerUp, false );
 		//domElement.addEventListener( "touchleave", onPointerUp, false );
 
+		// Over a button, a panel or outside the window. A finger is always heard by the element it touched first.
+		window.addEventListener( "mouseup", onPointerUpElsewhere, true );
+
 		//aggiunta input per la modifica delle misure
 		var axes = ["X","Y","Z"];
 		var rotationLabels = {
@@ -1677,6 +1680,8 @@
 			domElement.removeEventListener( "touchend", onPointerUp );
 			domElement.removeEventListener( "touchcancel", onPointerUp );
 			//domElement.removeEventListener( "touchleave", onPointerUp );
+
+			window.removeEventListener( "mouseup", onPointerUpElsewhere, true );
 
 		};
 
@@ -2369,6 +2374,10 @@
 			}*/
 			
 			
+		}
+
+		function onPointerUpElsewhere( event ) {
+			if ( _dragging && event.target !== domElement ) onPointerUp( event );
 		}
 
 		function intersectObjects( pointer, objects ) {
