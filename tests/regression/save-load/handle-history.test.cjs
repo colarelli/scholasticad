@@ -12,6 +12,7 @@ const {chromium} = require(require.resolve('@playwright/test', {
 }));
 const php = process.env.SCHAD_PHP || 'C:/xampp/php/php.exe';
 const host = 'http://127.0.0.1';
+let held = 0; // For how long a handle or a key stays pressed, in milliseconds.
 
 async function boot(browser) {
     const html = execFileSync(php, ['index.php'], {cwd: root, maxBuffer: 5e6});
@@ -97,6 +98,7 @@ async function drag(page, mode, axis, x = 0, y = 0) {
     assert.deepEqual(await page.evaluate(() => [main.transforming, main.transformer.getMode(), main.transformer.axis]),
         [true, mode, axis]);
     if (x || y) await page.mouse.move(point[0] + x, point[1] + y, {steps: 5});
+    await page.waitForTimeout(held);
     await page.mouse.up();
 }
 
@@ -234,7 +236,7 @@ test('Undo and Redo after using the handles in Chrome', async t => {
         await retrace(page, [created, large]);
     });
 
-    await t.test('a measure left as it is adds no step, keeps Redo and is not rounded', async () => {
+    const leaveMeasures = async () => {
         await page.evaluate(() => build(() => box(100 / 3, 20, 20)));
         await select(page);
         const created = await state(page);
@@ -253,7 +255,8 @@ test('Undo and Redo after using the handles in Chrome', async t => {
         assert.deepEqual(await state(page), {...created, steps: moved.steps});
         await recover(page, 'Control+Shift+Z', moved.step);
         assert.deepEqual(await state(page), moved);
-    });
+    };
+    await t.test('a measure left as it is adds no step, keeps Redo and is not rounded', leaveMeasures);
 
     await t.test('every typed angle is a step of its own', async () => {
         const created = await cube();
@@ -329,5 +332,47 @@ test('Undo and Redo after using the handles in Chrome', async t => {
         await page.touchscreen.tap(250, 620);
         await page.waitForFunction(() => !main.selectedObjects.length);
         assert.deepEqual(await state(page), wide);
+    });
+
+    await t.test('a save does not come in the middle of a gesture', async t => {
+        const gestures = {
+            'a movement': () => drag(page, 'translate', 'X', 60, 10),
+            'a turn': () => drag(page, 'rotate', 'Y', 60, 10),
+            'a resize': () => drag(page, 'scale', 'X', 60, 10),
+            // With the pointer on a handle that resizes, the arrow keys resize too.
+            'the arrow keys': async () => {
+                await page.mouse.move(...await handle(page, 'scale', 'X'));
+                for (let times = 0; times < 3; times++) {
+                    await page.keyboard.down('ArrowRight');
+                    await page.waitForTimeout(held);
+                }
+                await page.keyboard.up('ArrowRight');
+                await page.mouse.click(250, 620); // The scene does not hear the first click after the arrow keys.
+            }
+        };
+        const undisturbed = {};
+        for (const name of Object.keys(gestures)) {
+            await cube();
+            await gestures[name]();
+            undisturbed[name] = await state(page);
+        }
+        // Every 50 milliseconds instead of every 30 seconds.
+        await page.evaluate(() => {
+            main.minAutoSaveInterval = 0;
+            main.modelerSettings.autoSaveInterval = .05;
+            main.setupAutoSave();
+        });
+        held = 200;
+        for (const name of Object.keys(gestures)) {
+            await t.test(name, async () => {
+                const created = await cube();
+                await gestures[name]();
+                const done = await state(page);
+                assert.equal(done.step, created.step + 1);
+                assert.deepEqual(done, undisturbed[name]);
+                await retrace(page, [created, done]);
+            });
+        }
+        await t.test('a measure left as it is', leaveMeasures);
     });
 });

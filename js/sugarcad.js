@@ -12705,12 +12705,19 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			(!!workOnItsWay || (!leaving && !document.hasFocus()) || window.scholasticadStorage.holdsLastSave());
 	}
 
+	// A save puts the selected solids down: a handle or an arrow key still held would lose its gesture, and its Undo step.
+	// The release may never be heard, as outside the scene: after a minute the work comes first.
+	function isGestureUnderWay(){
+		return ($scope.arrowTransforming || ($scope.transformer.isDragging() && $scope.transformer.axis !== null)) &&
+			Date.now() - pressedAt < 60000;
+	}
+
 	// Preparing a large project stops the page for seconds: the automatic saving starts only when there is something new.
 	// Who leaves the page finds the same view again: only then the view counts too.
 	function autoSave(leaving){
 		if(!$scope.autoSaveEnabled || ($scope.sceneObjects.length === 0 && !$scope.backgroundImages)) return;
 		if(workOnItsWay && Date.now() - workOnItsWay.since > 60000) workOnItsWay = null; // It will not answer any more.
-		if(workOnItsWay && !leaving){
+		if(!leaving && (workOnItsWay || isGestureUnderWay())){
 			$scope.debouncedAutoSave();
 		}else if(!isInCopy(leaving)){
 			$scope.saveToLocalStorage(false, leaving);
@@ -15530,7 +15537,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	$scope.onObjectTransformationAttached = function(){
 		$scope.lastShiftHammer = $scope.transformer.object.position.clone();
 	}
-	var pressedPose;
+	var pressedPose, pressedAt;
 	function transformerPose(){
 		var object = $scope.transformer.object;
 		return [object.position.toArray(), object.quaternion.toArray(), object.scale.toArray()];
@@ -16020,6 +16027,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		}
 		if($scope.isDefined($scope.transformer.object)){
 			pressedPose = transformerPose();
+			pressedAt = Date.now();
 			$scope.orbit.setStateNone();
 			$scope.transforming = true;
 			$scope.totalShiftHammer = new THREE.Vector3();

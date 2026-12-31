@@ -348,6 +348,76 @@ test('leaving the page saves what the timer has not seen yet', {timeout: 90_000}
     assert.deepEqual(page.errors, []);
 });
 
+test('a gesture is written when it ends', {timeout: 90_000}, async t => {
+    const context = await person(t);
+    const page = await tab(context);
+    await add(page, 'cube');
+    await settled(page);
+    const reach = async (page, mode, axis) => {
+        const point = await page.evaluate(({mode, axis}) => {
+            const picker = main.transformer.getGizmos()[mode].pickers.children.find(child => child.name === axis);
+            const {x, y, width, height} = main.renderer.domElement.getBoundingClientRect();
+            picker.geometry.computeBoundingBox();
+            const point = picker.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(picker.matrixWorld).project(main.camera);
+            return [x + (1 + point.x) * width / 2, y + (1 - point.y) * height / 2];
+        }, {mode, axis});
+        await page.mouse.move(...point);
+        return point;
+    };
+    // Presses a handle and drags it, without letting it go.
+    const hold = async (page, mode, axis) => {
+        const [x, y] = await reach(page, mode, axis);
+        await page.mouse.down();
+        await page.mouse.move(x + 40, y + 10, {steps: 4});
+    };
+
+    for (const [name, press, release] of [
+        ['a movement', () => hold(page, 'translate', 'X'), () => page.mouse.up()],
+        ['a turn', () => hold(page, 'rotate', 'Y'), () => page.mouse.up()],
+        ['a resize', () => hold(page, 'scale', 'X'), () => page.mouse.up()],
+        ['an arrow key held', async () => {
+            await page.keyboard.press('Enter'); // Leaves the editor of the length.
+            await page.keyboard.down('ArrowRight');
+        }, () => page.keyboard.up('ArrowRight')]
+    ]) {
+        await t.test(name, async () => {
+            const before = await work(page);
+            await press();
+            assert.notDeepEqual(await work(page), before);
+            assert.equal(await settled(page), 0, 'not yet');
+            await release();
+            assert.ok(await settled(page), 'written');
+            const {objects} = await copy(page);
+            await force(page);
+            assert.deepEqual(objects, (await copy(page)).objects);
+            await settled(page);
+        });
+    }
+
+    await t.test('or a minute later, if nobody hears the release', async () => {
+        await hold(page, 'translate', 'Z');
+        assert.equal(await settled(page), 0, 'not yet');
+        await page.evaluate(() => {
+            const {now} = Date;
+            Date.now = () => now() + 61_000;
+        });
+        assert.ok(await settled(page), 'written');
+        await page.mouse.up();
+        await settled(page);
+    });
+
+    await t.test('or when the page is left', async () => {
+        await hold(page, 'translate', 'X');
+        assert.equal(await settled(page), 0, 'every gesture has its own minute');
+        const left = await work(page);
+        await page.close({runBeforeUnload: true});
+        const next = await tab(context);
+        assert.deepEqual((await work(next)).solids, left.solids);
+        assert.deepEqual(next.errors, []);
+    });
+    assert.deepEqual(page.errors, []);
+});
+
 test('a large project follows the same rules', {timeout: 120_000}, async t => {
     const page = await tab(await person(t));
     const kept = () => page.evaluate(() => (localStorage.getItem('scholasticad_autosave') || '').startsWith('{') ? 'localStorage' : 'IndexedDB');
