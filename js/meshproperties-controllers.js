@@ -181,292 +181,81 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		return Math.max(0, Math.min(width, depth) / 2);
 	}
 
+	// The deformations asked by the form.
+	function askedDeformations(){
+		var form = $scope.meshProperties, asked = {};
+		if(form.twisted) asked.twist = {angle: form.twistAngle, s: form.twistAxis.s, t: form.twistAxis.t};
+		if(form.taped) asked.taper = {taperForce: form.taperForce, taperPower: form.taperPower,
+			taperNormal: form.taperNormal, taperDimensions: form.taperDimensions};
+		if(form.bended) asked.bend = {angle: form.bendAngle, force: form.bendForce, offset: form.bendOffset};
+		return asked;
+	}
+
+	// Tells the geometry that is about to take the place of the solid's own which changes of shape the form asks, and
+	// their places. Those that the solid already has stay where they are. A new deformation acts on the solid as it is
+	// seen, but before a rounding that is already there.
+	function askChanges(mesh, geometry){
+		if(THREE.MeasurementCalibration.protects(mesh)) return;
+		var form = $scope.meshProperties, previous = mesh.geometry;
+		var rounded = form.roundSize > 0 && $scope.$parent.checkRoundable(geometry.type);
+		var place = rounded && Number(previous.roundSize) === Number(form.roundSize)
+			? previous.roundAfterTransformations : mesh.transformations.length;
+		_.each(askedDeformations(), function(values, name){
+			geometry[name] = values;
+			geometry[name + "AfterTransformations"] = previous[name + "AfterTransformations"] ?? place;
+			if(drawingSettings){
+				geometry.computeBoundingBox();
+				geometry.drawingCenter = geometry.boundingBox.getCenter(new THREE.Vector3()).toArray();
+			}
+		});
+		if(rounded){
+			geometry.roundAfterTransformations = $scope.$parent.placeOfRounding(mesh, form.roundSize, geometry);
+			geometry.roundSize = form.roundSize;
+			geometry.roundPrecision = form.roundPrecision;
+		}
+	}
+
+	var axisLines = {
+		twist: {name: "twistNormal", color: 0x166F2E, dash: 4},
+		taper: {name: "taperNormal", color: 0xE67E22, dash: 2},
+		bend: {name: "bendNormal", color: 0x00a5b6, dash: 3}
+	};
+
+	// Shows the axis of each deformation where it is now, after what has been done to the solid since then.
+	function showAxes(mesh, deformed){
+		_.each(axisLines, function(line){ $scope.$parent.scene.remove($scope.$parent.scene.getObjectByName(line.name)); });
+		deformed.forEach(function(step){
+			step.names.forEach(function(name){
+				var style = axisLines[name], direction = $scope.$parent.axisOfDeformation(name, mesh.geometry[name]);
+				var height = name === "twist" ? 0 : step.measures.minY + $scope.meshProperties.bendOffset * step.measures.height;
+				var ends = new THREE.Geometry();
+				ends.vertices.push(direction.clone().multiplyScalar(100), direction.clone().multiplyScalar(-100));
+				ends.translate(0, height, 0);
+				mesh.transformations.slice(step.place).forEach(function(matrix){ ends.applyMatrix(matrix); });
+				ends.translate(mesh.position.x, mesh.position.y, mesh.position.z);
+				var line = new THREE.Line(ends, new THREE.LineDashedMaterial({
+					color: style.color, linewidth: 1, scale: 1, dashSize: style.dash, gapSize: style.dash
+				}));
+				line.computeLineDistances();
+				line.name = style.name;
+				$scope.$parent.scene.add(line);
+			});
+		});
+	}
+
+	// Deforms a solid without a recipe, starting from how it was when the panel was opened.
 	$scope.twistBendTape = function(){
-		if(THREE.MeasurementCalibration.protects($scope.actualObject)) return;
+		var mesh = $scope.actualObject;
+		if(THREE.MeasurementCalibration.protects(mesh)) return;
 		// Developer exact carriers have no qualified deformation path yet.
 		if(typeof ScholastiCADGeometryAuthority !== 'undefined'){
-			ScholastiCADGeometryAuthority.assertLegacyMutation($scope.actualObject, 'MOD3');
+			ScholastiCADGeometryAuthority.assertLegacyMutation(mesh, 'MOD3');
 		}
-		$scope.$parent.scene.remove($scope.$parent.scene.getObjectByName("twistNormal")); //0x166F2E  
-		$scope.$parent.scene.remove($scope.$parent.scene.getObjectByName("bendNormal")); //0x00a5b6
-		$scope.$parent.scene.remove($scope.$parent.scene.getObjectByName("taperNormal")); //0xE67E22
-
-		if(
-			//($scope.actualObject.geometry.type == 'ExtrudeGeometry') || 
-			($scope.actualObject.geometry.type == 'BooledGeometry') || 
-			($scope.actualObject.geometry.type == 'HammeredGeometry') ||
-			($scope.actualObject.geometry.type == 'ImportedGeometry')
-		){
-			$scope.actualObject.geometry = $scope.$parent.cloneGeometry($scope.originalGeometry);
-
-		}
-
-			//torci eventualmente
-		if($scope.meshProperties.twisted){
-			//$scope.$parent.twisters[$scope.actualObject.name] = new MOD3.ModifierStack( MOD3.LibraryThree, $scope.actualObject );
-
-			
-			
-			var twister = new MOD3.ModifierStack( MOD3.LibraryThree, $scope.actualObject );
-			var s = THREE.Math.degToRad($scope.meshProperties.twistAxis.s);
-			var t = THREE.Math.degToRad($scope.meshProperties.twistAxis.t);
-
-			var normal = new THREE.Vector3(
-				Math.cos(s) * Math.sin(t),
-				Math.cos(t),
-				Math.sin(s) * Math.sin(t)
-			);
-
-			var centerPos = $scope.actualObject.position.clone();
-			var direction = normal.clone();
-			var distance = 100;
-
-			var startPos = new THREE.Vector3();
-			startPos.addVectors ( centerPos.clone(), direction.clone().multiplyScalar( distance ) );
-
-			var endPos = new THREE.Vector3();
-			endPos.addVectors ( centerPos.clone(), direction.clone().negate().multiplyScalar( distance ) );
-
-			//console.log(startPos,endPos);
-
-			var geometry = new THREE.Geometry();
-			geometry.vertices.push(startPos);
-			geometry.vertices.push(endPos);
-			var material = new THREE.LineDashedMaterial( {
-				color: 0x166F2E,
-				linewidth: 1,
-				scale: 1,
-				dashSize: 4,
-				gapSize: 4,
-			} );
-			
-			var line = new THREE.Line(geometry, material);
-			line.computeLineDistances();
-			line.name = "twistNormal";
-
-			
-
-			$scope.$parent.scene.add(line);
-
-			mod = new MOD3.Twist( 0 );
-			mod.vector.xyz[0] = normal.x;
-			mod.vector.xyz[1] = normal.y;
-			mod.vector.xyz[2] = normal.z;
-
-		
-        	mod.angle = THREE.Math.degToRad($scope.meshProperties.twistAngle);
-        	twister.addModifier( mod );
-        	twister.apply();
-
-        	$scope.actualObject.geometry.twist = {
-        		angle : $scope.meshProperties.twistAngle,
-        		s : $scope.meshProperties.twistAxis.s,
-        		t : $scope.meshProperties.twistAxis.t
-        	}
-
-        	$scope.$parent.updateWireframes($scope.actualObject);
-
-        	if($scope.actualObject.replicaMaster){
-        		_.each($scope.$parent.replicas[$scope.actualObject.name].replicas,function(replica){
-        			var twister = new MOD3.ModifierStack( MOD3.LibraryThree, replica );
-					var s = THREE.Math.degToRad($scope.meshProperties.twistAxis.s);
-					var t = THREE.Math.degToRad($scope.meshProperties.twistAxis.t);
-
-					var normal = new THREE.Vector3(
-						Math.cos(s) * Math.sin(t),
-						Math.cos(t),
-						Math.sin(s) * Math.sin(t)
-					);
-
-					mod = new MOD3.Twist( 0 );
-					mod.vector.xyz[0] = normal.x;
-					mod.vector.xyz[1] = normal.y;
-					mod.vector.xyz[2] = normal.z;
-
-				
-	            	mod.angle = THREE.Math.degToRad($scope.meshProperties.twistAngle);
-	            	twister.addModifier( mod );
-	            	twister.apply();
-	            	$scope.$parent.updateWireframes(replica);
-        		})
-        	}
-		}
-
-		if($scope.meshProperties.taped){
-			//$scope.$parent.twisters[$scope.actualObject.name] = new MOD3.ModifierStack( MOD3.LibraryThree, $scope.actualObject );
-			if(!twister){
-				var twister = new MOD3.ModifierStack( MOD3.LibraryThree, $scope.actualObject );
-			}
-
-			var normal = new THREE.Vector3(
-				$scope.$parent.taperNormals[$scope.meshProperties.taperNormal][0],
-				$scope.$parent.taperNormals[$scope.meshProperties.taperNormal][1],
-				$scope.$parent.taperNormals[$scope.meshProperties.taperNormal][2]
-			);
-
-			
-
-			var centerPos = $scope.actualObject.position.clone();
-			var direction = normal.clone();
-			var distance = 100;
-			
-			centerPos.y = (twister.modifiable.minY + centerPos.y) + ($scope.meshProperties.bendOffset * twister.modifiable.height);
-			
-			var startPos = new THREE.Vector3();
-			startPos.addVectors ( centerPos.clone(), direction.clone().multiplyScalar( distance ) );
-
-			var endPos = new THREE.Vector3();
-			endPos.addVectors ( centerPos.clone(), direction.clone().negate().multiplyScalar( distance ) );
-
-			//console.log(startPos,endPos);
-
-			var geometry = new THREE.Geometry();
-			geometry.vertices.push(startPos);
-			geometry.vertices.push(endPos);
-			var material = new THREE.LineDashedMaterial( {
-				color: 0xE67E22,
-				linewidth: 1,
-				scale: 1,
-				dashSize: 2,
-				gapSize: 2,
-			} );
-			
-			var line = new THREE.Line(geometry, material);
-			line.name = "taperNormal";
-			line.computeLineDistances();
-
-			$scope.$parent.scene.add(line);
-
-			mod = new MOD3.Taper(0);
-			//mod.angle = THREE.Math.degToRad($scope.meshProperties.bendAngle);
-			mod.force = $scope.meshProperties.taperForce;
-			mod.power = $scope.meshProperties.taperPower;
-
-			mod.vector.xyz[0] = $scope.$parent.taperDimensions[$scope.meshProperties.taperDimensions][0];
-			mod.vector.xyz[1] = $scope.$parent.taperDimensions[$scope.meshProperties.taperDimensions][1];
-			mod.vector.xyz[2] = $scope.$parent.taperDimensions[$scope.meshProperties.taperDimensions][2];
-
-			mod.vector2.xyz[0] = $scope.$parent.taperNormals[$scope.meshProperties.taperNormal][0];
-			mod.vector2.xyz[1] = $scope.$parent.taperNormals[$scope.meshProperties.taperNormal][1];
-			mod.vector2.xyz[2] = $scope.$parent.taperNormals[$scope.meshProperties.taperNormal][2];
-
-			//mod.offset = $scope.meshProperties.bendOffset;
-			//mod.constraint = 0;
-			
-			twister.addModifier( mod );
-        	twister.apply();
-
-        	$scope.actualObject.geometry.taper = {
-        		taperForce : $scope.meshProperties.taperForce,
-        		taperPower : $scope.meshProperties.taperPower,
-        		taperNormal : $scope.meshProperties.taperNormal,
-        		taperDimensions : $scope.meshProperties.taperDimensions,
-        	}
-
-        	$scope.$parent.updateWireframes($scope.actualObject);
-
-        	if($scope.actualObject.replicaMaster){
-        		_.each($scope.$parent.replicas[$scope.actualObject.name].replicas,function(replica){
-        			var twister = new MOD3.ModifierStack( MOD3.LibraryThree, replica );
-					
-					mod = new MOD3.Taper(0);
-					//mod.angle = THREE.Math.degToRad($scope.meshProperties.bendAngle);
-					mod.force = $scope.meshProperties.taperForce;
-					/*mod.offset = $scope.meshProperties.bendOffset;
-					mod.constraint = 0;*/
-
-	            	twister.addModifier( mod );
-	            	twister.apply();
-	            	$scope.$parent.updateWireframes(replica);
-        		})
-        	}
-		}
-
-		if($scope.meshProperties.bended){
-			//$scope.$parent.twisters[$scope.actualObject.name] = new MOD3.ModifierStack( MOD3.LibraryThree, $scope.actualObject );
-			if(!twister){
-				var twister = new MOD3.ModifierStack( MOD3.LibraryThree, $scope.actualObject );
-			}
-			
-			var s = 0;
-			var t = THREE.Math.degToRad(-$scope.meshProperties.bendAngle);
-
-			var normal = new THREE.Vector3(
-				Math.cos(s) * Math.sin(t),
-				Math.sin(s) * Math.sin(t),
-				Math.cos(t)
-			);
-
-			
-
-			var centerPos = $scope.actualObject.position.clone();
-			var direction = normal.clone();
-			var distance = 100;
-			
-			centerPos.y = (twister.modifiable.minY + centerPos.y) + ($scope.meshProperties.bendOffset * twister.modifiable.height);
-			
-			var startPos = new THREE.Vector3();
-			startPos.addVectors ( centerPos.clone(), direction.clone().multiplyScalar( distance ) );
-
-			var endPos = new THREE.Vector3();
-			endPos.addVectors ( centerPos.clone(), direction.clone().negate().multiplyScalar( distance ) );
-
-			//console.log(startPos,endPos);
-
-			var geometry = new THREE.Geometry();
-			geometry.vertices.push(startPos);
-			geometry.vertices.push(endPos);
-			var material = new THREE.LineDashedMaterial( {
-				color: 0x00a5b6,
-				linewidth: 1,
-				scale: 1,
-				dashSize: 3,
-				gapSize: 3,
-			} );
-			
-			var line = new THREE.Line(geometry, material);
-			line.name = "bendNormal";
-			line.computeLineDistances();
-
-			$scope.$parent.scene.add(line);
-
-			mod = new MOD3.Bend();
-			mod.angle = THREE.Math.degToRad($scope.meshProperties.bendAngle);
-			mod.force = $scope.meshProperties.bendForce;
-			mod.offset = $scope.meshProperties.bendOffset;
-			mod.constraint = 0;
-			
-			twister.addModifier( mod );
-        	twister.apply();
-
-        	$scope.actualObject.geometry.bend = {
-        		angle : $scope.meshProperties.bendAngle,
-        		force : $scope.meshProperties.bendForce,
-        		offset : $scope.meshProperties.bendOffset
-        	}
-
-        	$scope.$parent.updateWireframes($scope.actualObject);
-
-        	if($scope.actualObject.replicaMaster){
-        		_.each($scope.$parent.replicas[$scope.actualObject.name].replicas,function(replica){
-        			var twister = new MOD3.ModifierStack( MOD3.LibraryThree, replica );
-					
-					mod = new MOD3.Bend();
-					mod.angle = THREE.Math.degToRad($scope.meshProperties.bendAngle);
-					mod.force = $scope.meshProperties.bendForce;
-					mod.offset = $scope.meshProperties.bendOffset;
-					mod.constraint = 0;
-
-	            	twister.addModifier( mod );
-	            	twister.apply();
-	            	$scope.$parent.updateWireframes(replica);
-        		})
-        	}
-		}
-
-		if($scope.actualObject && THREE.ScholafabraLogoGeometry.invalidateBooleanBody){
-			THREE.ScholafabraLogoGeometry.invalidateBooleanBody($scope.actualObject.geometry);
-		}
+		var asked = askedDeformations(), names = Object.keys(asked);
+		mesh.geometry = _.extend($scope.$parent.cloneGeometry($scope.originalGeometry), asked);
+		showAxes(mesh, names.length ? [{names: names, place: mesh.transformations.length, measures: $scope.$parent.deformMesh(mesh, names)}] : []);
+		$scope.$parent.updateWireframes(mesh);
+		if(mesh.replicaMaster) $scope.$parent.placeReplicas(mesh.name);
 	}
 	
 	var drawingSettings = null;
@@ -631,11 +420,13 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 
 	function alignDrawingFrame(geometry){
 		if($scope.originalGeometry.shapeCenter && geometry.splineVertices) return;
-		// Determine which axes were centered before the saved geometric transforms.
+		// Determine which axes were centered before the saved geometric transforms. A deformation hides it: the drawing
+		// keeps the center it had before.
 		var inverse = new THREE.Matrix4().getInverse(drawingSettings.frame);
-		var previous = new THREE.Box3().setFromPoints($scope.originalGeometry.vertices.map(function(vertex){
-			return vertex.clone().applyMatrix4(inverse);
-		})).getCenter(new THREE.Vector3());
+		var previous = $scope.originalGeometry.drawingCenter ? new THREE.Vector3().fromArray($scope.originalGeometry.drawingCenter) :
+			new THREE.Box3().setFromPoints($scope.originalGeometry.vertices.map(function(vertex){
+				return vertex.clone().applyMatrix4(inverse);
+			})).getCenter(new THREE.Vector3());
 		geometry.computeBoundingBox();
 		var center = geometry.boundingBox.getCenter(new THREE.Vector3());
 		var offset = new THREE.Vector3();
@@ -703,8 +494,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 				angular.extend({}, geometry.parameters, {showLettering: null})
 			);
 
-		var rounded = $scope.meshProperties.roundSize > 0 && $scope.$parent.checkRoundable(geometry.type);
-		var beforeRounding = rounded ? $scope.$parent.placeOfRounding(mesh, $scope.meshProperties.roundSize) : mesh.transformations.length;
+		askChanges(mesh, geometry);
 
 		var previousWorkerGeometry = geometry.canonicalDirectWorker ? mesh.geometry : null;
         if(!previousWorkerGeometry) mesh.geometry.dispose();
@@ -772,16 +562,10 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		);
 
 		//applico le trasformazioni passate
-		function transform(matrix){
-			mesh.updateMatrix();
-			mesh.geometry.applyMatrix( matrix );
+		var deformed = $scope.$parent.remakeMesh(mesh, mesh.transformations);
+		if(THREE.ScholafabraLogoGeometry.invalidateBooleanBody){
+			THREE.ScholafabraLogoGeometry.invalidateBooleanBody(mesh.geometry);
 		}
-		mesh.transformations.slice(0, beforeRounding).forEach(transform);
-
-		$scope.twistBendTape();
-
-		if(rounded) $scope.$parent.roundMesh(mesh,$scope.meshProperties.roundSize,$scope.meshProperties.roundPrecision,beforeRounding);
-		mesh.transformations.slice(beforeRounding).forEach(transform);
 		
 		//applico una eventuale rotazione aggiuntiva
 		var diffRotation = new THREE.Euler(
@@ -802,9 +586,10 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		mesh.updateMatrix();
 		mesh.geometry.applyMatrix( rotationMatrix );
 
-		// The angles typed in one visit make a single transformation.
+		// The angles typed in one visit make a single transformation, unless the shape was changed between them.
 		if(!rotationMatrix.equals(new THREE.Matrix4())){
-			if(mesh.transformations.length == (drawing ? drawingSettings.transformationsCount : mesh.transformationsCount)){
+			var kept = Math.max(drawing ? drawingSettings.transformationsCount : mesh.transformationsCount, $scope.$parent.lastPlace(mesh.geometry));
+			if(mesh.transformations.length == kept){
 				mesh.transformations.push(rotationMatrix);			
 			}else{
 				mesh.transformations[mesh.transformations.length-1].premultiply(rotationMatrix);			
@@ -1005,6 +790,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 
 
 		}
+		if(mesh === $scope.actualObject) showAxes(mesh, deformed);
 		// Worker client disposes the previous geometry only after this publication returns.
         $scope.$parent.render();
     }

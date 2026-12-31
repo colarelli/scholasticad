@@ -74,6 +74,8 @@ test('the angles typed in one visit turn the solid once', {timeout: 120_000}, as
     };
     for (const kind of ['Text', 'Dodecahedron', 'Points', 'Freehand', 'Revolution']) {
         await check('turned twice', kind, [[tilted, both]], [turn([30, 0, 0], [0, 40, 0])]);
+        await check('and then deformed', kind, [[tilted, both], twist], [turn([30, 0, 0], [0, 40, 0]), twist]);
+        await check('deformed in between', kind, [[tilted, twist, both, seeThrough]], [turn([30, 0, 0]), twist, turn([0, 40, 0])]);
     }
     assert.deepEqual(wrong, {});
 

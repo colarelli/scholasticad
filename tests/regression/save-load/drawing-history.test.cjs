@@ -86,7 +86,9 @@ sections(context, cad, [
     '$scope.measurementState =', '$scope.canConvertMeasurementTool =', '$scope.convertMeasurementTool =',
     'function cloneSerializableMatrix4(', 'function isIdentityMatrix4(', 'function sanitizeSerializedTransformations(',
     'function syncRawTransformFromObject(', 'function getSafeObjectColor(',
-    'function colorFromSerializedHex(', 'function roundWhenDue(', 'function restoreBooledChildTransformations(', 'function hydrateBooledChildrenFromSerialized(',
+    'function colorFromSerializedHex(', 'function deformationsOf(', '$scope.remakeMesh =', 'function savedPlace(',
+    'function saveDeformations(', 'function restoreShapeChanges(', 'function restoreBooledChildTransformations(',
+    'function hydrateBooledChildrenFromSerialized(',
     '$scope.scanChildrenForSave =', '$scope.findChildInSerializedObj =', '$scope.walkChildren =',
     '$scope.isDeformed =', '$scope.hasLatheSource =', '$scope.canEditLatheSource =', '$scope.matchesLatheSource =', '$scope.isChildOfBooled ='
 ]);

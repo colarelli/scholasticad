@@ -6130,7 +6130,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 					}
 
 					if(toScan[o].geometry.hasOwnProperty("roundAfterTransformations")){
-						serializedObj.roundAfterTransformations = savedPlaceOfRounding(toScan[o]);
+						serializedObj.roundAfterTransformations = savedPlace(toScan[o], "round");
 						serializedObj.object.roundAfterTransformations = serializedObj.roundAfterTransformations;
 					}
 
@@ -6151,20 +6151,8 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 						serializedObj.object.replicaModel = superClone($scope.replicas[toScan[o].name].model);
 					}
 
-					if(toScan[o].geometry.hasOwnProperty("twist")){
-						serializedObj.twist = toScan[o].geometry.twist;
-						serializedObj.object.twist = toScan[o].geometry.twist;
-					}
-
-					if(toScan[o].geometry.hasOwnProperty("bend")){
-						serializedObj.bend = toScan[o].geometry.bend;
-						serializedObj.object.bend = toScan[o].geometry.bend;
-					}
-
-					if(toScan[o].geometry.hasOwnProperty("taper")){
-						serializedObj.taper = toScan[o].geometry.taper;
-						serializedObj.object.taper = toScan[o].geometry.taper;
-					}
+					saveDeformations(toScan[o], serializedObj);
+					saveDeformations(toScan[o], serializedObj.object);
 
 					// Salva i parametri specifici per geometrie spline (tracciato a punti)
 					if(toScan[o].geometry.hasOwnProperty("splineVertices")){
@@ -10738,76 +10726,16 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			obj.material.opacity = 1;
 		}
 
-		// Final meshes serialize their current (already deformed) vertices. Keep
-		// modifier metadata, but only replay against reconstructible source geometry.
-		// This also handles historical records without introducing a data migration.
-		var replayLoadedModifiers = !preserveLoadedMesh && !preserveLogoSnapshot && !!(obj.geometry.parameters || obj.geometry.textParams ||
-			obj.geometry.slicesSources || obj.geometry.shapeSources);
-		if(!preserveDrawingSnapshot){
-			if(twist != null){ obj.geometry.twist = twist; }
-			if(taper != null){ obj.geometry.taper = taper; }
-			if(bend != null){ obj.geometry.bend = bend; }
-		}
-		if(replayLoadedModifiers && twist != null){
-			var twister = new MOD3.ModifierStack( MOD3.LibraryThree, obj );
-			var s = THREE.Math.degToRad(obj.geometry.twist.s);
-			var t = THREE.Math.degToRad(obj.geometry.twist.t);
+		var savedTransformations = [serializedObj.transformations, serializedObj.object?.transformations].find(Array.isArray) || [];
+		savedTransformations = savedTransformations.map(cloneSerializableMatrix4).filter(Boolean);
 
-			var normal = new THREE.Vector3(
-				Math.cos(s) * Math.sin(t),
-				Math.cos(t),
-				Math.sin(s) * Math.sin(t)
-			);
-
-			
-			mod = new MOD3.Twist( 0 );
-			mod.vector.xyz[0] = normal.x;
-			mod.vector.xyz[1] = normal.y;
-			mod.vector.xyz[2] = normal.z;
-
-				
-	        mod.angle = THREE.Math.degToRad(obj.geometry.twist.angle);
-	        twister.addModifier( mod );
-	        twister.apply();
-		}
-
-		if(replayLoadedModifiers && taper != null){
-			obj.geometry.taper = taper;
-
-			if(!twister){
-				var twister = new MOD3.ModifierStack( MOD3.LibraryThree, obj );
-			}
-			mod = new MOD3.Taper(0);
-			mod.force = obj.geometry.taper.taperForce;
-			mod.power = obj.geometry.taper.taperPower;
-
-			mod.vector.xyz[0] = $scope.taperDimensions[obj.geometry.taper.taperDimensions][0];
-			mod.vector.xyz[1] = $scope.taperDimensions[obj.geometry.taper.taperDimensions][1];
-			mod.vector.xyz[2] = $scope.taperDimensions[obj.geometry.taper.taperDimensions][2];
-
-			mod.vector2.xyz[0] = $scope.taperNormals[obj.geometry.taper.taperNormal][0];
-			mod.vector2.xyz[1] = $scope.taperNormals[obj.geometry.taper.taperNormal][1];
-			mod.vector2.xyz[2] = $scope.taperNormals[obj.geometry.taper.taperNormal][2];
-	        
-	        twister.addModifier( mod );
-	        twister.apply();
-		}
-
-		if(replayLoadedModifiers && bend != null){
-			obj.geometry.bend = bend;
-
-			if(!twister){
-				var twister = new MOD3.ModifierStack( MOD3.LibraryThree, obj );
-			}
-			mod = new MOD3.Bend();
-			mod.angle = THREE.Math.degToRad(obj.geometry.bend.angle);
-			mod.force = obj.geometry.bend.force;
-			mod.offset = obj.geometry.bend.offset;
-			mod.constraint = 0;
-	        
-	        twister.addModifier( mod );
-	        twister.apply();
-		}
+		// A final mesh is saved as it is seen, already deformed, and only keeps the values. What has a recipe is deformed
+		// again with its transformations. A project saved before 2.7.2 does not say when: there the deformations come first,
+		// and last where the mesh was final.
+		var hasRecipe = !!(obj.geometry.parameters || obj.geometry.textParams || obj.geometry.slicesSources || obj.geometry.shapeSources);
+		var isFinalMesh = preserveLoadedMesh || preserveLogoSnapshot;
+		restoreShapeChanges(obj.geometry, serializedObj, savedTransformations.length,
+			isFinalMesh ? savedTransformations.length : hasRecipe ? 0 : undefined);
 
 		if(THREE.ScholafabraLogoGeometry.invalidateBooleanBody){
 			THREE.ScholafabraLogoGeometry.invalidateBooleanBody(obj.geometry);
@@ -11097,14 +11025,8 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			obj.geometry.type != "BooledGeometry"
 		){	
 			//riapplico tutte le trasformazioni
-			obj.transformations = [];
-			var serializedTransformations = (serializedObj.transformations && Array.isArray(serializedObj.transformations))
-				? serializedObj.transformations
-				: ((serializedObj.object && serializedObj.object.transformations && Array.isArray(serializedObj.object.transformations))
-					? serializedObj.object.transformations
-					: []);
+			obj.transformations = savedTransformations;
 
-			// Controlla che transformations non sia null o undefined.
 			// Le Geometry con data.vertices sono gia' serializzate/bakeate; le geometrie
 			// parametriche (es. BoxGeometry) devono invece replayare transformations[].
 			var serializedGeometry = null;
@@ -11130,23 +11052,9 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			);
 			// Ruler was regenerated from parameters above: its serialized vertex
 			// snapshot is no longer the loaded geometry and must not suppress replay.
-			var shouldReplaySerializedTransformationsOnLoad = !preserveLoadedMesh && !preserveLogoSnapshot && (isScholafabra || isSimpleRuler || regeneratedSetSquareGeometryOnLoad || !serializedGeometryIsBaked);
-			if(shouldReplaySerializedTransformationsOnLoad) roundWhenDue(obj, serializedObj);
-			if(serializedTransformations.length > 0){
-				_.each(serializedTransformations,function(matrix){
-					var transformationMatrix = cloneSerializableMatrix4(matrix);
-					if(!transformationMatrix){
-						return;
-					}
-					obj.transformations.push(transformationMatrix);
-					if(shouldReplaySerializedTransformationsOnLoad){
-						obj.updateMatrix();
-						obj.geometry.applyMatrix( transformationMatrix );
-						roundWhenDue(obj, serializedObj);
-					}
-				});
-			}
-			if(!preserveLoadedMesh && !preserveLogoSnapshot){
+			var regenerated = isScholafabra || isSimpleRuler || regeneratedSetSquareGeometryOnLoad;
+			if(!isFinalMesh){
+				$scope.remakeMesh(obj, regenerated || !serializedGeometryIsBaked ? obj.transformations : []);
 				obj.rotation.set( 0, 0, 0 );
 				obj.scale.set( 1, 1, 1 );
 			}
@@ -12659,23 +12567,121 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		return mesh;
 	}
 
-	// The same rounding stays in its place. A new one goes before the last turns: they do not change the solid.
-	$scope.placeOfRounding = function(mesh, size){
+	// Twist, taper and bend measure the solid along the axes too, and each has its place. These are the ones that a solid
+	// or its record holds, in the order in which those with the same place are made.
+	function deformationsOf(source){
+		return ["twist", "taper", "bend"].filter(function(name){ return source[name]; });
+	}
+
+	// The line around which a solid is twisted or bent, or towards which it narrows.
+	$scope.axisOfDeformation = function(name, values){
+		if(name === "taper") return new THREE.Vector3().fromArray($scope.taperNormals[values.taperNormal]);
+		if(name === "bend"){
+			var angle = THREE.Math.degToRad(-values.angle);
+			return new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle));
+		}
+		var s = THREE.Math.degToRad(values.s), t = THREE.Math.degToRad(values.t);
+		return new THREE.Vector3(Math.cos(s) * Math.sin(t), Math.cos(t), Math.sin(s) * Math.sin(t));
+	};
+
+	// Makes some deformations on the solid as it is now. Gives back the measures they started from.
+	$scope.deformMesh = function(mesh, names){
+		if(typeof ScholastiCADGeometryAuthority !== 'undefined'){
+			ScholastiCADGeometryAuthority.assertLegacyMutation(mesh, 'MOD3');
+		}
+		var stack = new MOD3.ModifierStack(MOD3.LibraryThree, mesh);
+		names.forEach(function(name){
+			var values = mesh.geometry[name], modifier;
+			if(name === "twist"){
+				modifier = new MOD3.Twist(0);
+				modifier.angle = THREE.Math.degToRad(values.angle);
+				modifier.vector.xyz.set($scope.axisOfDeformation(name, values).toArray());
+			}else if(name === "taper"){
+				modifier = new MOD3.Taper(0);
+				modifier.force = values.taperForce;
+				modifier.power = values.taperPower;
+				modifier.vector.xyz.set($scope.taperDimensions[values.taperDimensions]);
+				modifier.vector2.xyz.set($scope.taperNormals[values.taperNormal]);
+			}else{
+				modifier = new MOD3.Bend();
+				modifier.angle = THREE.Math.degToRad(values.angle);
+				modifier.force = values.force;
+				modifier.offset = values.offset;
+				modifier.constraint = 0;
+			}
+			stack.addModifier(modifier);
+		});
+		stack.apply();
+		return stack.modifiable;
+	};
+
+	// Makes a solid again from its recipe: the transformations one by one, and each change of shape in its place.
+	// What does nothing is skipped, as it is not in the file.
+	$scope.remakeMesh = function(mesh, transformations){
+		var deformed = [];
+		for(var done = 0; done <= transformations.length; done++){
+			var matrix = transformations[done - 1];
+			if(matrix && !isIdentityMatrix4(matrix)) mesh.geometry.applyMatrix(matrix);
+			var names = deformationsOf(mesh.geometry).filter(function(name){
+				return mesh.geometry[name + "AfterTransformations"] === done;
+			});
+			if(names.length) deformed.push({names: names, place: done, measures: $scope.deformMesh(mesh, names)});
+			if(mesh.geometry.roundAfterTransformations === done){
+				$scope.roundMesh(mesh, mesh.geometry.roundSize, mesh.geometry.roundPrecision, done);
+			}
+		}
+		return deformed;
+	};
+
+	// How many transformations come before the last change of shape.
+	$scope.lastPlace = function(geometry){
+		return Math.max.apply(null, ["twist", "taper", "bend", "round"].map(function(name){
+			return geometry[name + "AfterTransformations"] || 0;
+		}));
+	};
+
+	// The same rounding stays in its place. A new one goes before the last turns, which do not change the solid, but
+	// after the deformations.
+	$scope.placeOfRounding = function(mesh, size, geometry){
 		if(Number(mesh.geometry.roundSize) === Number(size)) return mesh.geometry.roundAfterTransformations;
-		return _.findLastIndex(mesh.transformations, function(matrix){
+		return Math.max($scope.lastPlace(geometry), _.findLastIndex(mesh.transformations, function(matrix){
 			return !isIdentityMatrix4(matrix.clone().multiply(matrix.clone().transpose()));
-		}) + 1;
+		}) + 1);
 	};
 
 	// Transformations that do nothing are not saved, and so not counted.
-	function savedPlaceOfRounding(object){
-		return sanitizeSerializedTransformations((object.transformations || []).slice(0, object.geometry.roundAfterTransformations)).length;
+	function savedPlace(object, change){
+		return sanitizeSerializedTransformations((object.transformations || []).slice(0, object.geometry[change + "AfterTransformations"])).length;
 	}
 
-	// To be called while the saved transformations are made again. A place that makes no sense is never reached.
-	function roundWhenDue(mesh, record){
-		if(record.roundAfterTransformations === mesh.transformations.length && $scope.checkRoundable(mesh.geometry.type)){
-			$scope.roundMesh(mesh, record.roundSize, record.roundPrecision, record.roundAfterTransformations);
+	function saveDeformations(object, record){
+		deformationsOf(object.geometry).forEach(function(name){
+			record[name] = object.geometry[name];
+			if(object.geometry.hasOwnProperty(name + "AfterTransformations")){
+				record[name + "AfterTransformations"] = savedPlace(object, name);
+			}
+		});
+		if(object.geometry.drawingCenter) record.drawingCenter = object.geometry.drawingCenter;
+	}
+
+	// Gives the changes of shape in a record back to the geometry. A place that makes no sense is as none. Without one a
+	// rounding is not made here but last, and a deformation takes the place given.
+	function restoreShapeChanges(geometry, record, count, unplaced){
+		function placeOf(change){
+			var place = record[change + "AfterTransformations"];
+			return Number.isInteger(place) && place >= 0 && place <= count ? place : undefined;
+		}
+		deformationsOf(record).forEach(function(name){
+			var place = placeOf(name) ?? unplaced;
+			geometry[name] = record[name];
+			if(place !== undefined) geometry[name + "AfterTransformations"] = place;
+		});
+		var center = record.drawingCenter;
+		if(Array.isArray(center) && center.length === 3 && center.every(Number.isFinite)) geometry.drawingCenter = center;
+		if(placeOf("round") !== undefined && $scope.checkRoundable(geometry.type)){
+			geometry.roundSize = record.roundSize;
+			geometry.roundPrecision = record.roundPrecision;
+			geometry.roundAfterTransformations = record.roundAfterTransformations;
 		}
 	}
 	
@@ -13361,23 +13367,14 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	function restoreBooledChildTransformations(child, serializedChild){
 		if(child._scholastiCADBooledChildTransformationsHydrated) return;
 		child._scholastiCADBooledChildTransformationsHydrated = true;
-		child.transformations = [];
+		child.transformations = _.map(serializedChild.transformations, cloneSerializableMatrix4).filter(Boolean);
 
 		// Preserve the existing isometry exception when the record has no clear provenance.
 		var isometry = child.geometry.type === "BooledGeometry" &&
 			(serializedChild._isometrieMerge || (serializedChild._isometrieParts || []).length > 0 ||
 				(serializedChild._isometriePartsSerialized || []).length > 0);
-		var replay = !isometry && !THREE.ObjectLoader.isFinalLoadedGeometry(child.geometry);
-		if(replay) roundWhenDue(child, serializedChild);
-		_.each(serializedChild.transformations || [], function(matrixLike){
-			var matrix = cloneSerializableMatrix4(matrixLike);
-			if(!matrix) return;
-			child.transformations.push(matrix);
-			if(replay){
-				child.geometry.applyMatrix(matrix);
-				roundWhenDue(child, serializedChild);
-			}
-		});
+		restoreShapeChanges(child.geometry, serializedChild, child.transformations.length);
+		if(!isometry && !THREE.ObjectLoader.isFinalLoadedGeometry(child.geometry)) $scope.remakeMesh(child, child.transformations);
 	}
 
 	function hydrateBooledChildrenFromSerialized(parsedObj, serializedObj, drawingGeometry){
@@ -13566,7 +13563,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			}
 
 			if(realObj.geometry && realObj.geometry.hasOwnProperty("roundAfterTransformations")){
-				child.roundAfterTransformations = savedPlaceOfRounding(realObj);
+				child.roundAfterTransformations = savedPlace(realObj, "round");
 			}
 
 			// Salva parametri SimpleRulerGeometry per i figli delle booleane
