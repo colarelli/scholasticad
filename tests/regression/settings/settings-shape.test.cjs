@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {after, before, beforeEach, test} = require('node:test');
-const {both, assertSame, compare, ...solids} = require('../solids-page.cjs');
+const {both, assertSame, compare, openFile, saveFile, shapes, ...solids} = require('../solids-page.cjs');
 
 const root = path.resolve(__dirname, '../../..');
 const {chromium} = require(require.resolve('@playwright/test', {
@@ -11,11 +11,36 @@ const {chromium} = require(require.resolve('@playwright/test', {
 }));
 const twist = {twisted: true, twistAngle: 20};
 const seeThrough = {opacity: 0.5};
+// One gesture for each angle: degrees and sizes.
+const turn = (...angles) => angles.map(degrees => [degrees, [1, 1, 1]]);
 let page;
 
 before(async () => { page = await solids.start(chromium); });
 beforeEach(() => page.evaluate(() => clear()));
 after(() => solids.stop());
+
+test('the angles typed in one visit turn the solid once', {timeout: 120_000}, async () => {
+    const wrong = {}, tilted = {rotation: {x: 30}}, both = {rotation: {y: 40}};
+    const check = async (title, kind, one, other) => {
+        const told = await compare(kind, one, other);
+        if (told) wrong[kind + ' ' + title] = told;
+    };
+    for (const kind of ['Text', 'Dodecahedron', 'Points', 'Freehand', 'Revolution']) {
+        await check('turned twice', kind, [[tilted, both]], [turn([30, 0, 0], [0, 40, 0])]);
+    }
+    assert.deepEqual(wrong, {});
+
+    await page.evaluate(() => clear());
+    await page.evaluate(async () => {
+        for (const kind of ['Text', 'Dodecahedron', 'Points']) {
+            await edit(await create(kind), {rotation: {x: 30}}, {rotation: {y: 40}}, {rotation: {z: 50}});
+        }
+    });
+    const now = await shapes(), file = await saveFile();
+    assert.deepEqual(JSON.parse(file).objects.map(solid => solid.transformations.length), [1, 1, 1]);
+    await openFile(file);
+    assertSame(await shapes(), now, 'the file opened again');
+});
 
 test('a drawing turned or deformed in Proprietà can still be drawn again', {timeout: 60_000}, async () => {
     const told = await page.evaluate(async twist => {

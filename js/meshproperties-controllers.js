@@ -802,12 +802,12 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		mesh.updateMatrix();
 		mesh.geometry.applyMatrix( rotationMatrix );
 
-		//crea un'unica matrice di trasfromazione e mettila in fondo all'array delle trasformazioni
+		// The angles typed in one visit make a single transformation.
 		if(!rotationMatrix.equals(new THREE.Matrix4())){
 			if(mesh.transformations.length == (drawing ? drawingSettings.transformationsCount : mesh.transformationsCount)){
 				mesh.transformations.push(rotationMatrix);			
 			}else{
-				mesh.transformations[mesh.transformations.length-1].multiply(rotationMatrix);			
+				mesh.transformations[mesh.transformations.length-1].premultiply(rotationMatrix);			
 			}
 		}
 
