@@ -1684,23 +1684,25 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 			bbox.min.sub($scope.actualObject.position);
 			bbox.max.sub($scope.actualObject.position);
 			var objHeight = bbox.max.y-bbox.min.y;
+			// What was done to a solid without a recipe is part of its shape now: it cannot be changed or taken away here.
+			var deformations = $scope.getDerivedMeshInspectorCapabilities(target).finalMesh ? {} : target.geometry;
 			$scope.meshProperties = {
 				type : $scope.actualObject.geometry.type,
 				color : "#"+$scope.actualObject.material.color.getHexString()+"",
 				opacity : $scope.actualObject.material.opacity,
 				wireframe : $scope.actualObject.material.wireframe,
 				edgesHelper : $scope.$parent.wireframes[$scope.actualObject.name]["visible"],
-				twisted : $scope.actualObject.geometry.hasOwnProperty("twist"),
+				twisted : !!deformations.twist,
 				twistAngle : 0,
 				twistAxis : {
 					s : 0,
 					t : 0
 				},
-				bended : $scope.actualObject.geometry.hasOwnProperty("bend"),
+				bended : !!deformations.bend,
 				bendAngle : 0,
 				bendForce : 0,
 				bendOffset : 0.5,
-				taped : $scope.actualObject.geometry.hasOwnProperty("taper"),
+				taped : !!deformations.taper,
 				taperForce : 0,
 				taperPower : 1,
 				taperNormal : "Z",

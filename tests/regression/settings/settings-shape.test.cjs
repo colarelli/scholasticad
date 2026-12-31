@@ -10,6 +10,8 @@ const {chromium} = require(require.resolve('@playwright/test', {
     paths: [root, path.resolve(root, '../scholasticad-engineering')]
 }));
 const twist = {twisted: true, twistAngle: 20};
+const taper = {taped: true, taperForce: 0.4};
+const bend = {bended: true, bendForce: 0.2};
 const seeThrough = {opacity: 0.5};
 // One gesture for each angle: degrees and sizes.
 const turn = (...angles) => angles.map(degrees => [degrees, [1, 1, 1]]);
@@ -18,6 +20,51 @@ let page;
 before(async () => { page = await solids.start(chromium); });
 beforeEach(() => page.evaluate(() => clear()));
 after(() => solids.stop());
+
+test('a solid without a recipe is deformed only when it is asked', {timeout: 90_000}, async () => {
+    await page.evaluate(async ({twist, taper, bend}) => {
+        const {createObject} = await import('/js/helpers/srelief-cad.mjs');
+        const parts = [await create('Cube'), await create('Cylinder')];
+        parts.forEach((part, i) => part.position.set(9 * i, 60, 500));
+        await edit(await join(...parts), twist);
+        await edit(await create('Imported'), taper);
+        await edit(await create('Hammered'), bend);
+        const relief = main.addObject(createObject(THREE, {provenance: {source: 'sample', view: 'global'},
+            mesh: {w: 4, h: 3, width: 40, depth: 30, base: 2, relief: 5, map: Float32Array.from({length: 12}, (_, i) => i / 11)}}));
+        relief.position.set(0, 60, 900);
+        relief.userData.title = 'Relief';
+        await edit(relief, twist);
+    }, {twist, taper, bend});
+    const now = await shapes();
+    assert.deepEqual(now.map(({title}) => title), ['union', 'Imported', 'Hammered', 'Relief']);
+    // Its shape is the one it has: the panel does not say how it came to it.
+    const asked = await page.evaluate(async () => {
+        const asked = [];
+        for (const solid of whole()) {
+            await openPanel(solid);
+            const {twisted, taped, bended} = panel().meshProperties;
+            asked.push(twisted || taped || bended);
+            await type({opacity: 0.5});
+            await closePanel();
+        }
+        return asked;
+    });
+    assert.deepEqual(asked, [false, false, false, false]);
+    assertSame(await shapes(), now, 'see-through');
+    await openFile(await saveFile());
+    assertSame(await shapes(), now, 'the file opened again');
+
+    // Another one is made on it, and while the panel is open the last values are the only ones.
+    const [once, twice] = await page.evaluate(async () => {
+        const [union] = whole(), before = main.cloneGeometry(union.geometry);
+        await edit(union, {taped: true, taperForce: 0.4});
+        const once = shapes([union]);
+        union.geometry = before;
+        await edit(union, {taped: true, taperForce: 0.2}, {taperForce: 0.4}, {opacity: 1});
+        return [once, shapes([union])];
+    });
+    assertSame(twice, once, 'typed again');
+});
 
 test('the angles typed in one visit turn the solid once', {timeout: 120_000}, async () => {
     const wrong = {}, tilted = {rotation: {x: 30}}, both = {rotation: {y: 40}};
