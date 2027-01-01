@@ -282,6 +282,8 @@ test('Positions written in Settings in Chrome', async t => {
         await write(page, 'x', '20');
         await close(page);
         await select(page);
+        // After the panel the view goes back by itself: on the way it would take the handle from under the pointer.
+        await page.waitForFunction(() => main.getCameraDestination().equals(main.camera.position));
         const written = await state(page);
         const [x, y] = await page.evaluate(() => {
             const picker = main.transformer.getGizmos().translate.pickers.children.find(({name}) => name === 'X');
