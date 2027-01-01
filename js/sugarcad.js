@@ -13625,12 +13625,17 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	//inizia l'animazione
 	$scope.startAnimation = function(){
 		if(cameraMotion) cameraMotion.keepLoop = true;
-		animate();
+		nextFrame();
+		// Not a step of the movement: taken in the middle of a press, it would bring the view further than what is on the screen.
+		$scope.render();
+	}
+	function nextFrame(){
+		window.cancelAnimationFrame($scope.animationframe);
+		$scope.animationframe = window.requestAnimationFrame( animate );
 	}
 	function animate(){
 		//$scope.togglePlane(false);
-		window.cancelAnimationFrame($scope.animationframe);
-		$scope.animationframe = window.requestAnimationFrame( animate );
+		nextFrame();
 		TWEEN.update();
 		$scope.render();	
 	}
@@ -16437,7 +16442,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		return !takenAt;
 	}
 
-	// With the panel open a click goes to the solid that was under the pointer at the press: by the release the view may have gone on.
+	// The view at the last press. A click goes to what was under the pointer then: by the release the view may have gone on.
 	var pressView = null;
 
 	//pressione del tasto sinistro del mouse / inizio tocco
@@ -16445,7 +16450,6 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		if($scope.showArchPanelFlag || $scope.showLinePanelFlag || $(event.target).closest("[data-open-arch], [data-open-line]").length) return;
 		if($scope.rendererCube && event.target === $scope.rendererCube.domElement) return;
         if($scope.insertMode && !$scope.newMesh && window.ScholastiCADSetSquareWorker?.csgEnabled) return;
-		pressView = $scope.activeContextualTool == "settings" ? $scope.camera.clone() : null;
 		if(
 			$(event.target).closest(".btn").length > 0 ||
 			$(event.target).hasClass("btn-group") || 
@@ -17810,7 +17814,10 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	$scope.resumeSceneEvents();
 	window.addEventListener( 'pointerdown', function(event){
 		// Every press is a new one, whatever became of the last. A second finger is not, nor the click a browser adds to a tap.
-		if(event.isPrimary) $scope.touchDown = false;
+		if(event.isPrimary){
+			$scope.touchDown = false;
+			pressView = $scope.camera && $scope.camera.clone(); // None while the page loads.
+		}
 		// The scene cancels the press of the mouse, so the last command pressed would keep the focus and Enter would repeat it.
 		var focused = document.activeElement;
 		if($(focused).is(barCommands) && !focused.contains(event.target)){

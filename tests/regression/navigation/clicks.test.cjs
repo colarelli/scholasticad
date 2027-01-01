@@ -51,8 +51,15 @@ async function boot(browser) {
         window.pause = time => new Promise(resolve => setTimeout(resolve, time));
         // The view moves only when the case says so: a slow computer changes nothing.
         const advance = TWEEN.update;
-        let ahead = 0;
-        TWEEN.update = () => !!TWEEN.getAll().length;
+        let ahead = 0, due = 0;
+        TWEEN.update = () => {
+            const time = due;
+            due = 0;
+            if (time) move(time);
+            return !!TWEEN.getAll().length;
+        };
+        // A computer that draws slowly: at the next press a step of the view is already due.
+        window.lag = time => window.addEventListener('pointerdown', () => { due = time; }, {capture: true, once: true});
         window.move = time => {
             ahead += time;
             advance.call(TWEEN, performance.now() + ahead);
@@ -121,6 +128,7 @@ async function boot(browser) {
 const look = page => page.evaluate(() => look());
 const upper = (page, index) => page.evaluate(index => upper(index), index);
 const beside = ([x, y], [right, down]) => [x + right, y + down];
+const far = ([x, y], [right, down]) => Math.hypot(x - right, y - down);
 
 async function devices(page) {
     const session = await page.context().newCDPSession(page);
@@ -197,6 +205,38 @@ test('Clicks in the scene in Chrome', async t => {
         });
     }
 
+    for (const device of both) await t.test(`a click with the ${device.name} chooses a solid when the computer draws slowly`, async () => {
+        await page.evaluate(() => build());
+        await ways['comes back from Properties']();
+        const {view} = await look(page);
+        await page.evaluate(() => lag(150));
+        await click(page, device, await upper(page, 1));
+        const after = await look(page);
+        assert.notDeepEqual(after.view, view, 'the view has moved meanwhile');
+        assert.deepEqual(after.chosen, [1]);
+    });
+
+    await t.test('with Shift held a click adds the solid that was under the pointer at the press', async () => {
+        await page.evaluate(() => build());
+        await ways['comes back from Properties']();
+        const point = await upper(page, 1);
+        await page.keyboard.down('Shift');
+        await click(page, mouse, point, {view: 1000});
+        await page.keyboard.up('Shift');
+        assert.ok(far(await upper(page, 1), point) > 60, 'the solid is no longer under the pointer');
+        assert.deepEqual((await look(page)).chosen, [0, 1]);
+    });
+
+    for (const device of both) await t.test(`a click with the ${device.name} on the empty plane leaves nothing chosen, even if a solid comes under the pointer`, async () => {
+        await page.evaluate(() => build());
+        const point = await upper(page, 1); // Where the solid will be again once the view has come back.
+        await ways['comes back from Properties']();
+        assert.ok(far(await upper(page, 1), point) > 60, 'the solid is elsewhere at the press');
+        await click(page, device, point, {view: 1000});
+        assert.ok(far(await upper(page, 1), point) < 5, 'the solid is under the pointer at the release');
+        assert.deepEqual((await look(page)).chosen, []);
+    });
+
     for (const device of both) await t.test(`Properties passes to the solid clicked with the ${device.name} while the view goes to the first`, async () => {
         await page.evaluate(async () => {
             await build();
@@ -205,8 +245,7 @@ test('Clicks in the scene in Chrome', async t => {
         });
         const point = await upper(page, 1);
         await click(page, device, point, {view: 400});
-        const now = await upper(page, 1);
-        assert.ok(Math.hypot(now[0] - point[0], now[1] - point[1]) > 60, 'the solid is no longer under the pointer');
+        assert.ok(far(await upper(page, 1), point) > 60, 'the solid is no longer under the pointer');
         assert.equal((await look(page)).open, 1);
     });
 
