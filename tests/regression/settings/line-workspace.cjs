@@ -101,7 +101,7 @@ async function open(page) {
 }
 
 async function at(page, xf, yf) {
-    const box = await page.locator('.line-viewport').boundingBox();
+    const box = await page.locator('#line-workspace .line-viewport').boundingBox();
     return [box.x + box.width * xf, box.y + box.height * yf];
 }
 
@@ -224,8 +224,8 @@ async function otherPlanes(page) {
         await page.locator('#line-plane').selectOption(plane);
         await page.locator('#line-elevation').fill(String(elevation));
         await page.locator('#line-height').fill('4');
-        await page.getByLabel('Aggancio alla griglia').uncheck();
-        await page.getByLabel('Vincolo ortogonale (Shift)').check();
+        await page.locator('#line-workspace').getByLabel('Aggancio alla griglia').uncheck();
+        await page.locator('#line-workspace').getByLabel('Vincolo ortogonale (Shift)').check();
         const first = await at(page, 0.373, 0.65);
         const last = await at(page, 0.557, 0.34);
         await page.mouse.click(...first);
@@ -361,8 +361,8 @@ async function twoSolids(page, size) {
     await capture(page, size + '-connettore');
     const visible = await lineState(page);
     assert.ok(visible.points.a[0] < -23 && visible.points.b[0] > 23);
-    await page.getByLabel('Mostra scena').uncheck();
-    await page.getByLabel('Mostra scena').check();
+    await page.locator('#line-workspace').getByLabel('Mostra scena').uncheck();
+    await page.locator('#line-workspace').getByLabel('Mostra scena').check();
     assert.deepEqual((await lineState(page)).draft.a, visible.draft.a);
     assert.equal((await lineState(page)).grid, visible.grid);
     await page.mouse.click(...b);
@@ -411,7 +411,7 @@ async function stencil(page, size) {
     }));
     await open(page);
     await page.locator('#line-elevation').fill('1');
-    const board = await page.locator('.line-viewport').boundingBox();
+    const board = await page.locator('#line-workspace .line-viewport').boundingBox();
     const scale = Math.min((board.width - 2) / Math.max(80, bounds.width + 24),
         (board.height - 2) / Math.max(58, bounds.height + 24), 64);
     const origin = await at(page, 0.5, 0.5);

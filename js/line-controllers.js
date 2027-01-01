@@ -5,36 +5,18 @@ sugarcadApp.controller('lineGeometryController', function ($scope, $element, $ti
     const Geometry = THREE.LineSolidGeometry;
     const panel = $element[0];
     const viewport = panel.querySelector('.line-viewport');
-    const draftCanvas = viewport.querySelector('canvas');
-    const context = draftCanvas.getContext('2d');
-    const projectionHost = viewport.querySelector('.line-projection');
+    const context = viewport.querySelector('canvas').getContext('2d');
     const accent = '#a04712';
     const axisColors = {X: '#39724a', Y: '#975521', Z: '#26717d'};
     // Match the top, front and right faces of the main ViewCube.
     const screenSigns = {XY: [1, -1], XZ: [1, 1], YZ: [-1, 1]};
-    const viewDistance = 400000;
     let session;
 
     $scope.minimum = Geometry.minimum;
     $scope.planes = Object.keys(Geometry.planes);
     $scope.normals = Geometry.planes;
 
-    function toScreen(point) {
-        const {center, scale, width, height} = session;
-        const [u, v] = screenSigns[$scope.draft.plane];
-        return [width / 2 + (point[0] - center[0]) * scale * u, height / 2 - (point[1] - center[1]) * scale * v];
-    }
-
-    function fromScreen(point) {
-        const {center, scale, width, height} = session;
-        const [u, v] = screenSigns[$scope.draft.plane];
-        return [center[0] + (point[0] - width / 2) / scale * u, center[1] - (point[1] - height / 2) / scale * v];
-    }
-
-    function pointerPosition(event) {
-        const bounds = viewport.getBoundingClientRect();
-        return [event.clientX - bounds.left - viewport.clientLeft, event.clientY - bounds.top - viewport.clientTop];
-    }
+    const toScreen = point => session.view.toScreen(point);
 
     function eligiblePoints() {
         const draft = $scope.draft;
@@ -72,14 +54,14 @@ sugarcadApp.controller('lineGeometryController', function ($scope, $element, $ti
     }
 
     function paintDraft() {
-        const {width, height} = session;
+        const {width, height} = session.view;
         const draft = $scope.draft;
         const {a, b} = eligiblePoints();
         const length = Geometry.lengthOf(a, b);
         const valid = Geometry.validDimensions(draft);
         $scope.length = length;
         $scope.points = {a, b};
-        $scope.canInsert = !!(session.renderer && !session.gesture && draft.b && valid && length >= Geometry.minimum);
+        $scope.canInsert = !!(!session.gesture && draft.b && valid && length >= Geometry.minimum);
         context.clearRect(0, 0, width, height);
         context.font = '600 13px sans-serif';
         const [originX, originY] = toScreen([0, 0]);
@@ -119,33 +101,6 @@ sugarcadApp.controller('lineGeometryController', function ($scope, $element, $ti
         marker(start, 'A', false);
     }
 
-    function renderView() {
-        if (!session?.renderer) return;
-        const {frame, camera, scale, width, height, center, renderer, scene, pixelRatio} = session;
-        const [originX, originY] = toScreen([0, 0]);
-        const minor = session.step * scale;
-        let major = minor * 10;
-        while (major < 18) major *= 10;
-        viewport.style.setProperty('--line-major', major + 'px');
-        viewport.style.setProperty('--line-minor', minor + 'px');
-        viewport.style.setProperty('--line-grid-position', originX + 'px ' + originY + 'px');
-        viewport.classList.toggle('line-grid-detailed', minor >= 5);
-
-        const focus = frame.u.clone().multiplyScalar(center[0]).addScaledVector(frame.v, center[1]);
-        const [uSign, vSign] = screenSigns[$scope.draft.plane];
-        camera.position.copy(focus).addScaledVector(frame.u.clone().cross(frame.v), viewDistance * uSign * vSign);
-        camera.up.copy(frame.v).multiplyScalar(vSign);
-        camera.lookAt(focus);
-        camera.left = -width / (2 * scale);
-        camera.right = -camera.left;
-        camera.top = height / (2 * scale);
-        camera.bottom = -camera.top;
-        camera.updateProjectionMatrix();
-        renderer.render(scene, camera);
-        context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-        paintDraft();
-    }
-
     function setCursor(position, shift) {
         const {gesture} = session;
         session.pointer = position;
@@ -153,7 +108,7 @@ sugarcadApp.controller('lineGeometryController', function ($scope, $element, $ti
         const draft = $scope.draft;
         const anchor = gesture?.endpoint === 'a' ? draft.b : draft.a;
         session.cursor = position && !$scope.panMode
-            ? Geometry.constrain(fromScreen(position), anchor, $scope.options.snap ? session.step : 0,
+            ? Geometry.constrain(session.view.fromScreen(position), anchor, $scope.options.snap ? session.step : 0,
                 $scope.options.orthogonal || shift)
             : null;
         paintDraft();
@@ -161,62 +116,14 @@ sugarcadApp.controller('lineGeometryController', function ($scope, $element, $ti
     }
 
     function fitView() {
-        const {width, height, frame, references} = session;
-        const {a, b, width: thickness} = $scope.draft;
-        const bounds = new THREE.Box2();
-        if ($scope.options.scene) {
-            for (const reference of references.references) {
-                const box = new THREE.Box3().setFromObject(reference);
-                if (box.isEmpty()) continue;
-                const u = [box.min.dot(frame.u), box.max.dot(frame.u)];
-                const v = [box.min.dot(frame.v), box.max.dot(frame.v)];
-                bounds.expandByPoint(new THREE.Vector2(Math.min(...u), Math.min(...v)));
-                bounds.expandByPoint(new THREE.Vector2(Math.max(...u), Math.max(...v)));
-            }
-        }
-        const padding = Number.isFinite(thickness) ? thickness / 2 : 0;
-        for (const point of [a, b].filter(Boolean)) {
-            bounds.expandByPoint(new THREE.Vector2(point[0] - padding, point[1] - padding));
-            bounds.expandByPoint(new THREE.Vector2(point[0] + padding, point[1] + padding));
-        }
-        const center = bounds.getCenter(new THREE.Vector2());
-        const size = bounds.getSize(new THREE.Vector2());
-        session.center = center.toArray();
-        session.scale = Math.min(width / Math.max(80, size.x + 24), height / Math.max(58, size.y + 24), 64);
-        renderView();
-    }
-
-    function resize() {
-        const {clientWidth: width, clientHeight: height} = viewport;
-        if (!width || !height || !session.renderer) return;
-        const first = !session.width;
-        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-        Object.assign(session, {width, height, pixelRatio});
-        draftCanvas.width = width * pixelRatio;
-        draftCanvas.height = height * pixelRatio;
-        session.renderer.setPixelRatio(pixelRatio);
-        session.renderer.setSize(width, height, false);
-        if (first) fitView();
-        else renderView();
+        const {a, b, width} = $scope.draft;
+        session.view.fit([a, b].filter(Boolean), Number.isFinite(width) ? width / 2 : 0);
     }
 
     function zoom(factor, point) {
-        if (!session?.renderer) return;
-        const before = point && fromScreen(point);
-        session.scale = Math.max(0.02, Math.min(256, session.scale * factor));
-        if (point) {
-            const after = fromScreen(point);
-            session.center = session.center.map((value, i) => value + before[i] - after[i]);
-        }
-        renderView();
+        if (!session?.view) return;
+        session.view.zoom(factor, point);
         setCursor(session.pointer, session.shift);
-    }
-
-    function pan(dx, dy) {
-        const [u, v] = screenSigns[$scope.draft.plane];
-        session.center[0] -= dx / session.scale * u;
-        session.center[1] += dy / session.scale * v;
-        renderView();
     }
 
     function bindViewport() {
@@ -227,12 +134,12 @@ sugarcadApp.controller('lineGeometryController', function ($scope, $element, $ti
         listen('contextmenu', event => event.preventDefault());
         listen('wheel', event => {
             event.preventDefault();
-            if (!session.gesture) zoom(Math.exp(-Math.sign(event.deltaY) * 0.16), pointerPosition(event));
+            if (!session.gesture) zoom(Math.exp(-Math.sign(event.deltaY) * 0.16), session.view.positionOf(event));
         }, {passive: false});
         listen('pointerdown', event => {
             if (session.gesture || event.button > 2) return;
             viewport.focus({preventScroll: true});
-            const start = pointerPosition(event);
+            const start = session.view.positionOf(event);
             const isPan = $scope.panMode || event.button !== 0;
             const draft = $scope.draft;
             const endpoint = !isPan && draft.b && ['a', 'b'].find(key => {
@@ -244,7 +151,7 @@ sugarcadApp.controller('lineGeometryController', function ($scope, $element, $ti
             setCursor(isPan ? null : start, event.shiftKey);
         });
         listen('pointermove', event => {
-            const position = pointerPosition(event);
+            const position = session.view.positionOf(event);
             const gesture = session.gesture;
             if (gesture) {
                 if (event.pointerId !== gesture.id) return;
@@ -252,7 +159,7 @@ sugarcadApp.controller('lineGeometryController', function ($scope, $element, $ti
                 gesture.last = position;
                 gesture.moved ||= Math.hypot(position[0] - gesture.start[0], position[1] - gesture.start[1]) > 4;
                 if (gesture.isPan) {
-                    pan(dx, dy);
+                    session.view.pan(dx, dy);
                     return;
                 }
                 gesture.moving = gesture.moved && !!gesture.endpoint;
@@ -262,10 +169,10 @@ sugarcadApp.controller('lineGeometryController', function ($scope, $element, $ti
         function finishPointer(event, commit) {
             const {gesture} = session;
             if (!gesture || event.pointerId !== gesture.id) return;
-            const position = pointerPosition(event);
+            const position = session.view.positionOf(event);
             gesture.moved ||= Math.hypot(position[0] - gesture.start[0], position[1] - gesture.start[1]) > 4;
             gesture.moving = gesture.moved && !!gesture.endpoint;
-            const inside = position[0] >= 0 && position[1] >= 0 && position[0] <= session.width && position[1] <= session.height;
+            const inside = position[0] >= 0 && position[1] >= 0 && position[0] <= session.view.width && position[1] <= session.view.height;
             const draft = $scope.draft;
             if (commit && !gesture.isPan && (inside || gesture.moving)) {
                 setCursor(position, event.shiftKey);
@@ -294,37 +201,23 @@ sugarcadApp.controller('lineGeometryController', function ($scope, $element, $ti
 
     function start(active) {
         if (session !== active) return;
+        const {mesh, geometry, step} = active, {plane} = $scope.draft;
+        let view;
         try {
-            active.renderer = new THREE.WebGLRenderer({alpha: true, antialias: true});
+            view = new THREE.PlanView(viewport, {frame: Geometry.basis(plane), signs: screenSigns[plane], step, paint: paintDraft});
         } catch (error) {
             $scope.previewUnavailable = true;
             return;
         }
-        projectionHost.append(active.renderer.domElement);
-        active.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 2 * viewDistance);
-        active.scene = new THREE.Scene();
-        active.scene.add(new THREE.AmbientLight(0xffffff, 1));
-        const referenceGroup = new THREE.Group();
-        active.scene.add(referenceGroup);
-        if (active.mesh) {
+        active.view = view;
+        if (mesh) {
             // Express the reference scene in the original construction coordinates.
-            const {mesh, geometry} = active;
             mesh.updateWorldMatrix(true, false);
             const offset = new THREE.Matrix4().makeTranslation(...geometry.linePivot.map(value => -value));
-            const sourceToWorld = mesh.matrixWorld.clone().multiply(new THREE.Matrix4().fromArray(geometry.lineFrame))
-                .multiply(offset);
-            referenceGroup.matrix.getInverse(sourceToWorld);
-            referenceGroup.matrixAutoUpdate = false;
+            view.place(mesh.matrixWorld.clone().multiply(new THREE.Matrix4().fromArray(geometry.lineFrame)).multiply(offset));
         }
-        active.references = new SceneReferencePreview({
-            getScene: () => referenceGroup,
-            getSceneObjects: () => main.sceneObjects,
-            getSourceName: () => active.mesh?.name,
-            isModifier: object => main.isModifier(object),
-            solidOpacity: 0.39
-        });
-        active.references.show();
-        referenceGroup.updateMatrixWorld(true);
+        active.scene = view.addSolids(main.sceneObjects.filter(object => object.name !== mesh?.name && !main.isModifier(object)), 0.39);
+        const resize = () => { if (view.resize()) fitView(); };
         resize();
         active.observer = new ResizeObserver(resize);
         active.observer.observe(viewport);
@@ -345,7 +238,7 @@ sugarcadApp.controller('lineGeometryController', function ($scope, $element, $ti
         const active = session = {
             mesh, opener, geometry: mesh?.geometry,
             step: main.gridStep > 0 ? main.gridStep : 1,
-            frame: Geometry.basis($scope.draft.plane), events: new AbortController(),
+            events: new AbortController(),
             animating: main.animationframe !== undefined, orbitEnabled: main.orbit?.enabled
         };
         main.showLinePanelFlag = true;
@@ -359,28 +252,26 @@ sugarcadApp.controller('lineGeometryController', function ($scope, $element, $ti
     });
 
     $scope.changePlane = function () {
-        if (!session?.renderer) return;
-        session.frame = Geometry.basis($scope.draft.plane);
+        if (!session?.view) return;
+        const {plane} = $scope.draft;
+        Object.assign(session.view, {frame: Geometry.basis(plane), signs: screenSigns[plane]});
         session.cursor = session.pointer = null;
         fitView();
     };
     $scope.refreshLine = function () {
-        if (session?.renderer) setCursor(session.pointer, session.shift);
+        if (session?.view) setCursor(session.pointer, session.shift);
     };
     $scope.toggleScene = function () {
-        if (!session?.references) return;
-        if ($scope.options.scene) session.references.show();
-        else session.references.hide();
-        renderView();
+        session?.view?.toggle(session.scene, $scope.options.scene);
     };
     $scope.homeLine = function () {
-        if (!session?.renderer) return;
+        if (!session?.view) return;
         session.cursor = session.pointer = null;
         fitView();
     };
     $scope.zoomLine = zoom;
     $scope.resetLine = function () {
-        if (!session?.renderer) return;
+        if (!session?.view) return;
         $scope.draft.a = $scope.draft.b = null;
         session.cursor = session.pointer = null;
         $scope.applyError = false;
@@ -393,10 +284,7 @@ sugarcadApp.controller('lineGeometryController', function ($scope, $element, $ti
         session = null;
         previous.events.abort();
         previous.observer?.disconnect();
-        previous.references?.dispose();
-        previous.renderer?.dispose();
-        previous.renderer?.forceContextLoss();
-        projectionHost.replaceChildren();
+        previous.view?.dispose();
         main.showLinePanelFlag = false;
         main.disableRender = false;
         if (previous.orbitEnabled) main.orbit?.enable();
