@@ -59,3 +59,17 @@ test('a hole standing on the workplane leaves no film in a solid that was turned
         }
     }
 });
+
+test('two holes side by side dig together even if one of them was turned', async () => {
+    const cube = (...at) => solid(new THREE.BoxGeometry(20, 20, 20), ...at);
+    // Their common side lies on x = 0, where a turn of 90° leaves a few 1e-16. Elsewhere a Float32 loses them.
+    for (const drop of [0, 2, 5]) for (const slide of [0, 1, 5]) {
+        const still = cube(-10, 20, 0), turned = cube(10, 20 - drop, slide);
+        turned.rotation.y = Math.PI / 2;
+        turned.updateMatrixWorld(true);
+        const {geometry: holes} = await engine.run('union', still, turned, {});
+        const {geometry: {vertices, faces}} = await engine.run('subtract', solid(new THREE.BoxGeometry(60, 20, 60), 0, 10, 0), solid(holes, 0, 0, 0), {});
+        const volume = faces.reduce((sum, {a, b, c}) => sum + vertices[a].dot(vertices[b].clone().cross(vertices[c])) / 6, 0);
+        assert.equal(Math.round(volume), 72000 - 400 * (20 + drop), `drop ${drop}, slide ${slide}`);
+    }
+});
