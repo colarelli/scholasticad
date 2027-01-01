@@ -411,7 +411,7 @@
 
         function fitView() {
             const points = $scope.pieces.flatMap(piece => Plan.outline(piece).areas.flatMap(({rings}) => rings.flat()));
-            session.view.fit(points, 4);
+            session.view.fit(points, 4, session.target && [session.target]); // In a large scene the solid to dig would be too small.
         }
 
         function zoom(factor, point) {
@@ -618,7 +618,11 @@
             }
             view.place(placeOf($scope.side).move);
             active.scene = view.addSolids(main.sceneObjects.filter(object => object !== mesh && object !== base && !main.isModifier(object)), 0.25);
-            if (base) view.addSolids([base], 0.7);
+            if (base) {
+                const outline = main.outlines[base.name]; // A rounded solid has none.
+                active.target = view.addSolids([base], 0.7);
+                if (outline) view.addEdges(active.target, outline);
+            }
             const resize = () => { if (view.resize()) fitView(); };
             resize();
             active.observer = new ResizeObserver(resize);

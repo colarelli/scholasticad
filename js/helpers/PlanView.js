@@ -33,6 +33,22 @@
             return preview;
         }
 
+        // Seen straight on, a hollow has the same colour as what is around it: only its edges tell where it is.
+        // They are those the scene has already. In a large solid, finding them again would take seconds.
+        addEdges({references: [solid]}, outline) {
+            const points = new THREE.BufferAttribute(outline.geometry.attributes.instanceStart.data.array, 3);
+            const edges = new THREE.LineSegments(new THREE.BufferGeometry().addAttribute('position', points), new THREE.LineBasicMaterial({color: 0x17313b, transparent: true, opacity: 0.55}));
+            // This one has no colour. It hides the edges that are behind.
+            const front = new THREE.Mesh(solid.geometry, new THREE.MeshBasicMaterial({colorWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1}));
+            front.renderOrder = 2;
+            edges.renderOrder = 3;
+            outline.updateMatrixWorld(true);
+            edges.applyMatrix(outline.matrixWorld);
+            solid.add(front);
+            this.solids.add(edges);
+            this.solids.updateMatrixWorld(true);
+        }
+
         toggle(preview, visible) {
             if (visible) preview.show();
             else preview.hide();
@@ -54,10 +70,10 @@
             return [event.clientX - bounds.left - this.viewport.clientLeft, event.clientY - bounds.top - this.viewport.clientTop];
         }
 
-        // Shows all the solids and these points, each with some room around it.
-        fit(points, padding = 0) {
+        // Shows these points and the solids, all of them or only some, with some room around.
+        fit(points, padding = 0, previews = this.previews) {
             const {width, height, frame} = this, bounds = new THREE.Box2();
-            for (const solid of this.previews.flatMap(({references}) => references)) {
+            for (const solid of previews.flatMap(({references}) => references)) {
                 const box = new THREE.Box3().setFromObject(solid);
                 if (box.isEmpty()) continue;
                 const u = [box.min.dot(frame.u), box.max.dot(frame.u)];

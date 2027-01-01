@@ -3,7 +3,7 @@
 **Hi-Storia** scava in un modello il posto per l’elettronica: schede, breadboard e canaline per i fili. Si disegna su un lato del pezzo, in millimetri, e nella scena arriva un Vuoto solo. Si trova in **Disegno a mano**, dopo Linea.
 
 1. Scegli il pezzo pieno in cui scavare e premi **Hi-Storia**.
-2. Scegli il **Lato dello scavo**: Sopra, Sotto, Fronte, Retro, Sinistra o Destra. Il disegno mostra quel lato visto da fuori. Sui bordi c’è scritto che cosa c’è da ogni parte.
+2. Scegli il **Lato dello scavo**: Sopra, Sotto, Fronte, Retro, Sinistra o Destra. Il disegno mostra quel lato visto da fuori, con gli scavi e i fori che ci sono già. Sui bordi c’è scritto che cosa c’è da ogni parte.
 3. Aggiungi schede, breadboard e canaline e spostale trascinandole.
 4. Premi **Inserisci**. Lo scavo arriva al suo posto, a filo del lato.
 5. Scegli anche il pezzo e premi **Unione**.

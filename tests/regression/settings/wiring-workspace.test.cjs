@@ -211,6 +211,36 @@ test('the workspace opens on the chosen solid, or on the only one there is', asy
     assert.deepEqual(page.errors, []);
 });
 
+test('the chosen solid fills the view, with the edges of what is already dug in it', async () => {
+    await page.evaluate(async () => {
+        addSolid({});
+        addSolid({size: [30, 10, 40], at: [-28, 14, 0], hole: true});
+        addSolid({size: [30, 10, 40], at: [27, 2, 0], hole: true});
+        const plate = await unite();
+        addSolid({size: [10, 10, 10], at: [500, 5, 0]});
+        choose([plate]);
+    });
+    await open();
+    // Where a row of the picture gets dark, in millimetres from the middle.
+    const edges = async () => {
+        const [[x, y], [right]] = [await spot(-65, 10), await spot(65, 10)].map(point => point.map(Math.round));
+        const picture = await page.screenshot({clip: {x, y, width: right - x, height: 1}});
+        return page.evaluate(async source => {
+            const image = Object.assign(new Image(), {src: 'data:image/png;base64,' + source});
+            await image.decode();
+            const context = Object.assign(document.createElement('canvas'), {width: image.width, height: 1}).getContext('2d');
+            context.drawImage(image, 0, 0);
+            const {data} = context.getImageData(0, 0, image.width, 1), places = new Set();
+            for (let i = 0; i < image.width; i++) if (data[4 * i] < 200) places.add(Math.round(130 * i / image.width - 65) || 0);
+            return [...places].filter(place => place); // In the middle there is the axis of the drawing.
+        }, picture.toString('base64'));
+    };
+    assert.deepEqual(await edges(), [-60, -43, -13, 60], 'from above, the hollow dug from above');
+    await field('side').selectOption({label: 'Sotto'});
+    assert.deepEqual(await edges(), [-60, 12, 42, 60], 'from below, the other one');
+    assert.deepEqual(page.errors, []);
+});
+
 test('a board is added, dragged, turned and taken away, and only Inserisci changes the project', async () => {
     await plate();
     const history = await steps();
