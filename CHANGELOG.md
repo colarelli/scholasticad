@@ -2,28 +2,41 @@
 
 Che cosa indica ogni numero, e come nasce una versione, è spiegato in [Versioni e rilasci](docs/versioni.md).
 
-## In arrivo
+## 2.7.2 · 1 gennaio 2027
 
-- Selezione. Dove un Vuoto è a filo di un solido, il clic sceglie sempre il Vuoto. Prima prendeva l’uno o l’altro a caso.
-- Maniglie. Un clic impreciso, che sposta il puntatore di un solo pixel, non le blocca più. Nella 2.7.0 e nella 2.7.1 ne restava accesa una sola, e nessuna rispondeva più finché non si faceva clic sul solido. Lo stesso valeva quando si provava ad allargare un solido già grande quanto il piano.
-- Maniglie. Un solido al centro del piano non cambia più misura di colpo quando si preme proprio a metà della maniglia dell’altezza, o su quella centrale. Prima bastava spostarsi di un pixel perché un cubo di 20 mm passasse a 2 o a 66.
-- Schermi tattili. Dopo Salva ed esporta, Condividi e Apri / importa il mouse continua a scegliere e a spostare i solidi. Prima, su un computer con lo schermo tattile, smetteva di farlo finché non si ricaricava la pagina. Dopo Immagine di sfondo succedeva al dito.
-- Schermi tattili. Dopo aver girato la vista con il dito, spostato le guide o usato Selezione, un solido si trascina subito, con il dito e con il mouse. Prima al suo posto girava la vista, finché non si toccava qualcosa senza trascinare.
-- Prima di stampare. Una cavità chiusa conta nel solido che la contiene, anche se un altro pezzo gli gira attorno, come una cornice. Prima il controllo poteva dire che due pezzi lontani si toccano appena e tacere su un pezzo sospeso nel vuoto o sciolto dentro la cavità.
-- Duplica. La copia è identica all’originale per ogni tipo di solido, anche se era stato girato, ridimensionato o modificato in Proprietà, e in Proprietà si modifica allo stesso modo. Prima un prisma poligonale, un solido fatto con i blocchi e alcuni altri uscivano deformati e senza le loro misure. Lo stesso valeva per quasi tutti i solidi torti, piegati, rastremati o arrotondati e poi girati. Una copia già salvata così va rifatta.
+### Correzioni
+
 - Arrotondamento. Un solido arrotondato in Proprietà e poi girato o ridimensionato resta com’è con Annulla, con Ripeti e alla riapertura del progetto. Prima cambiava forma senza avviso: un cubo di 20 mm girato di 30° arrivava a 20,54 mm. Le sue repliche, alla riapertura, tornavano a spigoli vivi. Anche arrotondare un solido già girato non lo ingrandisce più. Un progetto già salvato si apre come prima: se il solido era stato solo girato, torna giusto cambiando il raggio in Proprietà e rimettendolo com’era.
 - Torsione, piegatura e rastrematura. Un solido modificato così in Proprietà resta com’è, anche se lo si gira o ridimensiona prima o dopo: con Annulla, con Ripeti, alla riapertura del progetto e quando in Proprietà si cambia altro. Prima cambiava forma senza avviso: un cubo girato, ridimensionato e poi torto passava da 4586 a 3070 mm³. Un progetto già salvato si apre come prima: se il solido era stato prima girato e poi torto, piegato o rastremato, torna giusto spegnendo e riaccendendo quella voce in Proprietà.
-- Unioni. Separa restituisce i pezzi torti, piegati o rastremati com’erano, anche dopo Annulla o la riapertura del progetto. Prima li dava dritti. In un progetto già salvato quei pezzi vanno modificati di nuovo.
-- Repliche. Quelle di un solido torto, piegato o rastremato restano uguali all’originale, anche con Annulla. Prima erano deformate due volte.
 - Proprietà. Un’unione, un solido importato o un rilievo già torti, piegati o rastremati non si deformano di nuovo quando si cambia altro. Prima succedeva ogni volta che si riapriva Proprietà: un’unione rastremata larga 40,6 mm arrivava a 56,8 cambiando solo la posizione. Ora quelle voci si presentano spente, e ciò che si accende si aggiunge alla forma che si vede.
 - Proprietà. Un solido ridimensionato tiene le misure che nessuno ha toccato. Prima toro, semisfera, tubo, tetti e poliedri prendevano le misure arrotondate del pannello appena si cambiava altro, anche solo la posizione: un toro di 14 mm arrivava a 14,28. E il raggio di un poliedro ora segue subito il numero scritto.
 - Proprietà. Un disegno a mano libera o al tornio resta quello fatto anche se lo si gira, si torce, si piega o si rastrema. Prima il tratto a mano libera cresceva, per esempio da 58 a 64 mm, e il disegno al tornio usciva rovesciato. Dopo un angolo si può ancora usare Modifica disegno.
 - Proprietà. Un angolo scritto conta una volta sola, anche se con il pannello aperto arriva il salvataggio automatico. Prima la modifica seguente, anche solo la posizione, girava di nuovo il solido.
 - Proprietà. Due angoli su assi diversi, scritti senza chiudere il pannello, lasciano il solido come lo si vede. Prima la modifica seguente, Annulla e la riapertura del progetto lo giravano in un altro modo.
+- Unioni. Separa restituisce i pezzi torti, piegati o rastremati com’erano, anche dopo Annulla o la riapertura del progetto. Prima li dava dritti. In un progetto già salvato quei pezzi vanno modificati di nuovo.
+- Repliche. Quelle di un solido torto, piegato o rastremato restano uguali all’originale, anche con Annulla. Prima erano deformate due volte.
+- Duplica. La copia è identica all’originale per ogni tipo di solido, anche se era stato girato, ridimensionato o modificato in Proprietà, e in Proprietà si modifica allo stesso modo. Prima un prisma poligonale, un solido fatto con i blocchi e alcuni altri uscivano deformati e senza le loro misure. Lo stesso valeva per quasi tutti i solidi torti, piegati, rastremati o arrotondati e poi girati. Una copia già salvata così va rifatta.
 - Salvataggio automatico. Aspetta che si rilasci la maniglia o la freccia della tastiera. Prima, se arrivava durante il gesto, spostamento e rotazione si fermavano a metà e non si potevano annullare, e un ridimensionamento tornava da capo.
-- Selezione. Dopo le frecce della tastiera il primo clic sceglie il solido toccato, e nessun solido risulta scelto due volte. Prima quel clic toglieva la scelta, e il seguente aggiungeva anche il solido toccato prima, dovunque cadesse: ne restavano scelti due, che si spostavano insieme.
+- Maniglie. Un clic impreciso, che sposta il puntatore di un solo pixel, non le blocca più. Nella 2.7.0 e nella 2.7.1 ne restava accesa una sola, e nessuna rispondeva più finché non si faceva clic sul solido. Lo stesso valeva quando si provava ad allargare un solido già grande quanto il piano.
 - Maniglie. Si possono rilasciare dovunque, anche sopra un pulsante, sul ViewCube o fuori dalla finestra: il solido resta dove lo si è lasciato, con un solo passo di Annulla. Prima continuava a seguire il mouse fino al clic seguente nella scena, e se quel clic cadeva su un altro solido il movimento non si poteva più annullare. Anche dopo un tocco interrotto dal dispositivo il tocco seguente conta.
 - Maniglie. Seguono le misure del piano di lavoro attuale, anche dopo aver aperto un progetto, ripreso il lavoro dal browser o aperto un collegamento condiviso. Prima restavano ferme al piano precedente, di solito 250 × 250 mm: un solido più in fuori saltava verso il centro, uno più grande non si poteva allargare, e una misura scritta oltre 250 mm diventava 250, anche dopo Impostazioni e Salva. Con un piano più piccolo, invece, un solido poteva diventare più grande del piano.
+- Maniglie. Un solido al centro del piano non cambia più misura di colpo quando si preme proprio a metà della maniglia dell’altezza, o su quella centrale. Prima bastava spostarsi di un pixel perché un cubo di 20 mm passasse a 2 o a 66.
+- Selezione. Dopo le frecce della tastiera il primo clic sceglie il solido toccato, e nessun solido risulta scelto due volte. Prima quel clic toglieva la scelta, e il seguente aggiungeva anche il solido toccato prima, dovunque cadesse: ne restavano scelti due, che si spostavano insieme.
+- Selezione. Dove un Vuoto è a filo di un solido, il clic sceglie sempre il Vuoto. Prima prendeva l’uno o l’altro a caso.
+- Schermi tattili. Dopo Salva ed esporta, Condividi e Apri / importa il mouse continua a scegliere e a spostare i solidi. Prima, su un computer con lo schermo tattile, smetteva di farlo finché non si ricaricava la pagina. Dopo Immagine di sfondo succedeva al dito.
+- Schermi tattili. Dopo aver girato la vista con il dito, spostato le guide o usato Selezione, un solido si trascina subito, con il dito e con il mouse. Prima al suo posto girava la vista, finché non si toccava qualcosa senza trascinare.
+- Prima di stampare. Una cavità chiusa conta nel solido che la contiene, anche se un altro pezzo gli gira attorno, come una cornice. Prima il controllo poteva dire che due pezzi lontani si toccano appena e tacere su un pezzo sospeso nel vuoto o sciolto dentro la cavità.
+
+### Limiti noti
+
+- Prima di stampare. Con i muri girati di pochi gradi, o nei pezzi grandi, può segnare supporti anche sotto porte e finestre fino a un centimetro, che si reggono da sole.
+- Maniglie. Un numero scritto non conta se prima di Invio il mouse passa su un’altra maniglia: bisogna premere di nuovo la prima e riscriverlo.
+- Maniglie. Dopo due rotazioni di seguito un solido può restare qualche millimetro sopra il piano. La freccia verticale lo riporta giù.
+- Maniglie. Nelle viste esatte che dà il ViewCube, come Fronte, quella al centro non ingrandisce il solido in proporzione e può cambiare solo la misura che da lì non si vede. Basta girare appena la vista.
+- Piano di lavoro. Un solido più grande del piano si sposta verso un bordo appena lo si sceglie. Per evitarlo si spegne, in Impostazioni, «Limita la posizione delle forme all’interno del piano di lavoro».
+- Annulla e Ripeti. In un progetto molto grande possono fermare la pagina anche per una decina di secondi.
+- Schermi tattili. Le correzioni sono state provate con un dito simulato e attendono una prova su uno schermo vero.
+- Valgono ancora i limiti della 2.7.0.
 
 ## 2.7.1 · 30 dicembre 2026
 
