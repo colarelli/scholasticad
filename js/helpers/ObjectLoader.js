@@ -422,7 +422,8 @@ Object.assign( THREE.ObjectLoader.prototype, {
 
 			for ( var i = 0, l = json.length; i < l; i ++ ) {
 				
-				var geometry;
+				// Empty again at every record: one that makes no solid would take the one before.
+				var geometry = undefined;
 				var finalGeometry = false;
 				var data = json[ i ];
 				if (THREE.SimpleSetSquareGeometry && THREE.ScholastiCADDecodeSetSquareRecipe) {
@@ -1325,6 +1326,12 @@ Object.assign( THREE.ObjectLoader.prototype, {
 								Array.isArray( data.hammeredVertices ) && data.hammeredVertices.length > 0;
 							if(data.modifierGeometryRepresentation !== "final" &&
 								(!options || options.preserveModifierGeometryFrame !== data.uuid)) geometry.center();
+						}else{
+							// The pieces of a union have their points only in the compact form of three.js, as they were when saved.
+							if(!hasSerializedMeshData( data.data )) throw new Error( 'A solid modified by hand without its points: ' + data.uuid );
+							geometry = new THREE.HammeredGeometry();
+							geometry.importFromGeometry( geometryLoader.parse( data.data, this.texturePath ).geometry );
+							finalGeometry = true;
 						}
 
 						break;
@@ -1337,8 +1344,9 @@ Object.assign( THREE.ObjectLoader.prototype, {
 						geometry.type = "ImportedGeometry";
 						break;
 						
+					// The points shown to modify a solid by hand are not solids.
 					case "ModifierGeometry":
-						break;
+						continue;
 						
 					case "UserdefinedGeometry":
 						console.warn('[Security/P0] THREE.ObjectLoader: UserdefinedGeometry temporaneamente disabilitata, oggetto ignorato.', data.uuid || data.geometryName || data.name);

@@ -62,7 +62,7 @@ const context = vm.createContext({
 });
 for (const helper of ['MeasurementCalibration', 'JSONLoader', 'ObjectLoader', 'BooledGeometry', 'FreehandGeometry', 'SaveTransformSync', 'booleans/boolean-engine',
     'LineSegmentsGeometry', 'LineGeometry', 'LineMaterial', 'LineSegments2', 'Line2', 'EdgesWireframe',
-    'RoundedroofGeometry', 'TubesegmentGeometry', 'BlocklyGeometry', 'ImportedGeometry']) {
+    'RoundedroofGeometry', 'TubesegmentGeometry', 'BlocklyGeometry', 'ImportedGeometry', 'HammeredGeometry', 'ModifierGeometry']) {
     vm.runInContext(read(`js/helpers/${helper}.js`), context, { filename: helper });
 }
 THREE.ScholastiCADDecodeSetSquareRecipe = value => value;
@@ -1270,6 +1270,30 @@ test('a union opens with the same numbers when its mesh is written only in the c
     assert.equal(whole[0].faces.length, 40);
     objects[0].geometries.forEach(record => { delete record.customGeometryAttributes; });
     assert.deepEqual(opened(), whole);
+});
+
+test('a piece modified by hand has its own points, and nothing takes those of the record before', () => {
+    const copy = value => JSON.parse(JSON.stringify(value));
+    const points = geometry => geometry.vertices.map(vertex => vertex.toArray());
+    const faces = geometry => geometry.faces.map(({a, b, c, normal}) => [a, b, c, ...normal.toArray()]);
+    // Its centre is not in the origin, as when a side is pulled out.
+    const plate = new THREE.BoxGeometry(60, 10, 40), handle = new THREE.ModifierGeometry(), hammered = new THREE.HammeredGeometry();
+    hammered.importFromGeometry(new THREE.BoxGeometry(20, 20, 20).translate(3, -6, 0));
+    const records = copy([plate, handle, hammered].map(geometry => geometry.toJSON()));
+    const open = list => new THREE.ObjectLoader().parseGeometries(copy(list));
+    for (const list of [records, [...records].reverse()]) {
+        const opened = open(list), own = opened[hammered.uuid];
+        assert.deepEqual(Object.keys(opened).sort(), [plate.uuid, hammered.uuid].sort());
+        assert.deepEqual(points(opened[plate.uuid]), points(plate));
+        assert.equal(opened[plate.uuid].uuid, plate.uuid);
+        assert.ok(own instanceof THREE.HammeredGeometry);
+        assert.ok(THREE.ObjectLoader.isFinalLoadedGeometry(own));
+        assert.deepEqual(copy([points(own), faces(own)]), copy([points(hammered), faces(hammered)]));
+    }
+    for (const data of [undefined, {...records[2].data, vertices: []}, {...records[2].data, faces: []}])
+        assert.throws(() => open([records[0], {...records[2], data}]), /without its points/);
+    // Nor can a drawing with no points be the plate.
+    assert.throws(() => open([records[0], {uuid: 'drawing', type: 'FreehandGeometry', curvePoints: '[]'}]));
 });
 
 test('polygonal prism operands keep the saved Boolean through reordered SPJ and History', () => {
