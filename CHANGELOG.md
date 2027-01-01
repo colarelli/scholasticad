@@ -7,6 +7,7 @@ Che cosa indica ogni numero, e come nasce una versione, è spiegato in [Versioni
 - Tastiera. Un solido girato con le frecce resta sopra il piano di lavoro anche se in Impostazioni è spento «Limita la posizione delle forme all’interno del piano di lavoro». Prima una parte poteva finire sotto.
 - Un foro che comincia dal piano di lavoro buca anche un pezzo che è stato girato. Prima poteva restare chiuso da una pellicola invisibile.
 - Unioni. Due Vuoti affiancati scavano insieme anche quando uno dei due è stato girato di 90°. Prima, se si toccavano sulla linea di mezzo del piano di lavoro, quasi una volta su due il CAD rispondeva «Il risultato presenta un problema geometrico».
+- Clic nella scena. Un clic vale anche mentre la vista si sta spostando da sola: appena aperto o chiuso Proprietà, dopo Home, dopo una faccia del ViewCube. E vale anche se la mano trema di due o tre pixel. Prima spesso non faceva niente e bisognava ripeterlo.
 - Repliche. Quelle dei progetti più vecchi entrano in un’Unione o in un’Intersezione dove le si vede, e Separa le lascia lì. Prima si spostavano: a una piastra con un foro e due sue repliche mancava il materiale di due fori invece di tre. Un’Unione già salvata così va rifatta. Se l’Unione viene rifiutata, le repliche restano dov’erano. Seguono il loro solido anche quando se ne spostano due insieme: prima quelle del secondo restavano indietro.
 
 ## 2.7.2 · 1 gennaio 2027

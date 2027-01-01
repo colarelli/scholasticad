@@ -424,6 +424,9 @@
 		// Mouse buttons
 		this.mouseButtons = { ORBIT: THREE.MOUSE.LEFT, ZOOM: THREE.MOUSE.MIDDLE, PAN: THREE.MOUSE.RIGHT };
 
+		// Pixels. A hand trembles while it clicks: up to here the view does not follow it.
+		this.clickTolerance = 3;
+
 		////////////
 		// internals
 
@@ -462,7 +465,23 @@
 		var changeEvent = { type: 'change' };
 		var startEvent = { type: 'start' };
 		var endEvent = { type: 'end' };
-		var mouseMoved = false;
+		var pressed = new THREE.Vector2();
+		var moved = false;
+
+		function press( x, y ) {
+
+			pressed.set( x, y );
+			moved = false;
+
+		}
+
+		// Once the pointer has gone far enough it is a movement, even if it comes back.
+		function leavesPress( x, y ) {
+
+			moved = moved || Math.hypot( x - pressed.x, y - pressed.y ) > scope.clickTolerance;
+			return moved;
+
+		}
 
 		// pass in x,y of change desired in pixel space,
 		// right and down are positive
@@ -636,7 +655,7 @@
 
 			if ( state !== STATE.NONE ) {
 
-				mouseMoved = false;
+				press( event.clientX, event.clientY );
 				document.addEventListener( 'mousemove', onMouseMove, false );
 				document.addEventListener( 'mouseup', onMouseUp, false );
 				scope.dispatchEvent( startEvent );
@@ -774,6 +793,7 @@
 			if ( scope.enabled === false ) return;
 
 			event.preventDefault();
+			if ( state === STATE.NONE || ! leavesPress( event.clientX, event.clientY ) ) return;
 			
 			//console.log(state);
 			var element = scope.domElement === document ? scope.domElement.body : scope.domElement;
@@ -784,7 +804,6 @@
 
 				rotateEnd.set( event.clientX, event.clientY );
 				rotateDelta.subVectors( rotateEnd, rotateStart );
-				mouseMoved = mouseMoved || rotateDelta.lengthSq() > 0;
 
 				// rotating across whole screen goes 360 degrees around
 				constraint.rotateLeft( 2 * Math.PI * rotateDelta.x / element.clientWidth * scope.rotateSpeed );
@@ -800,7 +819,6 @@
 
 				dollyEnd.set( event.clientX, event.clientY );
 				dollyDelta.subVectors( dollyEnd, dollyStart );
-				mouseMoved = mouseMoved || dollyDelta.y !== 0;
 
 				if ( dollyDelta.y > 0 ) {
 
@@ -820,14 +838,13 @@
 
 				panEnd.set( event.clientX, event.clientY );
 				panDelta.subVectors( panEnd, panStart );
-				mouseMoved = mouseMoved || panDelta.lengthSq() > 0;
 
 				pan( panDelta.x, panDelta.y );
 
 				panStart.copy( panEnd );
 
 			}
-			if ( state !== STATE.NONE ) scope.update( mouseMoved ? event : undefined );
+			scope.update( event );
 
 		}
 
@@ -837,7 +854,7 @@
 
 			document.removeEventListener( 'mousemove', onMouseMove, false );
 			document.removeEventListener( 'mouseup', onMouseUp, false );
-			scope.dispatchEvent( { type: 'end', mouseEvent: event, mouseMoved: mouseMoved } );
+			scope.dispatchEvent( { type: 'end', mouseEvent: event, moved: moved } );
 			state = STATE.NONE;
 			
 		}
@@ -916,6 +933,7 @@
 		function touchstart( event ) {
 			
 			if ( scope.enabled === false ) return;
+			press( event.touches[ 0 ].pageX, event.touches[ 0 ].pageY );
 			switch ( event.touches.length ) {
 
 				case 1:	// one-fingered touch: rotate
@@ -972,6 +990,7 @@
 
 					if ( scope.enableRotate === false ) return;
 					if ( state !== STATE.TOUCH_ROTATE ) return;
+					if ( ! leavesPress( event.touches[ 0 ].pageX, event.touches[ 0 ].pageY ) ) return;
 
 					rotateEnd.set( event.touches[ 0 ].pageX, event.touches[ 0 ].pageY );
 					rotateDelta.subVectors( rotateEnd, rotateStart );
@@ -990,6 +1009,7 @@
 					
 					if ( scope.enableZoom === false ) return;
 					if ( state !== STATE.TOUCH_DOLLY ) return;
+					moved = true;
 
 					var dx = event.touches[ 0 ].pageX - event.touches[ 1 ].pageX;
 					var dy = event.touches[ 0 ].pageY - event.touches[ 1 ].pageY;
@@ -1017,6 +1037,7 @@
 
 					if ( scope.enablePan === false ) return;
 					if ( state !== STATE.TOUCH_PAN ) return;
+					moved = true;
 
 					panEnd.set( event.touches[ 0 ].pageX, event.touches[ 0 ].pageY );
 					panDelta.subVectors( panEnd, panStart );
@@ -1038,7 +1059,7 @@
 
 		function touchend( /* event */ ) {
 			if ( scope.enabled === false ) return;
-			scope.dispatchEvent( endEvent );
+			scope.dispatchEvent( { type: 'end', moved: moved } );
 			state = STATE.NONE;
 			
 		}

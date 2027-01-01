@@ -631,8 +631,6 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		key: null
 	};
 	$scope.cameraProjectionNoticeTimeout = null;
-	$scope.cameraPosStart;									//posizione iniziale della camera (prima della rotazione del piano)		
-	$scope.cameraCubePosStart;								//posizione iniziale della camera del cubo helper (prima della rotazione del piano)		
 	$scope.cameraZoom = 1;									//zoom della camera
 	$scope.ctrlPressed = false;								//flag per sapere se è stato premuto il tasto CTRL
 	$scope.cubeHelper;										//cubo helper per il movimento
@@ -15990,19 +15988,9 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		var clickDiff = now.diff($scope.lastClick);
 
 		//se sto ruotando o zoomando fermo la propagazione dell'evento
-		if($scope.isDefined($scope.cameraPosStart)){
-			if( !$scope.camera.position.equals($scope.cameraPosStart) && clickDiff > 50){
-				$scope.orbit.setStateNone();
-				$scope.preventDeselct = true;
-				//event.preventDefault();
-				//event.stopPropagation();
-			}else{
-				$scope.preventDeselct = false;
-			}
-		}else{
-			$scope.orbit.setStateNone();
-			$scope.preventDeselct = true;
-		}
+		// The view moves by itself too, towards a solid, home or a face of the ViewCube: a click made meanwhile is still a click.
+		$scope.preventDeselct = !!event.moved && clickDiff > 50;
+		if($scope.preventDeselct) $scope.orbit.setStateNone();
 		
 		$timeout(function(){
 			if(!$scope.activeContextualTool == "settings"){
@@ -16125,8 +16113,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		}
 
 		//se sto ruotando o zoomando fermo la propagazione dell'evento
-		var cubeMoved = mouseEvent ? event.mouseMoved : !$scope.cameraCube.position.equals($scope.cameraCubePosStart);
-		if(cubeMoved && clickDiff > 50){
+		if(event.moved && clickDiff > 50){
 			
 			$scope.orbitCube.setStateNone();
 			$scope.orbit.setStateNone();
@@ -16330,7 +16317,6 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		$scope.cancelLessonCameraMotion();
 		lastCubeFaceClick = null;
 		$scope.lastClick = moment();
-		$scope.cameraPosStart = $scope.camera.position.clone();
 		$scope.startAnimation();
 	}
 
@@ -16339,7 +16325,6 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		$scope.cancelLessonCameraMotion();
 		$scope.finishCameraMotion();
 		$scope.lastClick = moment();
-		$scope.cameraCubePosStart = $scope.cameraCube.position.clone();
 		$scope.startAnimation();
 	}
 	
@@ -16441,11 +16426,15 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		return hole > 0 ? hits.splice(hole, 1).concat(hits) : hits;
 	}
 
+	// With the panel open a click goes to the solid that was under the pointer at the press: by the release the view may have gone on.
+	var pressView = null;
+
 	//pressione del tasto sinistro del mouse / inizio tocco
 	$scope.onWindowMouseDown = function(event){
 		if($scope.showArchPanelFlag || $scope.showLinePanelFlag || $(event.target).closest("[data-open-arch], [data-open-line]").length) return;
 		if($scope.rendererCube && event.target === $scope.rendererCube.domElement) return;
         if($scope.insertMode && !$scope.newMesh && window.ScholastiCADSetSquareWorker?.csgEnabled) return;
+		pressView = $scope.activeContextualTool == "settings" ? $scope.camera.clone() : null;
 		if(
 			$(event.target).closest(".btn").length > 0 ||
 			$(event.target).hasClass("btn-group") || 
@@ -17127,7 +17116,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			$scope.mouse.y = - ((event.clientY-$("#draw-area").offset().top) / $("#draw-area").height() ) * 2 + 1;
 		}
 		$scope.intersectables = $scope.findIntersectables($scope.sceneObjects);
-		$scope.raycaster.setFromCamera( $scope.mouse, $scope.camera );
+		$scope.raycaster.setFromCamera( $scope.mouse, pressView || $scope.camera );
 		
 		var intersects = solidsUnderPointer();
 		
