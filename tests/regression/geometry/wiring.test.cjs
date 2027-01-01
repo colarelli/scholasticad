@@ -98,6 +98,8 @@ const wire = (points, changes) => ({...Plan.channel(points), ...changes});
 
 // Plans drawn at random, always the same ones. A longer look: SCHAD_WIRING_PLANS=1000 SCHAD_WIRING_SEED=5000
 const many = Number(process.env.SCHAD_WIRING_PLANS) || 60, first = Number(process.env.SCHAD_WIRING_SEED) || 1;
+// These failed at every attempt: contours with sides of a few thousandths, and points in a line between the pins of a Nano R4.
+const hard = [96, 238, 3429, 6195, 80052, 100305, 100341, 101048, 101402, 102192];
 function randomFrom(seed) {
     return () => {
         seed = seed + 0x6D2B79F5 | 0;
@@ -153,7 +155,7 @@ test('any plan makes one closed hole, and its union digs just that', {timeout: 6
     const sizes = {top: [130, 14, 80], bottom: [130, 14, 80], front: [130, 80, 14], back: [130, 80, 14], left: [14, 80, 130], right: [14, 80, 130]};
     const names = Object.keys(sizes), refused = [];
     let again = 0;
-    for (let seed = first; seed < first + many; seed++) {
+    for (const seed of [...hard, ...Array.from({length: many}, (_, index) => first + index)]) {
         const random = randomFrom(seed), pieces = anyPlan(random), side = names[seed % 6];
         const base = box(sizes[side], [0, 0, 0].map(() => Math.round((random() - .5) * 2e4) / 100));
         const {hole, tool, result, attempt, error} = await dig(pieces, base, side);
@@ -170,8 +172,8 @@ test('any plan makes one closed hole, and its union digs just that', {timeout: 6
         assert.ok(dug > drawn * .99 - pins - 20 && dug < drawn * 1.01 + through + 20, `plan ${seed} digs ${dug} instead of ${drawn}`);
         assert.ok(tool.userData.wiring);
     }
-    assert.ok(refused.length <= many / 50, 'refused plans: ' + refused);
-    if (many > 60) console.log(`${many} plans, ${again} at a further attempt, refused:`, refused.join() || 'none');
+    if (many > 60) console.log(`${many} plans, ${again} at a further attempt`);
+    assert.deepEqual(refused, []);
 });
 
 // Several closed solids in one, as a base with a building on it.
@@ -237,6 +239,9 @@ test('a hole that was moved or turned finds its plan, and a changed one is notic
     assert.deepEqual(Plan.read(copy(recipe)), recipe);
     const place = {move: Plan.pose('top', new THREE.Vector3(0, 20, 0)), solid: null, wall: .8};
     const [again, aside] = await Promise.all([0, 1].map(async attempt => (await Plan.join(engine, {pieces, reach: 15}, place, attempt)).hole));
+    // To the eye, and to a printer, a further attempt is the same plan.
+    const [drawn, other] = [again, aside].map(({vertices}) => new THREE.Box3().setFromPoints(vertices));
+    assert.ok(Math.max(drawn.min.distanceTo(other.min), drawn.max.distanceTo(other.max)) < .05);
     const random = randomFrom(5), any = (low, high) => low + (high - low) * random();
     for (let count = 0; count < 20; count++) {
         const move = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(any(-3, 3), any(-3, 3), any(-3, 3)))

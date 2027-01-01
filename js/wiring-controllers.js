@@ -6,7 +6,7 @@
     const Plan = THREE.WiringPlan, Room = THREE.BoardRoom;
     const colors = {board: ['#26717d', 'rgba(38, 113, 125, .22)'], channel: ['#a04712', 'rgba(230, 126, 34, .32)'], wrong: '#b3261e', thin: '#8a6100'};
     const arrows = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]};
-    const attempts = 4; // How many times the union is tried. After the first, the pieces are a few thousandths aside.
+    const attempts = 4; // How many times the union is tried. After the first, the plan is drawn a little differently.
 
     const text = (key, values) => ScholastiCADI18n.t('wiring.' + key, values);
     const copy = value => JSON.parse(JSON.stringify(value));
@@ -571,7 +571,8 @@
             const number = value => { const [over, under = 1] = String(value).split('/'); return over / under; };
             try {
                 for (let attempt = 0; attempt < attempts && active === session && drawn === active.drawn; attempt++) {
-                    Object.assign(check, await Plan.join(manifold, plan, {move, solid, wall}, attempt));
+                    const {floors, walls, ...made} = await Plan.join(manifold, plan, {move, solid, wall}, attempt);
+                    Object.assign(check, made, attempt ? null : {floors, walls}); // What is left of the solid is told from the plan as it was drawn.
                     if (!base) break;
                     const tool = new THREE.Mesh(check.hole, new THREE.MeshBasicMaterial());
                     tool.userData.wiring = check.wiring;

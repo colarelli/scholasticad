@@ -289,7 +289,8 @@
             const shoulder = Math.min(bottom + postHeight, -2 * GAP);
             const tip = Math.min(shoulder + height, -GAP);
             const [ring, rod] = [wide, thin].map(radius => Array.from({length: ROUND}, (_, step) => {
-                const angle = 2 * Math.PI * step / ROUND;
+                // Half a side on. With a corner at the start, in a Nano R4 a side of a post points straight at a corner of another: some unions fail.
+                const angle = 2 * Math.PI * (step + 0.5) / ROUND;
                 return [x + radius * Math.cos(angle), y + radius * Math.sin(angle)];
             }));
             posts.push(ring);

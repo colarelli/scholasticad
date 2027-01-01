@@ -8,6 +8,7 @@
     const SLACK = 1; // How much wider and deeper than its wire a channel starts.
     const TOLERANCE = 0.01; // Farther than this from its recipe, the shape was changed.
     const BEYOND = 0.1; // How much further than its solid a hole goes where it comes out of it.
+    const FINE = 0.005; // A corner of a contour this close to another one, or to the line between those beside it, is one too many.
     const limits = Object.freeze({
         at: {min: -2000, max: 2000}, turn: {min: -360, max: 360}, reach: {min: 1, max: 5000},
         wire: {min: 0.2, max: 20}, width: {min: 0.5, max: 50}, depth: {min: 0.5, max: 60}, points: {min: 2, max: 200}, pieces: 200
@@ -89,44 +90,48 @@
 
     // The contour of a channel: as wide at the corners as along the way, and round at its ends. A single point makes a disc.
     // It is drawn a little wider and then brought back: a wedge of material too thin to be printed, left where two stretches
-    // part from each other, would make the union fail.
-    function band(paths, width) {
+    // part from each other, would make the union fail. So would sides of a few thousandths: the engine rounds more than that.
+    function band(paths, width, attempt = 0) {
         const {JoinType: {jtRound}, EndType: {etOpenRound, etClosedPolygon}} = ClipperLib, wedge = 0.05;
         const offset = (from, ends, by) => {
-            const tool = new ClipperLib.ClipperOffset(4, 0.02 * SCALE), rings = new ClipperLib.Paths();
+            const tool = new ClipperLib.ClipperOffset(4, 0.02 * SCALE / (1 + 0.35 * attempt)), rings = new ClipperLib.Paths();
             tool.AddPaths(from, jtRound, ends);
             tool.Execute(rings, by * SCALE);
             return rings;
         };
         const lines = paths.map(path => path.map(([x, y]) => ({X: Math.round(x * SCALE), Y: Math.round(y * SCALE)})));
-        return offset(offset(lines, etOpenRound, width / 2 + wedge), etClosedPolygon, -wedge).map(ring => ring.map(({X, Y}) => [X / SCALE, Y / SCALE]));
+        const rings = offset(offset(lines, etOpenRound, width / 2 + wedge), etClosedPolygon, -wedge);
+        return ClipperLib.Clipper.CleanPolygons(rings, FINE * SCALE).filter(ring => ring.length).map(ring => ring.map(({X, Y}) => [X / SCALE, Y / SCALE]));
     }
 
     // What a piece digs, seen in the plan: its areas with their depth, the centres of its pins, the holes that go through the solid.
-    function outline(piece) {
+    function outline(piece, attempt = 0) {
         if (piece.kind === 'channel') {
             const {points, width, depth, through} = piece;
             // A hole is just narrower than its channel, as in Magenta: with the same edge the two would meet in many points.
-            const holes = [points[0], points[points.length - 1]].filter((_, end) => through[end]).map(point => band([[point]], width - 0.1));
-            return {areas: [{rings: band(lines(points), width), depth}], pins: [], holes};
+            const holes = [points[0], points[points.length - 1]].filter((_, end) => through[end]).map(point => band([[point]], width - 0.1, attempt));
+            return {areas: [{rings: band(lines(points), width, attempt), depth}], pins: [], holes};
         }
         const {areas, pins} = Room.outline(piece), {out} = turned(piece);
         return {areas: areas.map(({ring, depth}) => ({rings: [ring.map(out)], depth})), pins: pins.map(out), holes: []};
     }
 
     // The closed shapes of each piece: js/workers/wiring.js joins them. Drawn all together, many plans could not be dug.
-    // Where the union fails, a further attempt draws every piece a few thousandths of a millimetre aside, each on its own way.
+    // Where the union fails, a further attempt draws the plan a little differently: each piece a hundredth of a millimetre aside and up to two
+    // deeper, on its own way, the curves with shorter sides, the pins thinner. Only moved, it would mostly fail again in the same point.
     // An outlet, and a piece with no floor under it, go a little further than they were drawn: level with the solid, a film could close them.
     function shapes({pieces, reach, floors}, attempt = 0) {
         return pieces.map((piece, index) => {
-            const way = attempt * (index + 1), [right, up] = way ? [Math.sin(way), Math.cos(1.7 * way)].map(part => 0.004 * part) : [0, 0];
-            const move = ([x, y]) => [x + right, y + up], deeper = floors?.[index] === 0 ? BEYOND : 0;
+            const way = attempt * (index + 1), own = way ? [Math.sin(way), Math.cos(1.7 * way), 1 + Math.sin(2.3 * way)] : [0, 0, 0];
+            const [right, up, down] = own.map(part => 0.01 * part), move = ([x, y]) => [x + right, y + up];
+            const deeper = down + (floors?.[index] === 0 ? BEYOND : 0), {pins} = piece;
             if (piece.kind === 'channel') {
-                const {areas, holes} = outline({...piece, points: piece.points.map(move), width: piece.width + right, depth: piece.depth + deeper});
+                const {areas, holes} = outline({...piece, points: piece.points.map(move), width: piece.width + right, depth: piece.depth + deeper}, attempt);
                 return {areas, solids: areas.concat(holes.map(rings => ({rings, depth: reach})))};
             }
             const moved = {
                 ...piece, at: move(piece.at), depth: {...piece.depth, value: piece.depth.value + deeper},
+                pins: pins && {...pins, diameter: pins.diameter - 0.01 * attempt, post: pins.post - 0.01 * attempt},
                 outlets: piece.outlets.map(outlet => ({...outlet, height: outlet.height + deeper, length: outlet.length + BEYOND}))
             };
             const {vertices, faces} = Room.shape(moved), {out} = turned(moved);
@@ -180,7 +185,7 @@
         return {hole, wiring: recipe({pieces, reach, cut}, hole), floors, walls};
     }
 
-    // Whether a hole that was just made is the one in the scene. A further attempt moves it by a few thousandths of a millimetre.
+    // Whether a hole that was just made is the one in the scene. A further attempt moves it by about a hundredth of a millimetre.
     function isSame(hole, shape, move) {
         return hole.vertices.length === shape.vertices.length &&
             hole.vertices.every((point, index) => point.clone().applyMatrix4(move).distanceTo(shape.vertices[index]) < 0.001);

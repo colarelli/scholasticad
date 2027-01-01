@@ -783,6 +783,18 @@ test('where the union fails there is a mark, and the drawing can be inserted all
     await write('x', -20);
     await expect(workspace()).not.toContainText('cerchio rosso');
     assert.equal((await tried()).failed, null);
+    // At a further attempt the plan is drawn a little deeper. What is told is what the drawing leaves.
+    await page.evaluate(() => {
+        tries = 0;
+        engine.run = async () => {
+            tries++;
+            delete engine.run;
+            throw Object.assign(new Error('BOOLEAN_RESULT_INVALID'), {code: 'BOOLEAN_RESULT_INVALID'});
+        };
+    });
+    await write('x', -25);
+    const {floors, failed: still, broken: wrong} = await tried();
+    assert.deepEqual([floors.map(floor => +floor.toFixed(3)), still, wrong, await page.evaluate(() => tries)], [[7], null, null, 1]);
     await insert();
     assert.deepEqual(page.errors, []);
 });
