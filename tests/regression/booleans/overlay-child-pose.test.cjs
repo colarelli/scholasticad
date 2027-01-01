@@ -294,6 +294,62 @@ test('what happens to a copied union never reaches the parts of the original', {
     }
 });
 
+test('holes refused together are dug one at a time', {timeout: 60_000}, async () => {
+    const browser = await chromium.launch({channel: 'chrome', headless: true,
+        args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
+    try {
+        const page = await openCAD(browser, renderCAD());
+        // Each step to refuse comes with its error. The others are left to the engine.
+        const join = (solids, refused = {}) => page.evaluate(async ({solids, refused}) => {
+            const {runBooleanPair, notifyBoolean} = main, steps = [], told = [];
+            const add = (size, at, hole = false) => {
+                const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshLambertMaterial());
+                mesh.originalHex = new THREE.Color();
+                mesh.position.set(...at);
+                mesh.hole = hole;
+                main.addObject(mesh);
+                return mesh;
+            };
+            main.runBooleanPair = (operation, ...rest) => {
+                steps.push(operation);
+                const error = refused[steps.length];
+                return error ? Promise.reject(Object.assign(new Error(error.code), error)) : runBooleanPair(operation, ...rest);
+            };
+            main.notifyBoolean = key => told.push(key);
+            main.$apply(() => {
+                main.deselectAll();
+                [...main.sceneObjects].forEach(mesh => main.deleteObject(mesh));
+                main.selectedObjects = [...solids.map(solid => add(...solid)), add([6, 8, 30], [-3, 10, 0], true), add([10, 12, 7], [5, 15, 0], true)];
+                main.selectObjects();
+                main.boolObjects('union');
+            });
+            while (main.booling) await new Promise(done => setTimeout(done, 5));
+            Object.assign(main, {runBooleanPair, notifyBoolean});
+            const whole = main.sceneObjects.filter(mesh => !main.isChildOfBooled(mesh));
+            return {steps, told, left: whole.map(({geometry: {type, vertices, faces}, children}) => type === 'BooledGeometry' ? [children.length,
+                Math.round(faces.reduce((sum, {a, b, c}) => sum + vertices[a].dot(vertices[b].clone().cross(vertices[c])) / 6, 0) * 1e3) / 1e3] : type)};
+        }, {solids, refused});
+        const solid = [[40, 20, 40], [0, 10, 0]], left = [[3, 32000 - 6 * 8 * 30 - 10 * 11 * 7]];
+        const wrong = category => ({code: 'BOOLEAN_RESULT_INVALID', details: {category}}), unsure = {code: 'BOOLEAN_RESULT_VALIDATION_FAILED', details: {}};
+
+        assert.deepEqual(await join([solid]), {steps: ['union', 'subtract'], told: [], left});
+        assert.deepEqual(await join([solid], {1: wrong('self-intersection')}), {
+            steps: ['union', 'subtract', 'subtract'], told: [], left
+        }, 'holes that do not join');
+        assert.deepEqual(await join([solid], {2: unsure}), {
+            steps: ['union', 'subtract', 'subtract', 'subtract'], told: [], left
+        }, 'joined holes that do not dig');
+        assert.deepEqual(await join([solid, [[10, 10, 10], [25, 5, 0]]], {1: wrong('self-intersection')}), {
+            steps: ['union'], told: ['boolean.error.invalidResult'], left: Array(4).fill('BoxGeometry')
+        }, 'solids that do not join are not dug');
+        assert.deepEqual(await join([solid], {1: wrong('contact-only-union'), 2: unsure}), {
+            steps: ['union', 'subtract'], told: ['boolean.error.contactOnlyUnion'], left: Array(3).fill('BoxGeometry')
+        }, 'when nothing helps the first reason is told');
+    } finally {
+        await browser.close();
+    }
+});
+
 async function verifyFusedIsometry(page, kind) {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));

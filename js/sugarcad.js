@@ -4113,20 +4113,20 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 								});
 							})(solids[si]);
 						}
+						var subtractHole = function(nextHole){
+							if($scope.boolingCancelled){ throw new Error("BOOLEAN_CANCELLED"); }
+							return runStep("subtract", chainMesh, nextHole).then(function(result){
+								var sanitized = sanitizeStepGeometry(result.geometry);
+								chainMesh = createTempBooleanMesh(sanitized);
+								var thisMoment = moment();
+								if((result.meta && result.meta.localSemanticCut === true) || thisMoment.diff(now,"seconds") < 60){ now = moment(); }
+								else { throw new Error("BOOLEAN_TIMEOUT_STEP"); }
+							});
+						};
 						if(holes.length === 1){
-							(function(nextHole){
-								enginePromise = enginePromise.then(function(){
-									if($scope.boolingCancelled){ throw new Error("BOOLEAN_CANCELLED"); }
-									return runStep("subtract", chainMesh, nextHole).then(function(result){
-										var sanitized = sanitizeStepGeometry(result.geometry);
-										chainMesh = createTempBooleanMesh(sanitized);
-										var thisMoment = moment();
-										if((result.meta && result.meta.localSemanticCut === true) || thisMoment.diff(now,"seconds") < 60){ now = moment(); }
-										else { throw new Error("BOOLEAN_TIMEOUT_STEP"); }
-									});
-								});
-							})(holes[0]);
+							enginePromise = enginePromise.then(function(){ return subtractHole(holes[0]); });
 						}else if(holes.length > 1){
+							var solidsPromise = enginePromise;
 							var holeChainMesh = holes[0];
 							for(var hiu = 1; hiu < holes.length; hiu++){
 								(function(nextHole){
@@ -4142,14 +4142,13 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 									});
 								})(holes[hiu]);
 							}
-							enginePromise = enginePromise.then(function(){
-								if($scope.boolingCancelled){ throw new Error("BOOLEAN_CANCELLED"); }
-								return runStep("subtract", chainMesh, holeChainMesh).then(function(result){
-									var sanitizedResult = sanitizeStepGeometry(result.geometry);
-									chainMesh = createTempBooleanMesh(sanitizedResult);
-									var thisMoment = moment();
-									if(thisMoment.diff(now,"seconds") < 60){ now = moment(); }
-									else { throw new Error("BOOLEAN_TIMEOUT_STEP"); }
+							enginePromise = enginePromise.then(function(){ return subtractHole(holeChainMesh); }).catch(function(error){
+								if(!error || (error.code !== "BOOLEAN_RESULT_INVALID" && error.code !== "BOOLEAN_RESULT_VALIDATION_FAILED")){ throw error; }
+								// Holes refused together can still be fine one at a time. If not, the first refusal is the one to tell.
+								return holes.reduce(function(dug, nextHole){
+									return dug.then(function(){ return subtractHole(nextHole); });
+								}, solidsPromise.then(function(){ now = moment(); })).catch(function(again){
+									throw $scope.boolingCancelled ? again : error;
 								});
 							});
 						}
