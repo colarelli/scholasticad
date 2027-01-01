@@ -307,6 +307,29 @@ test('what is left under each piece is measured, whatever is below', async () =>
     expect(await floorsOf(plate(), [wire([[0, 0], [90, 0]])]), [11.5], 'out of a side');
 });
 
+test('another hole in the same solid counts in what is left, and only where it is', async () => {
+    const left = async (height, pieces, others, side = 'bottom') => {
+        const plate = box([130, height, 80], [0, 0, 0]), move = Plan.pose(side, Plan.opening(plate, side)), solid = Plan.seen(plate, move), tools = [];
+        for (const other of others) tools.push(other.pieces ? (await dig(other.pieces, plate, other.side)).tool : other);
+        return Plan.join(engine, {pieces, reach: solid.reach}, {move, solid, wall: .8, others: tools.map(tool => Plan.seen(tool, move))});
+    };
+    const expect = ({floors}, values, name) => floors.forEach((floor, index) => near(floor, values[index], .02, name + ' ' + index));
+    const above = {pieces: [nano()], side: 'top'}, apart = wire([[-50, 30], [50, 30]]);
+    expect(await left(24, [mini(), apart], []), [14, 21.5], 'alone');
+    expect(await left(24, [mini(), apart], [above]), [5, 21.5], 'a board on the other side');
+    expect(await left(18, [mini(), apart], [above]), [0, 15.5], 'where the two meet');
+    expect(await left(19, [mini(), apart], [above]), [0, 16.5], 'where the two just touch');
+    // On the same side: a channel that starts in the room of a board already there, one that stays inside it, and the same board again.
+    const beside = {pieces: [nano()], side: 'bottom'};
+    expect(await left(24, [wire([[0, 0], [0, 30]]), wire([[-10, 0], [10, 0]]), nano()], [beside]), [21.5, 21.5, 15], 'on the same side');
+    assert.ok((await left(24, [wire([[-40, 11.6], [40, 11.6]])], [beside])).walls.length > 0, 'a thin wall between two drawings');
+    // A hole with a defect is left out, and one that takes the whole solid away leaves nothing to measure.
+    const open = box([20, 60, 20], [0, 0, 0]);
+    open.geometry.faces.pop();
+    expect(await left(24, [mini()], [open]), [14], 'a hole with a defect');
+    expect(await left(24, [mini()], [box([300, 300, 300], [0, 0, 0])]), [14], 'a hole as big as the solid');
+});
+
 test('a piece on a curved or on a slanted side is measured where it digs', async () => {
     const shaped = (geometry, turn = [0, 0, 0]) => {
         const solid = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());

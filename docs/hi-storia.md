@@ -39,7 +39,7 @@ Accanto a ogni misura c’è scritto chi l’ha data.
 
 Mentre disegni, Hi-Storia prova lo scavo nel pezzo.
 
-- **Sotto restano … mm.** È il materiale fra lo scavo e l’altra parte del pezzo, nel punto più sottile. Ne servono almeno 1,2.
+- **Resta uno spessore di … mm.** È il materiale fra il fondo dello scavo e l’altra parte del pezzo, nel punto più sottile. Ne servono almeno 1,2. Gli altri Vuoti che entrano nel pezzo contano già: se scavi da due lati, vedi quanto resta in mezzo.
 - **In giallo** ci sono le pareti più sottili di due passate dell’ugello: 0,8 mm con un ugello da 0,4. L’ugello è quello scritto in [Prima di stampare](prima-di-stampare.md).
 - **Un cerchio rosso** dice dove l’Unione non riesce. Basta spostare di poco uno dei due elementi.
 

@@ -24,7 +24,8 @@
 
         // ---- The solid and its sides
 
-        const isSolid = object => object.visible && !object.hole && !main.isModifier(object) && !!object.geometry.faces?.length;
+        const isShape = object => object.visible && !main.isModifier(object) && !!object.geometry.faces?.length;
+        const isSolid = object => !object.hole && isShape(object);
 
         function boxOf(solid) {
             solid.updateWorldMatrix(true, false);
@@ -46,14 +47,16 @@
             return most ? solids[shared.indexOf(most)] : null;
         }
 
-        // Where the plan lies on a side, and the solid seen from there.
+        // The solid seen from where the plan lies, with the other holes that enter it: they count in what is left of it.
+        function seenFrom(move, {base, mesh}) {
+            if (!base) return {move, solid: null, others: []};
+            const own = boxOf(base), others = main.sceneObjects.filter(object => object.hole && object !== mesh && isShape(object) && boxOf(object).intersectsBox(own));
+            return {move, solid: Plan.seen(base, move), others: others.map(hole => Plan.seen(hole, move))};
+        }
+
         function placeOf(side) {
             const {places, base} = session;
-            if (!places[side]) {
-                const move = Plan.pose(side, Plan.opening(base, side));
-                places[side] = {move, solid: Plan.seen(base, move)};
-            }
-            return places[side];
+            return places[side] ||= seenFrom(Plan.pose(side, Plan.opening(base, side)), session);
         }
 
         const reachOf = side => placeOf(side).solid?.reach ?? session.reach;
@@ -565,13 +568,13 @@
         }
 
         async function tryUnion(active) {
-            const {side, pieces} = $scope, {move, solid} = placeOf(side), plan = {pieces, reach: reachOf(side)}, {drawn, base} = active;
+            const {side, pieces} = $scope, {move, solid, others} = placeOf(side), plan = {pieces, reach: reachOf(side)}, {drawn, base} = active;
             const nozzle = localStorageService.get('printer')?.nozzle, wall = 2 * (nozzle > 0 ? nozzle : 0.4); // Two lines of plastic.
             const check = {hole: null, wiring: null, floors: null, walls: [], wall, failed: null, broken: null}, {manifold} = main.getBooleanEngine().backends;
             const number = value => { const [over, under = 1] = String(value).split('/'); return over / under; };
             try {
                 for (let attempt = 0; attempt < attempts && active === session && drawn === active.drawn; attempt++) {
-                    const {floors, walls, ...made} = await Plan.join(manifold, plan, {move, solid, wall}, attempt);
+                    const {floors, walls, ...made} = await Plan.join(manifold, plan, {move, solid, others, wall}, attempt);
                     Object.assign(check, made, attempt ? null : {floors, walls}); // What is left of the solid is told from the plan as it was drawn.
                     if (!base) break;
                     const tool = new THREE.Mesh(check.hole, new THREE.MeshBasicMaterial());
@@ -641,7 +644,7 @@
                 mesh.updateWorldMatrix(true, false);
                 const move = mesh.matrixWorld.clone().multiply(place.move);
                 side = Plan.sideOf(move);
-                active.places[side] = {move, solid: base && Plan.seen(base, move)};
+                active.places[side] = seenFrom(move, active);
             }
             const pieces = recipe?.pieces || [];
             active.steps = [JSON.stringify({side, pieces})];

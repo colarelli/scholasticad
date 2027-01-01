@@ -30,6 +30,19 @@
             .filter(rings => !own(own(new CrossSection(rings, 'Positive')).intersect(around)).isEmpty());
     }
 
+    // What the other holes of the scene leave of a solid: two drawings on two sides of it can meet before anything is dug.
+    function withoutOthers(solid, others, closed, own) {
+        // An opening level with the solid could leave a film, which would count as material.
+        const rest = others.reduce((rest, other) => {
+            try {
+                return own(rest.subtract(closed(other)));
+            } catch (error) {
+                return rest; // A hole with a defect.
+            }
+        }, own(solid.trimByPlane([0, 0, -1], SKIN)));
+        return rest.isEmpty() ? solid : rest; // The engine stops on an empty solid.
+    }
+
     // The CAD lifts what goes under the workplane, and the hole would lose its place: it ends there, unless its solid goes further down.
     // "cut" tells where, or null.
     function overGround(hole, {up, level}, base, own) {
@@ -43,7 +56,7 @@
         return left && !left.isEmpty() ? {left, cut: {up, level: end}} : {left: hole, cut: null};
     }
 
-    function join({Manifold, Mesh, CrossSection}, {pieces, base, wall, ground}) {
+    function join({Manifold, Mesh, CrossSection}, {pieces, base, others = [], wall, ground}) {
         return withSections(own => {
             const closed = ({positions, triVerts}) => {
                 const mesh = new Mesh({numProp: 3, vertProperties: positions, triVerts});
@@ -61,9 +74,17 @@
                 // A solid with a defect cannot be measured. The union, which mends some of them, has its own trial.
             }
             if (!solid) return joined;
-            const taken = own(solid.intersect(hole)), areas = pieces.flatMap(piece => piece.areas);
-            joined.floors = pieces.map(piece => floorUnder(solid, taken, piece.areas, CrossSection, own));
-            joined.walls = thinWalls(solid, hole, -Math.min(...areas.map(({depth}) => depth)) / 2, wall, CrossSection, own);
+            const floorsIn = where => {
+                const taken = own(where.intersect(hole));
+                return pieces.map(({areas}) => floorUnder(where, taken, areas, CrossSection, own));
+            };
+            const rest = others.length ? withoutOthers(solid, others, closed, own) : solid, depths = pieces.flatMap(({areas}) => areas).map(({depth}) => depth);
+            joined.floors = floorsIn(rest);
+            if (rest !== solid && joined.floors.includes(null)) { // Where another hole digs already, a piece takes nothing: it is told as if it were alone.
+                const alone = floorsIn(solid);
+                joined.floors = joined.floors.map((floor, index) => floor ?? alone[index]);
+            }
+            joined.walls = thinWalls(rest, hole, -Math.min(...depths) / 2, wall, CrossSection, own);
             return joined;
         });
     }

@@ -408,17 +408,21 @@ test('on every side the hole opens level with it, and Unione digs just that', as
     assert.deepEqual(page.errors, []);
 });
 
-test('an imported file is dug from below and from the back, and Unione leaves no film on the hole', async () => {
-    // A box that stands on its third axis, as the files for a printer do. Before a union the CAD moves such a solid a little, towards the back.
+// A box of 120 × 80 × 16 that stands on its third axis, as the files for a printer do. Before a union the CAD moves such a solid a little, towards the back.
+async function importBox() {
     const corner = index => ['vertex', index & 1 ? 120 : 0, index & 2 ? 80 : 0, index & 4 ? 16 : 0].join(' ');
     const faces = [[0, 2, 3], [0, 3, 1], [4, 5, 7], [4, 7, 6], [0, 1, 5], [0, 5, 4], [2, 6, 7], [2, 7, 3], [0, 4, 6], [0, 6, 2], [1, 3, 7], [1, 7, 5]];
     const file = `solid box\n${faces.map(face => `facet normal 0 0 0\nouter loop\n${face.map(corner).join('\n')}\nendloop\nendfacet\n`).join('')}endsolid box\n`;
+    await page.evaluate(() => { clear(); main.$apply(() => main.importProject()); });
+    await page.locator('#importInput').setInputFiles({name: 'Pezzo.stl', mimeType: 'model/stl', buffer: Buffer.from(file)});
+    await page.locator('.modal-dialog [ng-click="upload()"]').click();
+    await page.waitForFunction(() => whole().length === 1 && whole()[0].geometry.type === 'ImportedGeometry');
+    await page.evaluate(() => choose(whole()));
+}
+
+test('an imported file is dug from below and from the back, and Unione leaves no film on the hole', async () => {
     for (const [name, side, size, middle, thickness] of [['Sotto', 'bottom', [120, 80], [0, 0, 0], 16], ['Retro', 'back', [120, 16], [0, 8, -40], 80]]) {
-        await page.evaluate(() => { clear(); main.$apply(() => main.importProject()); });
-        await page.locator('#importInput').setInputFiles({name: 'Pezzo.stl', mimeType: 'model/stl', buffer: Buffer.from(file)});
-        await page.locator('.modal-dialog [ng-click="upload()"]').click();
-        await page.waitForFunction(() => whole().length === 1 && whole()[0].geometry.type === 'ImportedGeometry');
-        await page.evaluate(() => choose(whole()));
+        await importBox();
         await open();
         await page.locator('#wiring-side').selectOption({label: name});
         await add('channel');
@@ -441,6 +445,35 @@ test('an imported file is dug from below and from the back, and Unione leaves no
             return seen;
         }), [[25, 10 * thickness], []], name);
     }
+    assert.deepEqual(page.errors, []);
+});
+
+test('two drawings on two sides of an imported file, joined at once, are both open', async () => {
+    await importBox();
+    for (const [name, y] of [['Sopra', 20], ['Sotto', 20], ['Retro', 0]]) {
+        await page.evaluate(() => choose(whole().filter(solid => !solid.hole)));
+        await open();
+        await page.locator('#wiring-side').selectOption({label: name});
+        await add('channel');
+        for (const x of [-20, 20]) await page.mouse.click(...await spot(x, y, {size: name === 'Retro' ? [120, 16] : [120, 80]}));
+        await page.keyboard.press('Enter');
+        await insert();
+    }
+    // From outside the eye goes down to the floor of each channel, and not further.
+    assert.deepEqual(await page.evaluate(async () => {
+        const places = whole().filter(solid => solid.hole).map(hole => {
+            hole.updateWorldMatrix(true, false);
+            return hole.matrixWorld.clone().multiply(THREE.WiringPlan.place(hole.userData.wiring, hole.geometry).move);
+        }).sort((a, b) => b.elements[13] - a.elements[13]), heights = places.map(place => place.elements[13]), solid = await unite(), {material} = solid;
+        solid.updateWorldMatrix(true, false);
+        solid.material = new THREE.MeshBasicMaterial({side: THREE.DoubleSide});
+        const seen = places.map(place => {
+            const back = new THREE.Matrix4().getInverse(place), down = new THREE.Vector3(0, -1, 0).transformDirection(place), y = Math.abs(down.y) > 0.5 ? -20 : 0;
+            return new THREE.Raycaster(new THREE.Vector3(0.1, 5, y).applyMatrix4(place), down).intersectObject(solid).map(({point}) => Math.round(-10 * point.applyMatrix4(back).y))[0];
+        });
+        solid.material = material;
+        return {heights: heights.map(Math.round), seen};
+    }), {heights: [16, 8, 0], seen: [25, 25, 25]});
     assert.deepEqual(page.errors, []);
 });
 
@@ -705,10 +738,10 @@ test('what would be wrong in the print is told, and nothing stops the insertion'
     const words = workspace().locator('.line-controls');
     await add('board');
     assert.deepEqual((await tried()).floors.map(floor => +floor.toFixed(2)), [1.3]);
-    await expect(words).toContainText('Sotto restano 1,3 mm.');
+    await expect(words).toContainText('Resta uno spessore di 1,3 mm.');
     await add('breadboard');
     await tried();
-    await expect(words).toContainText('Sotto restano solo 0,3 mm: ne servono almeno 1,2.');
+    await expect(words).toContainText('Resta uno spessore di soli 0,3 mm: ne servono almeno 1,2.');
     await write('depth', 12);
     await tried();
     await expect(words).toContainText('Esce dall’altra parte del pezzo.');
@@ -727,6 +760,32 @@ test('what would be wrong in the print is told, and nothing stops the insertion'
     await insert();
     assert.equal((await look()).pieces.length, 2);
     await page.evaluate(() => localStorage.removeItem('sugarcad.printer'));
+    assert.deepEqual(page.errors, []);
+});
+
+test('two drawings on two sides of a solid know about each other before the union', async () => {
+    await plate({size: [120, 24, 80]});
+    await open();
+    await add('board');
+    assert.deepEqual((await tried()).floors.map(Math.round), [15]);
+    await insert();
+    await page.evaluate(() => choose(main.sceneObjects.filter(object => !object.hole)));
+    await open();
+    await page.locator('#wiring-side').selectOption({label: 'Sotto'});
+    await add('breadboard');
+    assert.deepEqual((await tried()).floors.map(Math.round), [5]);
+    await expect(workspace().locator('.line-controls')).toContainText('Resta uno spessore di 5 mm.');
+    await write('depth', 16);
+    await tried();
+    await expect(workspace().locator('.line-controls')).toContainText('Esce dall’altra parte del pezzo.');
+    await write('depth', 10);
+    await tried();
+    await insert();
+    // The first one, opened again, knows about the second. Its own hole does not count.
+    await page.evaluate(() => { main.$apply(() => { main.$root.$broadcast('openWiring', whole().find(({userData: {wiring}}) => wiring?.pieces[0].model === 'nano-r4')); }); });
+    await expect(workspace().locator('.line-projection canvas')).toBeVisible();
+    await page.waitForFunction(() => wiring().check && !wiring().checking);
+    assert.deepEqual((await tried()).floors.map(Math.round), [5]);
     assert.deepEqual(page.errors, []);
 });
 

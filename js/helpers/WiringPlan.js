@@ -174,10 +174,11 @@
         return {version: 1, units: 'mm', reach, cut, pieces: copy(pieces), points: shape.vertices.length, marks: marks(shape)};
     }
 
-    // The hole of a plan, still in the plan, with its recipe and what it leaves of its solid. The engine is the one of the unions.
-    async function join(engine, {pieces, reach}, {move, solid, wall}, attempt = 0) {
+    // The hole of a plan, still in the plan, with its recipe and what it leaves of its solid, where the others dig too. The engine is the one of the unions.
+    async function join(engine, {pieces, reach}, {move, solid, others = [], wall}, attempt = 0) {
+        const shape = ({positions, triVerts}) => ({positions, triVerts});
         const ask = floors => engine.joinWiring({
-            pieces: shapes({pieces, reach, floors}, attempt), base: solid && {positions: solid.positions, triVerts: solid.triVerts}, wall, ground: ground(move)
+            pieces: shapes({pieces, reach, floors}, attempt), base: solid && shape(solid), others: others.map(shape), wall, ground: ground(move)
         });
         let made = await ask();
         if (made.floors?.includes(0)) made = await ask(made.floors);
