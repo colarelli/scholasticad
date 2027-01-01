@@ -137,10 +137,10 @@ async function ready() {
             }
         };
         // Two copies in a row. The tool that made them is no longer in the page, but older projects have them.
-        window.replicate = solid => main.$apply(() => {
+        window.replicate = (solid, gap = 10) => main.$apply(() => {
             solid.replicaMaster = true;
             main.replicas[solid.name] = {replicas: [], model: {selected: 'grid', rotation: {x: 0, y: 0, z: 0}, transformations: [],
-                types: {grid: {params: {num: {x: 3, y: 1, z: 1}, gap: {x: 10, y: 0, z: 0}}}}, link: true, follow: false}};
+                types: {grid: {params: {num: {x: 3, y: 1, z: 1}, gap: {x: gap, y: 0, z: 0}}}}, link: true, follow: false}};
             main.placeReplicas(solid.name);
         });
         window.panel = () => angular.element(document.getElementById('mesh-properties-box')).scope();

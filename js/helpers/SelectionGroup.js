@@ -45,6 +45,8 @@ THREE.SelectionGroup.prototype.constructor = THREE.SelectionGroup;
 THREE.SelectionGroup.prototype.addObjects = function(objects){
 	
 	for(var o=0;o<objects.length;o++){
+		// A replica follows its original, which puts it in place: inside the group with it, it would move twice.
+		if(objects[o].replicaOf && objects.some(function(other){ return other.name === objects[o].replicaOf; })) continue;
 		//se è un modifier aggiungo la posizione del padre
 		if(this.isModifier(objects[o])){
 			objects[o].position.add(objects[o].parent.position.clone());
@@ -586,7 +588,6 @@ THREE.SelectionGroup.prototype.getReplicaMasters = function(){
 
 		if(this.children[c].replicaMaster){
 			masters.push(this.children[c].name);
-			break;
 		}
 	}
 	

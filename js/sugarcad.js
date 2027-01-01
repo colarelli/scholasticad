@@ -2632,8 +2632,16 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			var envVertices = [];
 			var envGeom = new THREE.Geometry();
 	
-			//controllo se ci sono replica masters
-			var masters = $scope.selectionGroup.getReplicaMasters();
+			// The replicas of a solid go in right after it, as if they had been chosen too.
+			var pieces = _.uniq(_.flatten($scope.selectedObjects.map(function(selected){
+				return [selected].concat(selected.replicaMaster ? $scope.replicas[selected.name].replicas : []);
+			})));
+			// The envelope is built inside the selection, so they have to be there too.
+			if(mode === "envelope" && _.some(pieces, "replicaOf")){
+				$scope.selectionGroup.flush();
+				_.each(pieces, function(piece){ piece.updateMatrixWorld(true); $scope.selectionGroup.add(piece); });
+				$scope.selectionGroup.computeBB();
+			}
 	
 			//solidi da unire fra loro
 			var solids = [];
@@ -2643,7 +2651,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	
 			var selectedBooleanOperands = [];
 			//per ogni mesh selezionata la inserisco nella lista dei solidi o dei vuoti
-			_.each($scope.selectedObjects,function(selected){
+			_.each(pieces,function(selected){
 				var booleanOperand = selected;
 				var shouldMergeBeforeBoolean = true;
 				if(
@@ -2668,23 +2676,9 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				//se è un solido aggiungilo ai solidi
 				if(!selected.hole){
 					solids.push(booleanOperand);
-					if(selected.replicaMaster){
-						//se è un replica master aggiungi anche le sue repliche ai solidi
-						_.each($scope.replicas[selected.name].replicas,function(replica){
-							replica.position.sub($scope.selectionGroup.position.clone());
-							solids.push(replica);
-						});		
-					}
 				}else{
 					//se è un vuoto aggiungilo ai vuoti
 					holes.push(booleanOperand);
-					if(selected.replicaMaster){
-						//se è un replica master aggiungi anche le sue repliche ai vuoti
-						_.each($scope.replicas[selected.name].replicas,function(replica){
-							replica.position.sub($scope.selectionGroup.position.clone());
-							holes.push(replica);
-						});		
-					}
 				}
 	
 				//se è una mesh hammered elimino i punti di controllo dei vertici prima di effettuare l'operazione booleana
@@ -4361,10 +4355,9 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 						newMesh.castShadow = true;
 						newMesh.receiveShadow = false;
 
-						_.each($scope.selectedObjects, function(selected){ selected.updateMatrixWorld(true); selected._preBoolWorldMatrix = selected.matrixWorld.clone(); console.log("group: salvata _preBoolWorldMatrix per", selected.name, selected._preBoolWorldMatrix.elements.slice()); });
+						_.each(pieces, function(selected){ selected.updateMatrixWorld(true); selected._preBoolWorldMatrix = selected.matrixWorld.clone(); console.log("group: salvata _preBoolWorldMatrix per", selected.name, selected._preBoolWorldMatrix.elements.slice()); });
 						newMesh.geometry.center();
-						_.each($scope.selectedObjects,function(selected){ newMesh.add(selected); selected.applyMatrix( newMesh.matrixWorld ); selected.rotation.set( 0, 0, 0 ); selected.scale.set( 1, 1, 1 ); selected.visible = false; console.log("group: dopo add, _preBoolWorldMatrix presente?", selected.name, !!selected._preBoolWorldMatrix); });
-						_.each(masters,function(master){ _.each($scope.replicas[master].replicas,function(replica){ newMesh.add(replica); replica.visible = false; }); });
+						_.each(pieces,function(selected){ newMesh.add(selected); selected.applyMatrix( newMesh.matrixWorld ); selected.rotation.set( 0, 0, 0 ); selected.scale.set( 1, 1, 1 ); selected.visible = false; console.log("group: dopo add, _preBoolWorldMatrix presente?", selected.name, !!selected._preBoolWorldMatrix); });
 						$scope.selectionGroup.flush();
 						$scope.addObject(newMesh);
 
@@ -4545,7 +4538,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 				// IMPORTANTE: Salva le posizioni world PRIMA di center() e di qualsiasi trasformazione
 				// Questo risolve il problema dello spostamento durante lo sgroup
-				_.each($scope.selectedObjects, function(selected){
+				_.each(pieces, function(selected){
 					selected.updateMatrixWorld(true);
 					selected._preBoolWorldMatrix = selected.matrixWorld.clone();
 					console.log("group: salvata _preBoolWorldMatrix per", selected.name, selected._preBoolWorldMatrix.elements.slice());
@@ -4554,7 +4547,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				newMesh.geometry.center();
 
 				//aggiungo le mesh originali come figli della risultante, così poi da poter annullare le operazioni booleane
-				_.each($scope.selectedObjects,function(selected){
+				_.each(pieces,function(selected){
 					newMesh.add(selected);
 					selected.applyMatrix( newMesh.matrixWorld );
 					selected.rotation.set( 0, 0, 0 );
@@ -4562,15 +4555,6 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 					selected.visible = false;
 					// Verifica che _preBoolWorldMatrix sia ancora presente dopo add
 					console.log("group: dopo add, _preBoolWorldMatrix presente?", selected.name, !!selected._preBoolWorldMatrix);
-				});
-	
-				//se ci sono dei replica master fra gli oggetti di partenza aggiungo anche le repliche come figli
-				_.each(masters,function(master){
-					_.each($scope.replicas[master].replicas,function(replica){
-						//replica.position.add($scope.selectionGroup.position.clone());
-						newMesh.add(replica);
-						replica.visible = false;
-					});	
 				});
 	
 				//aggiungo l'oggetto nella scena
@@ -18757,7 +18741,7 @@ sugarcadApp.controller('contextualToolsController',function($scope, $rootScope,l
 		if($scope.$parent.selectedObjects.some(THREE.MeasurementCalibration.protects, THREE.MeasurementCalibration)) return false;
 		if(ScholastiCADGeometryAuthority.containsExact($scope.$parent.selectedObjects))return false;
 		//vero se c'è una sola mesh selezionata o se fra quelle selezionate ci sono dei modifiers e se la forma selezionata non è booleanizzata
-		return ( ( ($scope.$parent.selectionGroup.children.length == 1) && ($scope.$parent.selectionGroup.children[0].geometry.type != "BooledGeometry") ) || $scope.$parent.selectionGroup.hasHammeredObjects()); 
+		return ( ( ($scope.$parent.selectedObjects.length == 1) && ($scope.$parent.selectionGroup.children.length == 1) && ($scope.$parent.selectionGroup.children[0].geometry.type != "BooledGeometry") ) || $scope.$parent.selectionGroup.hasHammeredObjects());
 	}  
 	
 	//funzione per attivare / deattivare il pulsante di settings
@@ -18765,7 +18749,7 @@ sugarcadApp.controller('contextualToolsController',function($scope, $rootScope,l
 		if(ScholastiCADGeometryAuthority.containsExact($scope.$parent.selectedObjects))return false;
 		//vero se c'è una sola mesh selezionata e non è hammerizzata oppure se è aperto il pannello dei settings
 		//$scope.$broadcast('$$rebind::' + 'mainBurp');
-		return (($scope.$parent.selectionGroup.children.length == 1 && !$scope.isHammered()) || $scope.$parent.activeContextualTool == "settings"); 
+		return (($scope.$parent.selectedObjects.length == 1 && $scope.$parent.selectionGroup.children.length == 1 && !$scope.isHammered()) || $scope.$parent.activeContextualTool == "settings");
 	}
 	
 	//funzione per controllare se la mesh selezionata è modificata a mano oppure no
