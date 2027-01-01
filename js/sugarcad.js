@@ -11425,8 +11425,8 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				$scope.transformer.object.rotation.y += offset.y;
 				$scope.transformer.object.rotation.z += offset.z;
 			
+				var meshSizes = $scope.computeMeshSizes($scope.transformer.object);
 				if($scope.transformer.planeBounds){
-					var meshSizes = $scope.computeMeshSizes($scope.transformer.object);
 					var boundsMin = new THREE.Vector3(
 						- $scope.gridSize.w/2 + (meshSizes.x/2),
 						(meshSizes.y/2),

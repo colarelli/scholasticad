@@ -2,6 +2,10 @@
 
 Che cosa indica ogni numero, e come nasce una versione, è spiegato in [Versioni e rilasci](docs/versioni.md).
 
+## In arrivo
+
+- Tastiera. Un solido girato con le frecce resta sopra il piano di lavoro anche se in Impostazioni è spento «Limita la posizione delle forme all’interno del piano di lavoro». Prima una parte poteva finire sotto.
+
 ## 2.7.2 · 1 gennaio 2027
 
 ### Correzioni

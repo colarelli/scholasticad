@@ -671,6 +671,57 @@ test('Undo and Redo after using the handles in Chrome', async t => {
         });
     });
 
+    await t.test('what the arrow keys turn stays on the workplane, also without its limits', async t => {
+        const errors = [];
+        page.on('pageerror', ({message}) => errors.push(message));
+        const limit = async on => {
+            await page.locator('[ng-click="openPreferencesModal()"]:visible').first().click();
+            await page.locator('#preferences-plane-bounds').setChecked(on);
+            await page.locator('.modal [ng-click="ok()"]:visible').click();
+            await page.locator('.modal').first().waitFor({state: 'detached'});
+        };
+        // Width, height and depth of every solid, where it is from left to right and how far above the workplane.
+        const turn = async solids => {
+            await page.evaluate(solids => build(() => solids.forEach(([width, height, depth, x = 0, raised = 0]) => {
+                box(width, height, depth, x);
+                main.sceneObjects.at(-1).position.y += raised;
+            })), solids);
+            await page.evaluate(() => selectAll(main.sceneObjects));
+            // With the pointer on a handle that turns, the arrow keys turn too.
+            await page.mouse.move(...await handle(page, 'rotate', 'Y'));
+            const states = [await state(page)];
+            for (const key of ['ArrowRight', 'ArrowUp', 'Control+ArrowUp']) {
+                await page.keyboard.press(key);
+                states.push(await state(page));
+            }
+            for (const {centres, sizes} of states) {
+                const lowest = Math.min(...centres.map(([, y], index) => y - sizes[index][1] / 2));
+                assert.ok(lowest > -0.001, `${lowest} mm`);
+            }
+            assert.deepEqual(errors.splice(0), []);
+            return states;
+        };
+        const scenes = {
+            'a solid': [[40, 20, 20]],
+            'several together, one of them raised': [[20, 20, 20, -30], [10, 30, 10, 30, 40]]
+        };
+        const limited = {};
+        for (const name of Object.keys(scenes)) limited[name] = await turn(scenes[name]);
+        await limit(false);
+        for (const name of Object.keys(scenes)) {
+            await t.test(name, async () => {
+                const states = await turn(scenes[name]);
+                assert.deepEqual(states, limited[name]);
+                await retrace(page, states);
+            });
+        }
+        await t.test('a solid across the edge, which stays there', async () => {
+            const states = await turn([[40, 20, 20, 125]]);
+            assert.deepEqual(states.map(({centres: [[x, , z]]}) => [x, z]), states.map(() => [125, 0]));
+        });
+        await limit(true);
+    });
+
     await t.test('a save does not come in the middle of a gesture', async t => {
         const gestures = {
             'a movement': () => drag(page, 'translate', 'X', 60, 10),
