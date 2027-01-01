@@ -417,6 +417,20 @@ test('a hole ends at the workplane, where the CAD would lift it, or lower if its
     }
 });
 
+test('only what lies on the workplane goes beyond it, not the side of a pin that ends just before', async () => {
+    const wall = box([130, 80, 24], [0, 40, 0]), {hole, tool} = await dig([nano([25, -20], 270)], wall, 'front');
+    const {cut} = tool.userData.wiring, beyond = ({z}) => z + cut.level, longer = hole.clone(); // In the plan, here, down is z.
+    assert.ok(hole.vertices.some(point => Math.abs(beyond(point) + .01) < 1e-3), 'a pin ends a hundredth of a millimetre before');
+    Plan.lengthen(longer, tool.userData.wiring);
+    const added = longer.vertices.slice(hole.vertices.length).map(beyond).filter(height => height > .01);
+    assert.ok(added.length > 4);
+    added.forEach(height => near(height, .1, 1e-4, 'a new point'));
+    // With another hole beside it, the CAD joins the two before digging.
+    const other = box([6, 6, 60], [-40, 60, 0]);
+    other.hole = true;
+    await engine.run('union', tool, other, {});
+});
+
 test('dug from below, a solid that was turned is left with no film on the opening', async () => {
     // A turn leaves the corners of the bottom a few 1e-15 above or below zero: here in every way.
     for (let corners = 0; corners < 16; corners++) {

@@ -230,7 +230,9 @@
                 }
                 return added.get(index);
             };
-            const ends = shape.faces.filter(({a, b, c}) => [a, b, c].every(index => points[index].dot(way) > from - TOLERANCE));
+            // What lies flat there. The side of a pin that ends just before is a strip of a wall: it stays where it is.
+            const ends = shape.faces.filter(({a, b, c}) => [a, b, c].every(index => points[index].dot(way) > from - TOLERANCE) &&
+                Math.abs(normalOf(points[a], points[b], points[c]).normalize().dot(way)) > 0.9);
             const edges = ends.flatMap(({a, b, c}) => [[a, b], [b, c], [c, a]]), all = new Set(edges.map(String));
             for (const [a, b] of edges) if (!all.has(`${b},${a}`)) shape.faces.push(new THREE.Face3(a, b, beyond(b)), new THREE.Face3(a, beyond(b), beyond(a)));
             for (const face of ends) for (const corner of ['a', 'b', 'c']) face[corner] = beyond(face[corner]);
