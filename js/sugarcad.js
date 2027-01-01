@@ -4862,7 +4862,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		}
 		var meshClone = mesh.clone();
 		meshClone.geometry.dispose();
-		meshClone.geometry = $scope.cloneGeometry(mesh.geometry);
+		$scope.copyShape(mesh, meshClone);
 		meshClone.material = mesh.material.clone();
 		meshClone.hole = mesh.hole;
 		meshClone.originalHex = mesh.originalHex.clone();
@@ -5722,6 +5722,22 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
         $scope.render();
 	}
 
+	// The shape of a solid as it is now, with what is needed to make it again.
+	$scope.copyShape = function(source, target){
+		var geometry = source.geometry;
+		target.geometry = $scope.cloneGeometry(geometry);
+		// THREE clones into a plain Geometry, which would be saved without the recipe of a text or of the blocks.
+		Object.setPrototypeOf(target.geometry, Object.getPrototypeOf(geometry));
+		if(geometry._textRecipeFont) ScholastiCADTextReconstruction.track(target.geometry, geometry._textRecipeFont);
+		target.transformations = (source.transformations || []).map(cloneSerializableMatrix4).filter(Boolean);
+	}
+
+	// A solid made again gets only the changes that are recorded.
+	$scope.changeShape = function(solid, matrix){
+		solid.geometry.applyMatrix(matrix);
+		if(!matrix.equals(new THREE.Matrix4())) solid.transformations.push(matrix);
+	}
+
 	// The solid as it is now, with nothing in common with the original. Its vertices already hold every change made
 	// to it: a copy built again from the recipe would get them twice, or in another order.
 	function cloneSolid(source){
@@ -5729,17 +5745,12 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		var originals = sourceObjectsForClone(source, copy);
 		copy.traverse(function(object){
 			var original = originals.get(object.uuid);
-			var geometry = original.geometry;
 			// The vertices shown to be dragged are not parts of the solid.
 			object.children = object.children.filter(function(child){ return !$scope.isModifier(child); });
-			object.geometry = $scope.cloneGeometry(geometry);
-			// THREE clones into a plain Geometry, which would be saved without the recipe of a text or of the blocks.
-			Object.setPrototypeOf(object.geometry, Object.getPrototypeOf(geometry));
-			if(geometry._textRecipeFont) ScholastiCADTextReconstruction.track(object.geometry, geometry._textRecipeFont);
+			$scope.copyShape(original, object);
 			object.material = original.material.clone();
 			object.originalHex = original.originalHex && original.originalHex.clone();
 			object.hole = original.hole;
-			object.transformations = (original.transformations || []).map(cloneSerializableMatrix4).filter(Boolean);
 			if(original.rawTransform) object.rawTransform = _.mapValues(original.rawTransform, function(value){ return value.clone(); });
 			if(original._preserveSerializedLocalFrame) object._preserveSerializedLocalFrame = true;
 		});
@@ -12095,7 +12106,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 						var angle = model.types["circle"].params.arc / num;
 						var rot = -(THREE.Math.degToRad((indexForRotation+1) * angle));
 
-						meshClone.geometry.applyMatrix(
+						$scope.changeShape(meshClone,
 							new THREE.Matrix4().compose(
 								new THREE.Vector3(0,0,0),
 								new THREE.Quaternion().setFromAxisAngle(replicaHelper.basePlane.normal,rot),
@@ -15717,7 +15728,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 
 						master.updateMatrix();
-						master.geometry.applyMatrix(totRotationMatrix);
+						$scope.changeShape(master, totRotationMatrix);
 						master.rotation.set(0,0,0,"XYZ");
 						master.scale.set(1,1,1);
 						master.updateMatrix();
@@ -15754,12 +15765,12 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 							_.each(points,function(point,num){
 								var replica = $scope.getReplicaFromCoords(uuid,level,num);
 								replica.geometry.dispose();
-								replica.geometry = $scope.cloneGeometry(master.geometry);
+								$scope.copyShape(master, replica);
 								var targetVector = new THREE.Vector3();
 								originalMaster.getWorldPosition(targetVector)
 								replica.position.copy(point.add(targetVector));
 
-								replica.geometry.applyMatrix(
+								$scope.changeShape(replica,
 									new THREE.Matrix4().compose(
 										new THREE.Vector3(0,0,0),
 										new THREE.Quaternion(),
@@ -15783,7 +15794,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 								
 
-									replica.geometry.applyMatrix(
+									$scope.changeShape(replica,
 										new THREE.Matrix4().compose(
 											new THREE.Vector3(0,0,0),
 											new THREE.Quaternion().setFromAxisAngle(replicaHelper.basePlane.normal,rot),

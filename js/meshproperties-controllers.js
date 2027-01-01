@@ -664,7 +664,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 				_.each(points,function(point,num){
 					var replica = $scope.getReplicaFromCoords(uuid,level,num);
 					replica.geometry.dispose();
-					replica.geometry = $scope.$parent.cloneGeometry(master.geometry);
+					$scope.$parent.copyShape(master, replica);
 					var tragetVector = new THREE.Vector3();
 					mesh.getWorldPosition(tragetVector);
 					replica.position.copy(point.add(tragetVector));
@@ -692,7 +692,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 
 					
 
-						replica.geometry.applyMatrix(
+						$scope.$parent.changeShape(replica,
 							new THREE.Matrix4().compose(
 								new THREE.Vector3(0,0,0),
 								new THREE.Quaternion().setFromAxisAngle(replicaHelper.basePlane.normal,rot),
@@ -1308,7 +1308,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 					_.each(points,function(point,num){
 						var replica = $scope.getReplicaFromCoords(uuid,level,num);
 						replica.geometry.dispose();
-						replica.geometry = $scope.$parent.cloneGeometry(master.geometry);
+						$scope.$parent.copyShape(master, replica);
 						var tragetVector = new THREE.Vector3();
 						$scope.actualObject.getWorldPosition(tragetVector)
 						replica.position.copy(point.add(tragetVector));
@@ -1333,7 +1333,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 
 						
 
-							replica.geometry.applyMatrix(
+							$scope.$parent.changeShape(replica,
 								new THREE.Matrix4().compose(
 									new THREE.Vector3(0,0,0),
 									new THREE.Quaternion().setFromAxisAngle(replicaHelper.basePlane.normal,rot),

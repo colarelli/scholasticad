@@ -136,11 +136,14 @@ async function ready() {
                 main.$apply(() => main.deselectAll());
             }
         };
-        // Two copies in a row. The tool that made them is no longer in the page, but older projects have them.
-        window.replicate = (solid, gap = 10) => main.$apply(() => {
+        // Two copies, in a row or around a circle that turns them. The tool that made them is no longer in the page, but older
+        // projects have them.
+        window.replicate = (solid, {gap = 10, circle} = {}) => main.$apply(() => {
             solid.replicaMaster = true;
-            main.replicas[solid.name] = {replicas: [], model: {selected: 'grid', rotation: {x: 0, y: 0, z: 0}, transformations: [],
-                types: {grid: {params: {num: {x: 3, y: 1, z: 1}, gap: {x: gap, y: 0, z: 0}}}}, link: true, follow: false}};
+            main.replicas[solid.name] = {replicas: [], model: {selected: circle ? 'circle' : 'grid', rotation: {x: 0, y: 0, z: 0},
+                transformations: [], types: {grid: {params: {num: {x: 3, y: 1, z: 1}, gap: {x: gap, y: 0, z: 0}}},
+                    circle: {params: {num: 3, arc: 360, radius: 12, levels: 1, gap: {x: 0, y: 0, z: 0}, keepRotation: true}}},
+                link: true, follow: false}};
             main.placeReplicas(solid.name);
         });
         window.panel = () => angular.element(document.getElementById('mesh-properties-box')).scope();

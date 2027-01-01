@@ -33,7 +33,7 @@ before(async () => {
                 solid.position.set(at[0], at[1], at[2] + z);
                 solid.hole = title === 'hole';
                 solid.updateMatrixWorld(true);
-                if (title !== 'plate' && !alone) replicate(solid, 4);
+                if (title !== 'plate' && !alone) replicate(solid, {gap: 4});
             }
         };
         // The solids of a case. Those who click on a replica choose its original, but with Shift they choose the replica too.
@@ -75,9 +75,13 @@ test('the replicas of a solid go in where they are, and come out there', {timeou
     await check('together');
     const file = await saveFile();
 
-    await page.evaluate(() => separate());
+    // Separa writes its step a moment later.
+    const separated = await page.evaluate(() => {
+        separate();
+        return step();
+    });
     assertSame(byTitle(await shapes()), pieces, 'separated');
-    for (let state = await page.evaluate(() => main.history.actualState); state > apart; state--) await recover('-', state - 1);
+    for (let state = separated; state > apart; state--) await recover('-', state - 1);
     assertSame(byTitle(await shapes()), pieces, 'Undo');
     for (let state = apart; state < together; state++) await recover('+', state + 1);
     await check('Redo');
@@ -145,6 +149,90 @@ test('chosen with their solids, the replicas move with them and only once', {tim
     const shifted = length => byTitle(seen.before).map(shape => ({...shape, points: shape.points.map(([x, y, z]) => [x + length, y, z])}));
     for (const [when, length] of Object.entries({chosen: 0, moved: 7, separated: 7, 'separated and moved': 14}))
         assertSame(byTitle(seen[when]), shifted(length), when);
+});
+
+test('in a union they keep what was done to their solid', {timeout: 120_000}, async () => {
+    const {pieces, last} = await page.evaluate(async () => {
+        const unions = [];
+        // A project with a text or a drawing among them did not open any more.
+        const scenes = [['row', 'Cube', 12], ['circle', 'Cube', 12, true], ['text', 'Text', -36], ['drawing', 'Freehand', -36]];
+        for (const [i, [title, kind, x, circle]] of scenes.entries()) {
+            const plate = await create('Cube', title + ', plate'), solid = await create(kind, title);
+            handle(plate, [[[0, 0, 0], [6, 0.5, 2]]]);
+            handle(solid, [[[0, 0, 0], [0.4, 1.2, 0.6]]]);
+            plate.position.set(0, 60, 100 * i);
+            solid.position.set(x, 66, 100 * i);
+            for (const one of [plate, solid]) one.updateMatrixWorld(true);
+            replicate(solid, {gap: 14, circle});
+            main.replicas[solid.name].replicas.forEach((replica, n) => { replica.userData.title += ', ' + n; });
+            unions.push([plate, solid]);
+        }
+        const pieces = shapes();
+        for (const solids of unions) await combine(solids);
+        return {pieces, last: await step()};
+    });
+    const file = await saveFile();
+    await recover('-', last - 1);
+    await recover('+', last);
+    await page.evaluate(() => separate());
+    assertSame(byTitle(await shapes()), byTitle(pieces), 'Redo');
+    await openFile(file);
+    await page.evaluate(() => separate());
+    assertSame(byTitle(await shapes()), byTitle(pieces), 'opened again');
+    assert.deepEqual(page.errors, []);
+});
+
+test('a copy of a replica keeps it too, whatever changed the solid', {timeout: 120_000}, async () => {
+    const copies = await page.evaluate(async () => {
+        window.copies = () => whole().filter(solid => solid.userData.title.includes(','));
+        for (const kind of ['Cube', 'Freehand']) {
+            const solid = await create(kind);
+            handle(solid, [[[0, 0, 0], [0.4, 1.2, 0.6]]]);
+            replicate(solid, {circle: true});
+            const copy = title => {
+                main.$apply(() => {
+                    choose([main.replicas[solid.name].replicas[0]]);
+                    main.duplicateObjects();
+                });
+                main.selectedObjects[0].userData.title = `${kind}, ${title}`;
+                main.$apply(() => main.deselectAll());
+            };
+            copy('as it was made');
+            handle(main.replicas[solid.name].replicas[0], [[[0, 30, 0], [1, 1, 1]]]);
+            copy('turned by itself');
+            await edit(solid);
+            copy('as its solid again');
+            await edit(solid, {rotation: {y: 25}});
+            copy('after the panel');
+            main.$apply(() => {
+                choose([solid]);
+                main.selectionGroup.rotation.set(0, 0.5, 0);
+                main.selectionGroup.scale.setScalar(0.8);
+                main.selectionGroup.updateMatrixWorld(true);
+                main.onObjectTransformationRunning();
+                main.onObjectTransformationEnd({});
+                main.deselectAll();
+            });
+            copy('after the handles');
+        }
+        await step();
+        return shapes(copies());
+    });
+    assert.equal(copies.length, 10);
+    await openFile(await saveFile());
+    assertSame(byTitle(await page.evaluate(() => shapes(copies()))), byTitle(copies), 'opened again');
+    // Turned in the panel, and back: each time it starts again from the first shape.
+    const turned = await page.evaluate(async () => {
+        for (const solid of copies()) {
+            await openPanel(solid);
+            const {y} = panel().meshProperties.rotation;
+            for (const angle of [y + 20, y]) await type({rotation: {y: angle}});
+            await closePanel();
+        }
+        return shapes(copies());
+    });
+    assertSame(byTitle(turned), byTitle(copies), 'turned and back');
+    assert.deepEqual(page.errors, []);
 });
 
 test('a solid chosen with a replica of its own counts for two', {timeout: 30_000}, async () => {
