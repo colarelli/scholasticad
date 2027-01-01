@@ -16426,6 +16426,17 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		return hole > 0 ? hits.splice(hole, 1).concat(hits) : hits;
 	}
 
+	// Where a solid was taken. A hand trembles while it clicks: the solid follows the pointer only when it has gone far enough.
+	var takenAt = null;
+	function pointerOf(event){
+		var pointer = event.touches ? event.touches[0] : event;
+		return new THREE.Vector2(pointer.clientX, pointer.clientY);
+	}
+	function leavesPress(event){
+		if(takenAt && takenAt.distanceTo(pointerOf(event)) > $scope.orbit.clickTolerance) takenAt = null;
+		return !takenAt;
+	}
+
 	// With the panel open a click goes to the solid that was under the pointer at the press: by the release the view may have gone on.
 	var pressView = null;
 
@@ -16532,20 +16543,12 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 					min : new THREE.Vector3()
 				};
 
-				// Salva il punto di click originale sull'oggetto e la posizione originale dell'oggetto
-				// Proietta il punto di click originale sul piano (mantenendo X e Z, usando Y dell'oggetto)
-				// per avere un riferimento coerente con il punto di intersezione durante il movimento
-				var clickPointOnObject = intersects[0].point.clone();
-				
-				// Proietta il punto di click originale sul piano mantenendo X e Z, usando Y dell'oggetto
-				// Questo è il punto che corrisponde al punto di click quando proiettato sul piano
-				$scope.dragClickPoint = new THREE.Vector3(
-					clickPointOnObject.x,
-					$scope.newMesh.position.y, // Usa la Y dell'oggetto (stessa del piano durante il drag)
-					clickPointOnObject.z
-				);
-				
+				// The solid slides at the height of its centre. What the pointer holds is the point it meets there, behind the one
+				// on the surface: with the latter the solid would jump at the first movement, the more the taller it is.
+				var slidingPlane = new THREE.Plane(new THREE.Vector3(0,1,0), -$scope.newMesh.position.y);
+				$scope.dragClickPoint = $scope.raycaster.ray.intersectPlane(slidingPlane, new THREE.Vector3());
 				$scope.dragObjectPosition = $scope.newMesh.position.clone();
+				takenAt = pointerOf(event);
 
 				var point = $scope.newMesh.position.clone();
 
@@ -16668,10 +16671,11 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 		if($scope.insertMode || $scope.translateMode){
 			if($scope.translateMode){
-				if(clickDiff > 80){
+				if(clickDiff > 80 && leavesPress(event)){
 					var planePos = $scope.widePlane.position.clone();
 					planePos.y = $scope.newMesh.position.y;
 					$scope.widePlane.position.copy(planePos);
+					$scope.widePlane.updateMatrixWorld();
 				}else{
 					return;
 				}

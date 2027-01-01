@@ -213,7 +213,8 @@ test('Clicks in the scene in Chrome', async t => {
     for (const device of both) await t.test(`a click with a trembling ${device.name === 'mouse' ? 'hand' : 'finger'}`, async () => {
         await page.evaluate(() => build());
         const before = await look(page);
-        await click(page, device, await upper(page, 1));
+        await click(page, device, await upper(page, 1), {tremble: [2, 2]});
+        assert.deepEqual(await look(page), {...before, chosen: [1]}, 'on a solid: chosen, and where it was');
         await click(page, device, plane, {tremble: [-2, 2]});
         assert.deepEqual(await look(page), before, 'on the workplane: nothing chosen, and the view still');
         await page.evaluate(async () => {
@@ -246,6 +247,38 @@ test('Clicks in the scene in Chrome', async t => {
             turned.push(after.view);
         }
         assert.deepEqual(turned[1], turned[0], 'the first pixels are not lost');
+    });
+
+    for (const device of both) await t.test(`a solid dragged with the ${device.name} stays under the pointer`, async () => {
+        await page.evaluate(async () => {
+            await build();
+            main.modelerSettings.snap = false;
+        });
+        const before = await look(page), point = await upper(page, 1), way = [31, 17];
+        // Where the pointer meets the height at which the solid slides.
+        const held = ([x, y]) => page.evaluate(([x, y]) => {
+            const box = main.renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
+            ray.setFromCamera({x: 2 * (x - box.x) / box.width - 1, y: 1 - 2 * (y - box.y) / box.height}, main.camera);
+            return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -15), new THREE.Vector3()).toArray();
+        }, [x, y]);
+        const [from, to] = [await held(point), await held(beside(point, way))];
+        // Along the whole way: a jump at the first step would be seen even if the last one is right.
+        await device.press(point);
+        await page.evaluate(() => pause(100));
+        const places = [];
+        for (let step = 1; step <= 8; step++) {
+            await device.move(beside(point, way.map(part => part * step / 8)));
+            places.push((await look(page)).places[1]);
+        }
+        await device.leave();
+        const after = await look(page);
+        await page.evaluate(() => { main.modelerSettings.snap = true; });
+        const moved = after.places[1].map((value, axis) => value - before.places[1][axis]);
+        assert.ok(moved.every((value, axis) => Math.abs(value - (to[axis] - from[axis])) < 0.1), JSON.stringify({moved, from, to}));
+        const first = Math.hypot(...places[0].map((value, axis) => value - before.places[1][axis]));
+        assert.ok(first < Math.hypot(...moved) / 8 + 0.5, `the first step moves it by ${first} mm`);
+        assert.deepEqual([after.chosen, after.step], [[1], before.step + 1]);
+        assert.deepEqual(after.places[0], before.places[0]);
     });
 
     assert.deepEqual(page.errors, []);
