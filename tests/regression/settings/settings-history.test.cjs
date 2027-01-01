@@ -37,6 +37,9 @@ async function boot(browser) {
         const {x, y, width, height} = canvas.getBoundingClientRect();
         return document.elementFromPoint(x + width / 2, y + height / 2) === canvas;
     });
+    // The panel is in its place at once. To reach a field still on its way in, the browser would scroll the whole page,
+    // and the solids would no longer be where the next case measures them.
+    await page.addStyleTag({content: '#mesh-properties-box {transition: none !important}'});
     await page.evaluate(async () => {
         const {createObject} = await import('/js/helpers/srelief-cad.mjs');
         // Nobody looks at the scene here. Without drawing it, or moving the camera, everything is quicker.
