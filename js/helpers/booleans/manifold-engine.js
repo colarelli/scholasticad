@@ -259,6 +259,14 @@
 		});
 	};
 
+	// For Hi-Storia: the pieces of a plan in one hole, and what they leave of the base. See workers/wiring.js.
+	ManifoldBackend.prototype.joinWiring = function(plan){
+		return this._postRequest(Object.assign({
+			type: "wiring",
+			config: {manifoldScriptUrl: this.manifoldScriptUrl, manifoldWasmUrl: this.manifoldWasmUrl}
+		}, plan));
+	};
+
 	ManifoldBackend.prototype.abort = function(){
 		var pendingKeys = Object.keys(this._pending || {});
 		for(var i = 0; i < pendingKeys.length; i++){

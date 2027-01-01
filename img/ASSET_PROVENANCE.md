@@ -2,6 +2,8 @@
 
 `img/line-solid.svg` is an original ScholastiCAD sidebar icon for the two-point Line tool, covered by the project licence.
 
+`img/hi-storia.svg` is an original ScholastiCAD sidebar icon for the Hi-Storia workspace, covered by the project licence.
+
 `img/arch.svg` is the original navigation icon for the Archi experiment, created for ScholastiCAD and covered by the project licence.
 
 The maintainer confirmed personal authorship of the original sidebar icons developed for ScholastiCAD and requested the return to the historical drawings. The recorded statement covers the reviewed sidebar set. The relief-specific files are identified separately by their source commit. The hashes below identify exact historical bytes. They do not assign a license.

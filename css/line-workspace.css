@@ -2,7 +2,8 @@
     background-image: url(../img/line-solid.svg);
 }
 
-#line-workspace {
+#line-workspace,
+#wiring-workspace {
     position: fixed;
     inset: 0;
     z-index: 1200;
@@ -128,7 +129,7 @@
 .line-options p { margin: 0 0 4px 22px; }
 .line-controls details { margin-top: 4px; }
 
-#line-workspace .line-footer {
+:is(#line-workspace, #wiring-workspace) .line-footer {
     position: static;
     flex: 0 0 auto;
     min-height: 49px;
@@ -149,5 +150,5 @@
     .line-body { grid-template-columns: minmax(0, 1fr) 168px; }
     .line-board, .line-controls { padding-inline: 8px; }
     .line-field { gap: 4px; grid-template-columns: minmax(0, 1fr) 76px; }
-    #line-workspace .line-footer { padding-inline: 4px; }
+    :is(#line-workspace, #wiring-workspace) .line-footer { padding-inline: 4px; }
 }

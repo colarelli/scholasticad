@@ -29,7 +29,7 @@ On the **workplane**, you can use a plan or elevation as a background, set dimen
 | **Basic solids** | Build with cubes, cylinders, prisms and other parametric solids. Edit their dimensions in the properties panel or import a 3D model. |
 | **Mathematics** | Create patterns and symmetries using translations, rotations and reflections. Program a shape using Blockly blocks. |
 | **Art and Architecture** | Use [Arches](docs/archi.md) (beta) to adjust the span and rise of an arch and compare its profile with examples from the architectural catalogue. |
-| **Drawing** | Draw freehand, extrude a path, revolve a profile to make a solid or connect two points with [Line](docs/linea.md). |
+| **Drawing** | Draw freehand, extrude a path, revolve a profile to make a solid or connect two points with [Line](docs/linea.md). Use [Hi-Storia](docs/hi-storia.md) to cut room for an electronic board, a breadboard and their wires into a model. |
 | **Text** | Create 3D lettering with Latin, Bengali, Arabic and Chinese characters. |
 | **Ready-made shapes** | Customise stars and hearts or design measuring tools such as rulers and set squares. |
 | **Image to bas-relief** | Assign different heights to the colour regions of an image to [create a relief](docs/rilievo-a-campiture.md). |

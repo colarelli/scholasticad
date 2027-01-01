@@ -9,9 +9,17 @@ THREE.MeasurementCalibration = {
 		return !object.geometry.workerPendingInitial && object.userData && object.userData.measurementCalibrated === true ? "calibrated" : "unverified";
 	},
 
+	holdsTool: function(object){
+		return !!object && (this.state(object) !== "free" || (object.children || []).some(this.holdsTool, this));
+	},
+
+	holdsWiring: function(object){
+		return !!object && (!!(object.userData && object.userData.wiring) || (object.children || []).some(this.holdsWiring, this));
+	},
+
+	// Stretched, a graduation lies and a room no longer fits its board.
 	protects: function(object){
-		if(!object) return false;
-		return this.state(object) !== "free" || (object.children || []).some(this.protects, this);
+		return this.holdsTool(object) || this.holdsWiring(object);
 	},
 
 	hasNonUnitScale: function(scale){

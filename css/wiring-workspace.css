@@ -1,0 +1,68 @@
+#sidebar .mesh-button-image.wiring {
+    background-image: url(../img/hi-storia.svg);
+}
+
+#wiring-workspace .line-controls small {
+    color: #4b5563;
+    font-size: 11px;
+}
+
+#wiring-workspace .line-controls p {
+    margin: 4px 0;
+    line-height: 1.4;
+}
+
+#wiring-workspace .line-controls > .line-field { margin-bottom: 13px; }
+#wiring-workspace .line-controls label small { display: block; }
+
+.wiring-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.wiring-button {
+    min-width: 28px;
+    min-height: 28px;
+    padding: 3px 10px;
+    border: 1px solid var(--cad-edge);
+    border-radius: 4px;
+    background: var(--cad-paper);
+    color: var(--cad-ink);
+    font: 500 13px/1.4 'Lato', Arial, sans-serif;
+}
+
+.wiring-button:hover:enabled, .wiring-button[aria-pressed="true"] { background: var(--cad-active); }
+.wiring-button:focus-visible, #wiring-workspace .line-viewport:focus-visible { outline: 2px solid var(--cad-focus); outline-offset: 1px; }
+.wiring-button:disabled { opacity: .55; }
+
+.wiring-pieces {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wiring-pieces .wiring-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    text-align: left;
+}
+
+.wiring-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+    font-weight: 600;
+}
+
+#wiring-workspace .line-controls :is(.wiring-outside, .wiring-pierces) { color: #b3261e; font-weight: 600; }
+#wiring-workspace .line-controls .wiring-thin { color: #7a5600; font-weight: 600; }
+#wiring-workspace details { margin: 8px 0; }
+#wiring-workspace fieldset > .wiring-button, #wiring-workspace details > .wiring-button, #wiring-workspace .line-field + .wiring-button { margin-top: 6px; }
+#wiring-workspace summary { display: list-item; list-style: disclosure-closed inside; cursor: pointer; }
+#wiring-workspace details[open] > summary { list-style-type: disclosure-open; }

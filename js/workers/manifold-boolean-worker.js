@@ -319,10 +319,26 @@
 		});
 	}
 
+	// The pieces of Hi-Storia in one hole, and what they leave of the solid they are dug in.
+	function joinWiring(id, data){
+		initManifold(data.config || {}).then(function(api){
+			if(!self.Wiring){
+				importScripts("print-check.js" + self.location.search, "wiring.js" + self.location.search);
+			}
+			postMessage(Object.assign({id: id, ok: true}, self.Wiring.join(api, data)));
+		}).catch(function(error){
+			postError(id, error);
+		});
+	}
+
 	self.onmessage = function(event){
 		var data = event && event.data ? event.data : {};
 		if(data.type === "redraw-texts"){
 			redrawTexts(data.id, data);
+			return;
+		}
+		if(data.type === "wiring"){
+			joinWiring(data.id, data);
 			return;
 		}
 		if(data.type !== "run"){

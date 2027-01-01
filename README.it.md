@@ -29,7 +29,7 @@ Sul **piano di lavoro** puoi usare una pianta o un alzato come sfondo, impostare
 | **Solidi di base** | Costruire con cubi, cilindri, prismi e altri solidi parametrici. Modificare le dimensioni dalle proprietà o importare un modello 3D. |
 | **Matematica** | Creare ripetizioni e simmetrie con traslazioni, rotazioni e riflessioni. Programmare la costruzione di una forma con i blocchi di Blockly. |
 | **Arte e Architettura** | Progettare [Archi](docs/archi.md) (beta), variarne la luce e la freccia e confrontare i profili con le opere del catalogo. |
-| **Disegno a mano** | Disegnare a mano libera, estrudere un tracciato, ruotare un profilo per ottenere un solido di rivoluzione o collegare due punti con [Linea](docs/linea.md). |
+| **Disegno a mano** | Disegnare a mano libera, estrudere un tracciato, ruotare un profilo per ottenere un solido di rivoluzione o collegare due punti con [Linea](docs/linea.md). Con [Hi-Storia](docs/hi-storia.md) scavare in un modello il posto per una scheda elettronica, una breadboard e i loro fili. |
 | **Testo** | Creare scritte tridimensionali con caratteri latini, bengali, arabi e cinesi. |
 | **Disegni pronti** | Personalizzare forme come stelle e cuori o progettare strumenti graduati come il righello e la squadra. |
 | **Da immagine a bassorilievo** | Assegnare altezze diverse alle zone di colore di un’immagine con [Rilievo a campiture](docs/rilievo-a-campiture.md). |

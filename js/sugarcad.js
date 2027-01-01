@@ -1001,6 +1001,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	$scope.showLathePanelFlag = false;
 	$scope.showArchPanelFlag = false;
 	$scope.showLinePanelFlag = false;
+	$scope.showWiringPanelFlag = false;
 	$scope.showSplinePanelFlag = false;
 	$scope.showUserdefinedPanelFlag = false;
 	$scope.showIsometriePanelFlag = false;
@@ -1347,6 +1348,23 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		event?.preventDefault();
 		if($scope.showLinePanelFlag || $scope.disableRender || $scope.insertMode || (mesh && !$scope.canEditLine(mesh))) return;
 		$scope.$broadcast("openLine", mesh, event?.currentTarget || document.activeElement);
+	};
+
+	// What Hi-Storia digs. Its drawing opens again until the hole is stretched, cut or put in a union.
+	$scope.canEditWiring = function(mesh){
+		return !!(mesh && mesh.geometry?.type === "ImportedGeometry" && mesh.userData?.wiring && $scope.sceneObjects.includes(mesh) &&
+			!$scope.isChildOfBooled(mesh) && !mesh.children.length && !mesh.replicaMaster && !mesh.replicaCoords);
+	};
+
+	$scope.addWiring = function(mesh, event){
+		event?.preventDefault();
+		if($scope.workspaceOpen() || $scope.disableRender || $scope.insertMode || (mesh && !$scope.canEditWiring(mesh))) return;
+		$scope.$broadcast("openWiring", mesh, event?.currentTarget || document.activeElement);
+	};
+
+	// Archi, Linea and Hi-Storia cover the scene, which leaves them the mouse and the keys.
+	$scope.workspaceOpen = function(){
+		return $scope.showArchPanelFlag || $scope.showLinePanelFlag || $scope.showWiringPanelFlag;
 	};
 
 	//aggiungi solido di rotazione
@@ -3369,6 +3387,10 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 						}
 						if(THREE.ScholafabraLogoGeometry?.isCAD?.(meshB.geometry)){
 							return failGate("cad-logo-visible-material");
+						}
+						// What Hi-Storia digs already comes out on the other side. Stretched, it would not fit its board.
+						if(meshB.userData?.wiring){
+							return failGate("wiring");
 						}
 						var isYAxisPlacement = function(mesh){
 							if(!mesh || !mesh.rotation || !mesh.scale){
@@ -7341,8 +7363,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 			$scope.showFreehandPanelFlag ||
 			$scope.showRotationPanelFlag ||
 			$scope.showLathePanelFlag ||
-			$scope.showArchPanelFlag ||
-			$scope.showLinePanelFlag ||
+			$scope.workspaceOpen() ||
 			$scope.showSplinePanelFlag ||
 			$scope.showUserdefinedPanelFlag ||
 			$scope.showIsometriePanelFlag ||
@@ -13533,7 +13554,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 				//attacco il transformer al gruppo di selezione SOLO se ci sono oggetti validi
 				attachingDrawingSelection = validObjects.some(function(object){
 					return $scope.getDrawingSettingsFamily(object.geometry) ||
-						(object.geometry.type === "ImportedGeometry" && object.userData?.depthRelief);
+						(object.geometry.type === "ImportedGeometry" && (object.userData?.depthRelief || object.userData?.wiring));
 				});
 				try{
 					$scope.transformer.attach($scope.selectionGroup);
@@ -15153,7 +15174,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	}
 
 	$scope.onKeyDown = function(event){
-		if($scope.showArchPanelFlag || $scope.showLinePanelFlag) return;
+		if($scope.workspaceOpen()) return;
 		if($("#align-panel").hasClass("on") || $("#replica-panel").hasClass("on")){
 			return;
 		}
@@ -15360,7 +15381,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 	//rilascio tasto
 	$scope.onKeyUp = function(event){
-		if($scope.showLinePanelFlag) return;
+		if($scope.showLinePanelFlag || $scope.showWiringPanelFlag) return;
 		var key = event.key || event.keyIdentifier;
 		
 		if(key.toLowerCase() == "alt"){
@@ -15509,7 +15530,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 		$scope._suppressGroundClampOnce = false;
 		// Attaching a gizmo emits change before any user transformation.
 		if(attachingDrawingSelection || (suppressGroundClamp && $scope.selectionGroup.children.some(function(object){
-			return $scope.getDrawingSettingsFamily(object.geometry);
+			return $scope.getDrawingSettingsFamily(object.geometry) || object.userData?.wiring;
 		}))) return;
 		$scope.safeApply(function(){
 			$scope.constrainRegularPyramidScale();
@@ -16457,7 +16478,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 	//pressione del tasto sinistro del mouse / inizio tocco
 	$scope.onWindowMouseDown = function(event){
-		if($scope.showArchPanelFlag || $scope.showLinePanelFlag || $(event.target).closest("[data-open-arch], [data-open-line]").length) return;
+		if($scope.workspaceOpen() || $(event.target).closest("[data-open-arch], [data-open-line], [data-open-wiring]").length) return;
 		if($scope.rendererCube && event.target === $scope.rendererCube.domElement) return;
         if($scope.insertMode && !$scope.newMesh && window.ScholastiCADSetSquareWorker?.csgEnabled) return;
 		if(
@@ -16597,7 +16618,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 
 	//movimento del mouse / tocco
 	$scope.onWindowMouseMove = function(event){
-		if($scope.showArchPanelFlag || $scope.showLinePanelFlag) return;
+		if($scope.workspaceOpen()) return;
         if($scope.insertMode && !$scope.newMesh && window.ScholastiCADSetSquareWorker?.csgEnabled) return;
 
 		if($scope.isKidsFreehand()){
@@ -16921,7 +16942,7 @@ sugarcadApp.controller('mainController',function($scope, $rootScope,localStorage
 	
 	//rilascio del tasto sinistro del mouse / fine tocco
 	$scope.onWindowMouseUp = function(event){
-		if($scope.showArchPanelFlag || $scope.showLinePanelFlag || $(event.target).closest("[data-open-arch], [data-open-line]").length) return;
+		if($scope.workspaceOpen() || $(event.target).closest("[data-open-arch], [data-open-line], [data-open-wiring]").length) return;
 		if($scope.rendererCube && event.target === $scope.rendererCube.domElement) return;
         if($scope.insertMode && !$scope.newMesh && window.ScholastiCADSetSquareWorker?.csgEnabled) return;
 		if($scope.isKidsFreehand()){
@@ -18716,6 +18737,7 @@ sugarcadApp.controller('contextualToolsController',function($scope, $rootScope,l
 		if(object.geometry.type === "ImportedGeometry" && object.userData?.depthRelief){
             return ScholastiCADI18n.t("import.srelief.title");
         }
+		if(object.geometry.type === "ImportedGeometry" && object.userData?.wiring) return ScholastiCADI18n.t("wiring.title");
         if(typeof reliefGeometry === 'function' && object.geometry.type === "ImportedGeometry" && object.userData?.vectorRelief){
 			return ScholastiCADI18n.t("relief.title");
 		}

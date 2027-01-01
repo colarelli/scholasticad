@@ -128,6 +128,7 @@ test('Enter presses the command of the bars that has the focus', {timeout: 150_0
         ['Open / import', '[ng-click="importProject()"]', window],
         ['Arches', '[data-open-arch]', opens('#arch-workspace')],
         ['Line', '[data-open-line]', opens('#line-workspace')],
+        ['Hi-Storia', '[data-open-wiring]', opens('#wiring-workspace')],
         ['Colour relief', '#open-vector-relief', opens('#vector-relief-panel')],
         ['The laboratory of the reliefs', '#open-depth-relief-alpha', leaves(host + '/labs/depth-relief/?lang=it')],
         // These two answer to the key by themselves, with no click.

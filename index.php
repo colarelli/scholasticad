@@ -102,6 +102,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php css_link('css/shared-controls.css'); ?>
 <?php css_link('css/arch-workspace.css'); ?>
 <?php css_link('css/line-workspace.css'); ?>
+<?php css_link('css/wiring-workspace.css'); ?>
 <?php css_link('css/vector-relief-beta.css'); ?>
 <?php // The panel and the calculation it starts later always come from the same version. ?>
 <?php $printCheck = '?check=' . content_hash(['css/project-check.css', 'js/project-check-view.js', 'js/project-check-controllers.js',
@@ -228,6 +229,8 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php script_tag('js/helpers/STLImporter.js'); ?>
 <?php script_tag('js/helpers/ModifierGeometry.js'); ?>
 <?php script_tag('js/helpers/ImportedGeometry.js'); ?>
+<?php script_tag('js/helpers/BoardRoom.js'); ?>
+<?php script_tag('js/helpers/WiringPlan.js'); ?>
 <?php script_tag('js/helpers/FreehandGeometry.js'); ?>
 <?php script_tag('js/helpers/HammeredGeometry.js'); ?>
 <?php script_tag('js/helpers/GeometryAuthority.js'); ?>
@@ -335,6 +338,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php script_tag('js/lathe-controllers.js'); ?>
 <?php script_tag('js/arch-controllers.js'); ?>
 <?php script_tag('js/line-controllers.js'); ?>
+<?php script_tag('js/wiring-controllers.js'); ?>
 <?php script_tag('js/spline-controllers.js'); ?>
 <!--<?php script_tag('./js/rotation-controllers.js?51319415'); ?>-->
 <?php script_tag('js/blockly-controllers.js'); ?>
@@ -1973,6 +1977,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 </div>
 <?php require __DIR__ . '/includes/arch-workspace.php'; ?>
 <?php require __DIR__ . '/includes/line-workspace.php'; ?>
+<?php require __DIR__ . '/includes/wiring-workspace.php'; ?>
 <div class="overlay-panel" id="lathe-geometry-panel" ng-controller="latheGeometryController">
 <div ng-if=":mainBurp:showLathePanelFlag">
 <div class="complex-description">
@@ -2779,6 +2784,11 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 	<span data-sch-i18n-text="line.title">[[i18n.t('line.title')]]</span>
 	</div>
 </a>
+<a class="but plain" href="#" ng-click="addWiring(null, $event)" data-open-wiring>
+	<div class="mesh-button-image wiring" aria-hidden="true"></div><div class="mesh-button-label">
+	<span data-sch-i18n-text="wiring.title">[[i18n.t('wiring.title')]]</span>
+	</div>
+</a>
 <div class="divider"></div>
 <h4 class="title-sidebar" data-sch-i18n-text="sidebar.section.text">[[i18n.t('sidebar.section.text')]]</h4>
 <a class="but" href="javascript:void(0);" ng-addgeometry-on-click="text">
@@ -2876,7 +2886,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <div ng-if="getSetSquareDraftState().dirty"><button type="button" class="btn btn-default" ng-click="revertSetSquareDraft()">Annulla modifiche</button> <button type="button" class="btn btn-primary" ng-disabled="getSetSquareDraftState().state === 'APPLYING'" ng-click="applySetSquareDraft()">[[getSetSquareDraftState().state === 'APPLYING' ? 'Applicazione…' : 'Applica']]</button></div>
 </section>
 <section class="pyramid-inspector-v1-section" ng-if="measurementScaleInherited(actualObject) || actualObject.userData.freeMeasurementSolid">
-<p data-measurement-status="operands" ng-if="measurementScaleInherited(actualObject)">[[i18n.t('measurement.protectedOperands')]]</p>
+<p data-measurement-status="operands" ng-if="measurementScaleInherited(actualObject)">[[i18n.t(measurementScaleInherited(actualObject))]]</p>
 <p data-measurement-status="free" ng-if="actualObject.userData.freeMeasurementSolid">[[i18n.t('measurement.freeSolid')]]</p>
 </section>
 <section class="pyramid-inspector-v1-section" ng-if="$parent.canConvertMeasurementTool(actualObject)">
@@ -3053,6 +3063,14 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
     </dl>
     <button class="btn drawing-source-button" type="button" data-edit-line
         ng-click="openLineSourceEditor($event)" ng-disabled="!canEditLine(actualObject)">[[i18n.t('line.edit')]]</button>
+</section>
+<section class="pyramid-inspector-v1-section pyramid-inspector-v1-primary" aria-labelledby="wiring-inspector-title" wiring-settings
+    ng-if="actualObject.userData.wiring && meshProperties.type === 'ImportedGeometry'">
+    <h4 id="wiring-inspector-title">[[i18n.t('wiring.drawing')]]</h4>
+    <p ng-if="wiring.boards || wiring.channels">[[i18n.t('wiring.count', wiring)]]</p>
+    <p class="cad-notice" ng-if="wiring.problem">[[i18n.t('wiring.' + wiring.problem)]]</p>
+    <button class="btn drawing-source-button" type="button" data-edit-wiring ng-click="openWiringEditor($event)"
+        ng-disabled="wiring.problem || !canEditWiring(actualObject)">[[i18n.t('geometryEditors.spline.editDrawing')]]</button>
 </section>
 <section class="pyramid-inspector-v1-section pyramid-inspector-v1-primary" aria-labelledby="drawing-inspector-shape" ng-if="meshProperties.drawingEditable || meshProperties.drawingFamily === 'spline' || meshProperties.drawingFamily === 'freehand' || meshProperties.drawingFamily === 'lathe'">
 <h4 id="drawing-inspector-shape">[[i18n.t('meshProperties.section.shape')]]</h4>
@@ -5072,6 +5090,14 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <iframe class="license-frame" src="license.html"></iframe>
 <br/>
 <button class="remodal-confirm pull-right" data-remodal-action="confirm" data-sch-i18n-text="license.close">[[i18n.t('license.close')]]</button>
+</div>
+<div class="remodal" data-remodal-id="wiring-modal" data-remodal-options="hashTracking: false, closeOnOutsideClick: false">
+<button class="remodal-close" data-remodal-action="close"></button>
+<h1>[[i18n.t('wiring.title')]]</h1>
+<div class="divider"></div>
+<p>[[i18n.t('wiring.choose')]]</p>
+<br/>
+<button class="remodal-confirm pull-right" data-remodal-action="confirm">[[i18n.t('common.close')]]</button>
 </div>
 <div class="remodal" data-remodal-id="isometrie-modal" data-remodal-options="hashTracking: false, closeOnOutsideClick: false">
 <button class="remodal-close" data-remodal-action="close"></button>

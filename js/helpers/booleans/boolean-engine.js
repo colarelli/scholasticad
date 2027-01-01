@@ -888,6 +888,8 @@ function closePlanarBoundaryHoles(geometry, options){
 			return geometry.booleanEmbedZ;
 		}
 		if(isCADLogo(geometry)) return 0;
+		// What Hi-Storia digs stays where it was drawn.
+		if(mesh.userData && mesh.userData.wiring) return 0;
 		// SPJ keeps the point path source even when loading the final mesh as Geometry.
 		if(isPointPathGeometry(geometry)){
 			return 0;
@@ -1037,6 +1039,9 @@ function closePlanarBoundaryHoles(geometry, options){
 			cleanupOptions._isImportedLike = true;
 		}
 
+		if(mesh.hole && mesh.userData && mesh.userData.wiring && THREE.WiringPlan){
+			THREE.WiringPlan.lengthen(geometry, mesh.userData.wiring);
+		}
 		var embedZ = resolveBooleanEmbedZ(mesh);
 		if(embedZ !== 0 && typeof geometry.translate === "function"){
 			geometry.translate(0, 0, embedZ);

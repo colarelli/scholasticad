@@ -1378,7 +1378,7 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 			)
 		);
 		if($scope.actualObject && ($scope.actualObject.geometry.type === "SimpleRulerGeometry" ||
-			$scope.actualObject.userData?.depthRelief)){
+			$scope.actualObject.userData?.depthRelief || $scope.actualObject.userData?.wiring)){
 			$scope.actualObject.geometry.computeBoundingBox();
 			toReturn.min.y = -$scope.actualObject.geometry.boundingBox.min.y;
 			toReturn.max.y = ($scope.$parent.modelerSettings.planeBounds ?
@@ -1676,6 +1676,8 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 					$scope.meshProperties.drawingEditable;
 				drawing.form = drawingFormValues($scope.meshProperties);
 				if(!drawing.initialForm) drawing.initialForm = drawing.form;
+			} else if($scope.actualObject.userData?.wiring && $scope.actualObject.geometry.type === "ImportedGeometry"){
+				$scope.meshProperties.drawingLabel = "wiring.title";
 			}
 			$timeout(function(){
 				if($scope.actualObject !== target || drawingSettings !== drawing) return;
@@ -1776,10 +1778,19 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 		$scope.$parent.addLine(target, opener);
 	};
 
-	$scope.$on("archSourceChanged", function(event, mesh){
-		if($scope.actualObject !== mesh) return;
-		$scope.actualObject = null;
-		$scope.$emit("pointToMesh", {mesh: mesh.name});
+	$scope.openWiringEditor = function(opener){
+		var target = $scope.actualObject;
+		if(!$scope.$parent.canEditWiring(target)) return;
+		$scope.$parent.recordSettingsEdit();
+		$scope.$parent.addWiring(target, opener);
+	};
+
+	["archSourceChanged", "wiringSourceChanged"].forEach(function(name){
+		$scope.$on(name, function(event, mesh){
+			if($scope.actualObject !== mesh) return;
+			$scope.actualObject = null;
+			$scope.$emit("pointToMesh", {mesh: mesh.name});
+		});
 	});
 
 	$scope.$on("latheSourceChanged", function(event, mesh){
@@ -1811,8 +1822,11 @@ sugarcadApp.controller('meshPropertiesController',function($scope, $rootScope,lo
 	};
 
 	$scope.measurementConversion = {confirm: false};
+	// The text that tells why a union cannot be scaled.
 	$scope.measurementScaleInherited = function(object){
-		return !!(object && object.geometry.type === "BooledGeometry" && THREE.MeasurementCalibration.protects(object));
+		if(!object || object.geometry.type !== "BooledGeometry") return null;
+		if(THREE.MeasurementCalibration.holdsTool(object)) return "measurement.protectedOperands";
+		return THREE.MeasurementCalibration.holdsWiring(object) ? "wiring.inside" : null;
 	};
 	$scope.measurementState = function(object){ return THREE.MeasurementCalibration.state(object); };
 	var closingAfterMeasurementConversion = false;
