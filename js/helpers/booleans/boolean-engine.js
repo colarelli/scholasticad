@@ -1190,6 +1190,12 @@ function closePlanarBoundaryHoles(geometry, options){
 		return !hasNegativeMarks && hasChamfer && hasRound;
 	}
 
+	// A solid that was turned rests on the workplane only up to some 1e-15, and near zero a Float32 keeps it.
+	// A hole level with the plane would leave a film there: for both solids zero must be the same.
+	function settleZero(value){
+		return Math.abs(value) < 1e-7 ? 0 : value;
+	}
+
 	function createWorkerPayloadFromGeometry(geometry){
 		if(!geometry || !geometry.vertices || !geometry.faces){
 			return null;
@@ -1198,9 +1204,9 @@ function closePlanarBoundaryHoles(geometry, options){
 		var positions = new Float32Array(geometry.vertices.length * 3);
 		for(var v = 0; v < geometry.vertices.length; v++){
 			var vv = geometry.vertices[v];
-			positions[(v * 3) + 0] = vv.x;
-			positions[(v * 3) + 1] = vv.y;
-			positions[(v * 3) + 2] = vv.z;
+			positions[(v * 3) + 0] = settleZero(vv.x);
+			positions[(v * 3) + 1] = settleZero(vv.y);
+			positions[(v * 3) + 2] = settleZero(vv.z);
 		}
 
 		var triVerts = new Uint32Array(geometry.faces.length * 3);

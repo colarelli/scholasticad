@@ -564,7 +564,7 @@ async function verifyBooleanRoundoff(page, browser) {
                 path.geometry.computeBoundingBox();
             }
             if (variant === 'down') box.position.y -= 1;
-            if (variant === 'gap') box.position.y += 0.001;
+            if (variant === 'gap') box.position.y += 0.02; // A floor thinner than 0.01 is opened on purpose: see boolean-design-tolerance.js.
             if (variant === 'union') box.hole = false;
             if (variant === 'transformed') {
                 const scale = new THREE.Vector3(1.5, 2, 0.75);
@@ -845,7 +845,8 @@ async function verifyPointPathOffset(page) {
             else assert.ok(sample.result.volume > 0, label + ' signed volume');
         }
     }
-    assert.ok(live['quasi coplanar'].subtract.replies.some(reply => reply.roundoffRecovered));
+    // This roundoff is around zero and no longer reaches the kernel: nothing has to be recovered.
+    assert.ok(live['quasi coplanar'].subtract.replies.every(reply => !reply.roundoffRecovered));
     assert.ok(Math.abs(live['small overlap'].intersect.result.volume - 4) < 0.001);
     assert.equal(live['small gap'].subtract.result.volume, 4000);
     assert.ok(Math.abs(live['exact flush'].subtract.result.volume - 3360) < 1e-6);
