@@ -474,11 +474,11 @@
             return text('help.' + (drawing ? $scope.pathLength() ? 'next' : 'first' : form?.kind || (pieces.length ? 'pick' : 'start')));
         };
 
-        // What is wrong with a piece, if anything is.
+        // What is wrong with a piece, if anything is. The floor counts as it is written, with two decimals: 10.2 less 9 is a hair under 1.2.
         $scope.stateOf = index => {
             const floor = $scope.check?.floors?.[index];
             if (floor === undefined) return null;
-            return floor === null ? 'outside' : floor < 0.01 ? 'pierces' : floor < Plan.floor ? 'thin' : null;
+            return floor === null ? 'outside' : floor < 0.01 ? 'pierces' : +floor.toFixed(2) < Plan.floor ? 'thin' : null;
         };
         $scope.floorText = index => {
             const floor = $scope.check?.floors?.[index];

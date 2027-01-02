@@ -969,6 +969,21 @@ test('what would be wrong in the print is told, and nothing stops the insertion'
     assert.deepEqual(page.errors, []);
 });
 
+test('a floor of just the least thickness is enough', async () => {
+    await plate({size: [120, 10.2, 80]}); // For a computer 10.2 less 9 is a hair under 1.2.
+    await open();
+    const words = workspace().locator('.wiring-floor'), state = workspace().locator('.wiring-pieces small');
+    await add('board');
+    assert.ok(Math.abs((await tried()).floors[0] - 1.2) < 1e-4);
+    await expect(words).toHaveText('Resta uno spessore di 1,2 mm.');
+    await expect(state).toHaveCount(0);
+    await write('depth', 9.01);
+    await tried();
+    await expect(words).toHaveText('Resta uno spessore di soli 1,19 mm: ne servono almeno 1,2.');
+    await expect(state).toHaveText('fondo sottile');
+    assert.deepEqual(page.errors, []);
+});
+
 test('two drawings on two sides of a solid know about each other before the union', async () => {
     await plate({size: [120, 24, 80]});
     await open();
