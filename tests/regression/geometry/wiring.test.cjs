@@ -9,8 +9,8 @@ const {before, test} = require('node:test');
 const root = path.resolve(__dirname, '../../..');
 const THREE = global.THREE = require('../../../lib/threejs/three.js');
 global.ClipperLib = require('../../../js/libs/clipper.js');
-for (const file of ['ImportedGeometry', 'BoardRoom', 'WiringPlan', 'MeasurementCalibration']) require(`../../../js/helpers/${file}.js`);
-const {BoardRoom: Room, WiringPlan: Plan} = THREE;
+for (const file of ['ImportedGeometry', 'BoardRoom', 'WiringPlan', 'SidePreview', 'MeasurementCalibration']) require(`../../../js/helpers/${file}.js`);
+const {BoardRoom: Room, WiringPlan: Plan, SidePreview: Side} = THREE;
 const copy = value => JSON.parse(JSON.stringify(value));
 const yours = value => ({value, from: 'yours'});
 const quiet = {log() {}, warn() {}, error() {}};
@@ -365,6 +365,46 @@ test('a piece on a curved or on a slanted side is measured where it digs', async
     }
 });
 
+test('the side where one works is told apart from the rest of its solid, also once it is dug', async () => {
+    // How much of the rest, of the side, of the boards and of the channels there is, all of it and seen straight on, and how long the lines are.
+    const shares = ({geometry, edges, border}) => {
+        const {array} = geometry.attributes.position, all = [0, 0, 0, 0], ahead = [0, 0, 0, 0], [a, b, c] = [0, 1, 2].map(() => new THREE.Vector3());
+        for (const {start, count, materialIndex} of geometry.groups) for (let corner = start; corner < start + count; corner += 3) {
+            [a, b, c].forEach((point, index) => point.fromArray(array, 3 * (corner + index)));
+            const normal = b.sub(a).cross(c.sub(a)).divideScalar(2);
+            all[materialIndex] += normal.length();
+            ahead[materialIndex] += Math.max(0, normal.z);
+        }
+        const long = points => { let sum = 0; for (let i = 0; i < points.length; i += 6) sum += Math.hypot(...[0, 1, 2].map(part => points[i + part] - points[i + 3 + part])); return sum; };
+        return {all, ahead, edges: long(edges), border: long(border)};
+    };
+    const look = (solid, side) => {
+        const move = Plan.pose(side, Plan.opening(solid, side));
+        return Side.sort(Plan.seen(solid, move));
+    };
+    const expect = (found, {rest, side, edges, border}, name) => [[found.all[0], rest], [found.all[1], side], [found.edges, edges], [found.border, border]]
+        .forEach(([value, expected], index) => near(value, expected, .5, `${name} ${index}`));
+    const plate = box([120, 16, 80], [0, 0, 0]), solidOf = geometry => new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
+    expect(shares(look(plate, 'top')), {rest: 16000, side: 9600, edges: 464, border: 400}, 'a box from above');
+    expect(shares(look(plate, 'left')), {rest: 25600 - 1280, side: 1280, edges: 864 - 192, border: 192}, 'a box from the left');
+    // A round side goes on until it looks more elsewhere than here.
+    const slice = 2 * 40 * Math.sin(Math.PI / 72), disc = 36 * 1600 * Math.sin(Math.PI / 36), drum = solidOf(new THREE.CylinderGeometry(40, 40, 30, 72));
+    expect(shares(look(drum, 'front')), {rest: 2 * disc + 54 * 30 * slice, side: 18 * 30 * slice, edges: 2 * 54 * slice, border: 2 * 30 + 2 * 18 * slice}, 'a drum from the front');
+    expect(shares(look(drum, 'top')), {rest: disc + 72 * 30 * slice, side: disc, edges: 72 * slice, border: 72 * slice}, 'a drum from above');
+    // Of a stair, only the step that is dug.
+    const stair = new THREE.ExtrudeGeometry(new THREE.Shape([[0, 0], [120, 0], [120, 10], [40, 10], [40, 40], [0, 40]].map(at => new THREE.Vector2(...at))), {depth: 60, bevelEnabled: false});
+    near(shares(look(solidOf(stair), 'top')).all[1], 80 * 60, .5, 'a stair');
+
+    // Seen straight on, what was the side is now side, floors of the boards and floors of the channels.
+    const pieces = [nano([-20, 15]), wire([[-50, -25], [50, -25]])], {result, move} = await dig(pieces, plate), {range} = look(plate, 'top');
+    const {ahead: [rest, side, board, channel], border} = shares(Side.sort(Plan.seen(solidOf(result), move), {zones: Side.zonesOf(pieces), range}));
+    near(rest, 0, .5, 'nothing else looks up');
+    near(channel, 2.5 * 100 + Math.PI * 1.25 ** 2, .5, 'the channel');
+    near(side + board + channel, 9600, .5, 'all of them');
+    near(border, 400, .5, 'the line goes around the side, not around the pieces');
+    assert.ok(board > 45 * 19, `${board} of the board`);
+});
+
 test('the walls a printer cannot make are found beside the pieces', async () => {
     const plate = box([130, 14, 80], [0, 0, 0]), wallsOf = async (...pieces) => (await dig(pieces, plate)).walls;
     assert.deepEqual(await wallsOf(wire([[-40, 0], [40, 0]])), []);
@@ -609,6 +649,7 @@ test('every language has the texts of the workspace, with the same values inside
         ...['maker', 'yours', 'start'].map(name => 'from.' + name), ...['diameter', 'height', 'post', 'postHeight'].map(name => 'pin.' + name),
         ...['invalid', 'outletOutside', 'outletsTouch', 'pinOutside', 'pinsTouch'].map(name => 'problem.' + name),
         ...['thin', 'pierces', 'outside'].flatMap(state => [state, 'short.' + state]), 'floor', 'broken.solid', 'broken.calculation',
+        ...['start', 'pick', 'first', 'next', 'board', 'channel'].map(name => 'help.' + name), ...['side', 'add', 'insert'].map(name => 'step.' + name),
         'changed', 'unreadable', 'other', ...Object.keys(Room.boards).filter(model => !Room.boards[model].name)
     ]);
     assert.deepEqual([...known].sort(), italian.map(([key]) => key).sort());

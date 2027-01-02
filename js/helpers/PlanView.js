@@ -5,10 +5,11 @@
 
     // The flat view of Linea and of Hi-Storia: the scene seen straight on, a grid in millimetres and a canvas to draw on.
     // "frame" has the two axes of the drawing, u and v. "signs" tells which way they go on the screen: right and up, or the opposite.
+    // "inset" is the room, in pixels, that buttons and words take above, on the right, below and on the left.
     class PlanView {
-        constructor(viewport, {frame, signs, step, paint}) {
+        constructor(viewport, {frame, signs, step, paint, inset = [0, 0, 0, 0]}) {
             this.renderer = new THREE.WebGLRenderer({alpha: true, antialias: true});
-            Object.assign(this, {viewport, frame, signs, step, paint, canvas: viewport.querySelector('canvas'), previews: []});
+            Object.assign(this, {viewport, frame, signs, step, paint, inset, canvas: viewport.querySelector('canvas'), previews: []});
             this.context = this.canvas.getContext('2d');
             this.host = viewport.querySelector('.line-projection');
             this.host.append(this.renderer.domElement);
@@ -72,7 +73,7 @@
 
         // Shows these points and the solids, all of them or only some, with some room around.
         fit(points, padding = 0, previews = this.previews) {
-            const {width, height, frame} = this, bounds = new THREE.Box2();
+            const {width, height, frame, signs: [right, up], inset: [above, after, below, before]} = this, bounds = new THREE.Box2();
             for (const solid of previews.flatMap(({references}) => references)) {
                 const box = new THREE.Box3().setFromObject(solid);
                 if (box.isEmpty()) continue;
@@ -86,9 +87,16 @@
                 bounds.expandByPoint(new THREE.Vector2(x + padding, y + padding));
             }
             const size = bounds.getSize(new THREE.Vector2());
-            this.center = bounds.getCenter(new THREE.Vector2()).toArray();
-            this.scale = Math.min(width / Math.max(80, size.x + 24), height / Math.max(58, size.y + 24), 64);
+            this.scale = Math.min((width - before - after) / Math.max(80, size.x + 24), (height - above - below) / Math.max(58, size.y + 24), 64);
+            const {x, y} = bounds.getCenter(new THREE.Vector2()), half = 2 * this.scale;
+            this.center = [x - (before - after) / half * right, y + (above - below) / half * up];
             this.render();
+        }
+
+        // The point of the drawing in the middle of the room that is left.
+        middle() {
+            const {width, height, inset: [above, after, below, before]} = this;
+            return this.fromScreen([(width + before - after) / 2, (height + above - below) / 2]);
         }
 
         zoom(factor, point) {

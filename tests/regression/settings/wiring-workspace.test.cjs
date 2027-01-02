@@ -16,7 +16,7 @@ const host = 'http://127.0.0.1';
 let browser, html, page;
 
 async function boot({viewport = {width: 1366, height: 768}, hasTouch = false, script = () => {}} = {}) {
-    const context = await browser.newContext({viewport, hasTouch, locale: 'it-IT'}), page = await context.newPage();
+    const context = await browser.newContext({viewport, hasTouch, locale: 'it-IT', reducedMotion: 'reduce'}), page = await context.newPage();
     page.setDefaultTimeout(10_000);
     page.errors = [];
     page.questions = [];
@@ -92,6 +92,12 @@ async function boot({viewport = {width: 1366, height: 768}, hasTouch = false, sc
             main.initHistory(true, undefined, {commitImmediately: true});
         };
         window.wiring = () => angular.element(document.getElementById('wiring-workspace')).scope();
+        // The solid in three dimensions, to know where its points are on the page.
+        const {place} = THREE.SidePreview.prototype;
+        THREE.SidePreview.prototype.place = function (...given) {
+            window.solidView = this;
+            return place.apply(this, given);
+        };
         window.dug = () => whole().find(solid => solid.userData.wiring);
         const round = value => +value.toFixed(2) || 0;
         // Where the drawing of a hole lies, read from the points of its solid as the CAD does, and the box of the solid.
@@ -131,8 +137,9 @@ beforeEach(async () => {
 const workspace = (on = page) => on.locator('#wiring-workspace');
 const add = (name, on = page) => on.locator(`[data-wiring-add="${name}"]`).click();
 const field = name => page.locator('#wiring-' + name);
-const write = async (name, value) => { await field(name).fill(String(value)); await field(name).press('Enter'); };
-const command = name => workspace().locator('.line-footer .' + {undo: 'ti-back-left', redo: 'ti-back-right', home: 'ti-home'}[name]).click();
+const command = name => page.locator(`[data-wiring-${name}]`).click();
+const sideButton = name => page.locator(`[data-wiring-side="${name}"]`);
+const row = index => workspace().locator('.wiring-pieces li').nth(index).locator('button'); // The piece, and the bin beside it.
 const pieces = (on = page) => on.evaluate(() => JSON.parse(angular.toJson(wiring().pieces)));
 const steps = () => page.evaluate(() => main.history.actualState);
 const look = () => page.evaluate(() => look());
@@ -141,6 +148,14 @@ const plate = options => page.evaluate(options => { addSolid(options); }, option
 async function open(on = page) {
     await on.locator('[data-open-wiring]').click();
     await workspace(on).locator('.line-projection canvas').waitFor();
+}
+
+// The less used measures are in sections that are closed at first.
+async function write(name, value) {
+    const section = workspace().locator('details:not([open])', {has: field(name)}).locator('summary');
+    if (await section.count()) await section.click();
+    await field(name).fill(String(value));
+    await field(name).press('Enter');
 }
 
 // The solid has been tried with the drawing in view.
@@ -163,14 +178,29 @@ async function reopen() {
     await workspace().locator('.line-projection canvas').waitFor();
 }
 
-// Where a point of the plan is on the page, with the whole side of the solid in view.
+// Where a point of the plan is on the page, with the whole side of the solid in view. Around it there is room for the buttons and the names.
 async function spot(x, y, {size = [120, 80], on = page} = {}) {
-    const box = await workspace(on).locator('.line-viewport').evaluate(view => {
-        const {left, top} = view.getBoundingClientRect();
-        return {left: left + view.clientLeft, top: top + view.clientTop, width: view.clientWidth, height: view.clientHeight};
-    });
-    const scale = Math.min(box.width / Math.max(80, size[0] + 24), box.height / Math.max(58, size[1] + 24), 64);
-    return [box.left + box.width / 2 + x * scale, box.top + box.height / 2 - y * scale];
+    const box = await workspace(on).locator('.line-viewport').boundingBox(), [above, after, below, before] = [44, 34, 64, 76];
+    const scale = Math.min((box.width - before - after) / Math.max(80, size[0] + 24), (box.height - above - below) / Math.max(58, size[1] + 24), 64);
+    return [box.x + (box.width + before - after) / 2 + x * scale, box.y + (box.height + above - below) / 2 - y * scale];
+}
+
+// And where it is on the solid: z is how far it comes out of the side.
+async function solidSpot(...point) {
+    const box = await workspace().locator('.wiring-solid').boundingBox(), [x, y] = await page.evaluate(point => solidView.toView(new THREE.Vector3(...point)), point);
+    return [box.x + x, box.y + y];
+}
+
+// The colours of these points of the page, as they are seen.
+async function colours(spots) {
+    const picture = await page.screenshot();
+    return page.evaluate(async ([source, spots]) => {
+        const image = Object.assign(new Image(), {src: 'data:image/png;base64,' + source});
+        await image.decode();
+        const context = Object.assign(document.createElement('canvas'), {width: image.width, height: image.height}).getContext('2d');
+        context.drawImage(image, 0, 0);
+        return spots.map(([x, y]) => [...context.getImageData(Math.round(x), Math.round(y), 1, 1).data].slice(0, 3));
+    }, [picture.toString('base64'), spots]);
 }
 
 const click = async (x, y) => page.mouse.click(...await spot(x, y));
@@ -221,7 +251,7 @@ test('the chosen solid fills the view, with the edges of what is already dug in 
         choose([plate]);
     });
     await open();
-    // Where a row of the picture gets dark, in millimetres from the middle.
+    // Where a row of the picture gets dark or pink, in millimetres from the middle.
     const edges = async () => {
         const [[x, y], [right]] = [await spot(-65, 10), await spot(65, 10)].map(point => point.map(Math.round));
         const picture = await page.screenshot({clip: {x, y, width: right - x, height: 1}});
@@ -231,12 +261,12 @@ test('the chosen solid fills the view, with the edges of what is already dug in 
             const context = Object.assign(document.createElement('canvas'), {width: image.width, height: 1}).getContext('2d');
             context.drawImage(image, 0, 0);
             const {data} = context.getImageData(0, 0, image.width, 1), places = new Set();
-            for (let i = 0; i < image.width; i++) if (data[4 * i] < 200) places.add(Math.round(130 * i / image.width - 65) || 0);
+            for (let i = 0; i < image.width; i++) if (data[4 * i + 1] < 200) places.add(Math.round(130 * i / image.width - 65) || 0);
             return [...places].filter(place => place); // In the middle there is the axis of the drawing.
         }, picture.toString('base64'));
     };
     assert.deepEqual(await edges(), [-60, -43, -13, 60], 'from above, the hollow dug from above');
-    await field('side').selectOption({label: 'Sotto'});
+    await sideButton('bottom').click();
     assert.deepEqual(await edges(), [-60, 12, 42, 60], 'from below, the other one');
     assert.deepEqual(page.errors, []);
 });
@@ -276,6 +306,151 @@ test('a board is added, dragged, turned and taken away, and only Inserisci chang
     assert.deepEqual((await look()).pieces, [nano, breadboard]);
     await page.locator('.undo-icon').first().click();
     await page.waitForFunction(() => whole().length === 1);
+    assert.deepEqual(page.errors, []);
+});
+
+test('the side where one works is in sight, and is chosen on the solid or with a button', async () => {
+    await plate();
+    await open();
+    const place = workspace().locator('.wiring-place'), help = page.locator('#wiring-status');
+    const isOn = async (side, name) => {
+        await expect(sideButton(side)).toHaveAttribute('aria-pressed', 'true');
+        await expect(workspace().locator('.wiring-sides [aria-pressed="true"]')).toHaveCount(1);
+        await expect(place).toContainText(name);
+    };
+    await isOn('top', 'Sopra');
+    // In the drawing and on the solid that side has the same light colour. The rest of the solid keeps its own, a yellow.
+    const isLight = ([red, green, blue]) => blue > red && red > green && green > 180;
+    const [drawn, onTop, onFront] = await colours([await spot(40, 25), await solidSpot(40, -25, 0), await solidSpot(0, -40, -8)]);
+    assert.deepEqual([drawn, onTop, onFront].map(isLight), [true, true, false], JSON.stringify([drawn, onTop, onFront]));
+
+    await page.mouse.click(...await solidSpot(0, -40, -8));
+    await isOn('front', 'Fronte');
+    await expect(help).not.toContainText('Ora il disegno'); // There is none yet.
+    assert.ok(isLight((await colours([await solidSpot(50, 0, 0)]))[0]));
+    // Turning the solid does not choose anything. Home brings it back.
+    const from = () => page.evaluate(() => solidView.view.camera.position.toArray().map(Math.round)), before = await from();
+    const [x, y] = await solidSpot(0, 0, 0);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 90, y + 20, {steps: 4});
+    await page.mouse.up();
+    await isOn('front', 'Fronte');
+    assert.notDeepEqual(await from(), before);
+    await command('home');
+    assert.deepEqual(await from(), before);
+
+    // The whole drawing goes to the other side, and it is told. Undo brings it back.
+    await add('board');
+    await sideButton('left').click();
+    await isOn('left', 'Sinistra');
+    await expect(help).toContainText('Ora il disegno è sul lato Sinistra.');
+    await command('undo');
+    await isOn('front', 'Fronte');
+    await expect(help).not.toContainText('Ora il disegno');
+    // On the solid, a click chooses what is drawn there, or nothing.
+    const chosen = () => page.evaluate(() => wiring().chosen);
+    await page.mouse.click(...await solidSpot(-50, 0, 0));
+    assert.equal(await chosen(), -1);
+    await page.mouse.click(...await solidSpot(0, 0, 0));
+    assert.equal(await chosen(), 0);
+    assert.deepEqual(page.errors, []);
+});
+
+test('what was drawn is deleted beside it, in the list or with a key, and comes back with Annulla', async () => {
+    await plate();
+    await open();
+    for (const name of ['board', 'breadboard', 'board']) await add(name);
+    const all = await pieces(), left = async () => [(await pieces()).map(piece => all.findIndex(({at}) => String(at) === String(piece.at))), await page.evaluate(() => wiring().chosen)];
+    assert.deepEqual(await left(), [[0, 1, 2], 2]);
+    // The bin of another row leaves the choice where it was.
+    await expect(row(0).last()).toHaveAccessibleName('Elimina Nano R4');
+    await row(0).last().click();
+    assert.deepEqual(await left(), [[1, 2], 1]);
+    await page.locator('[data-wiring-remove]').click();
+    assert.deepEqual(await left(), [[1], -1]);
+    await expect(page.locator('[data-wiring-remove]')).toBeHidden();
+    await command('undo');
+    await command('undo');
+    assert.deepEqual((await left())[0], [0, 1, 2]);
+    await row(1).first().click();
+    await expect(page.locator('#wiring-status')).toContainText('Canc');
+    await page.keyboard.press('Delete');
+    assert.deepEqual(await left(), [[0, 2], -1]);
+
+    // A channel that is being drawn leaves nothing behind.
+    await add('channel');
+    await click(-50, 35);
+    await click(50, 35);
+    await page.locator('[data-wiring-stop]').click();
+    await expect(page.locator('[data-wiring-stop]')).toHaveCount(0);
+    assert.deepEqual(await left(), [[0, 2], -1]);
+    // On a slow computer the buttons of a piece must not take a click before they are in their place.
+    const buttons = workspace().locator('.wiring-tools');
+    assert.equal(await page.evaluate(() => {
+        main.$apply(() => wiring().choose(0));
+        return getComputedStyle(document.querySelector('.wiring-tools')).visibility;
+    }), 'hidden');
+    await expect(buttons).toBeVisible();
+    const [{y, height}, [, top]] = [await buttons.boundingBox(), await spot(0, 10)];
+    assert.ok(y + height < top, `${y + height} is not above ${top}`);
+    assert.deepEqual(page.errors, []);
+});
+
+test('the list is whole when nothing is chosen, and with the measures below it shows the chosen piece', async () => {
+    await plate();
+    await open();
+    await page.evaluate(() => wiring().$apply(s => {
+        for (const place of [[-30, 20], [30, 20], [-30, -20], [30, -20]]) {
+            s.addBoard('nano-r4');
+            s.form.at = place;
+            s.measure();
+        }
+    }));
+    for (const [from, to] of [[-50, -10], [10, 50]]) {
+        await add('channel');
+        await click(from, 0);
+        await click(to, 0);
+        await page.keyboard.press('Enter');
+    }
+    const list = workspace().locator('.wiring-pieces'), cut = () => list.evaluate(({scrollHeight, clientHeight}) => scrollHeight > clientHeight);
+    const shown = async () => {
+        const seen = await list.boundingBox(), rows = await Promise.all([0, 5].map(index => row(index).first().boundingBox()));
+        return rows.map(({y, height}) => y >= seen.y - 1 && y + height <= seen.y + seen.height + 1);
+    };
+    assert.equal(await cut(), true);
+    await expect.poll(shown).toEqual([false, true]);
+    await click(-44, 24); // On the first board.
+    await expect(row(0).first()).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(shown).toEqual([true, false]);
+    // A piece that is only under the pointer does not look like the chosen one.
+    const look = index => row(index).first().evaluate(button => getComputedStyle(button).backgroundColor), chosen = await look(0);
+    await row(1).first().hover();
+    assert.notEqual(await look(1), chosen);
+    await click(0, -37);
+    await expect(workspace().locator('.wiring-tools')).toBeHidden();
+    await expect.poll(shown).toEqual([true, true]);
+    assert.equal(await cut(), false);
+});
+
+test('the holes that are already in the solid are seen in the drawing, also from the other side', async () => {
+    await plate();
+    await open();
+    await sideButton('bottom').click();
+    await add('board');
+    await insert();
+    const reminder = page.locator('#toast-container .toast-info');
+    await page.waitForTimeout(2_500); // The other messages of the CAD last one second: too short to read what is left to do.
+    await expect(reminder).toHaveCount(1);
+    await page.evaluate(() => choose(whole().filter(solid => !solid.hole)));
+    await open();
+    await expect(reminder).toHaveCount(0, {timeout: 2_500}); // It would cover the solid, just when another side is to be chosen.
+    const greens = async () => (await colours([await spot(8, 4), await spot(8, 27)])).map(([, green]) => green); // Away from the lines of the grid.
+    let [hollow, full] = await greens();
+    assert.ok(hollow < full - 30, `${hollow} over the board below, ${full} beside it`);
+    await workspace().getByLabel('Mostra scena').uncheck();
+    [hollow, full] = await greens();
+    assert.ok(Math.abs(hollow - full) < 3, `${hollow} and ${full} without the scene`);
     assert.deepEqual(page.errors, []);
 });
 
@@ -375,7 +550,7 @@ test('the keyboard is enough to draw', async () => {
     // The arrows of another piece are another step.
     await workspace().locator('[data-wiring-add="breadboard"]').focus();
     await press('Enter');
-    const [first, second] = (await pieces()).map(({at}) => at), choose = index => workspace().locator('.wiring-pieces button').nth(index).press('Enter');
+    const [first, second] = (await pieces()).map(({at}) => at), choose = index => row(index).first().press('Enter');
     for (const [index, key] of [[0, 'ArrowUp'], [1, 'ArrowDown']]) {
         await choose(index);
         await workspace().locator('.line-viewport').focus();
@@ -385,7 +560,7 @@ test('the keyboard is enough to draw', async () => {
     assert.deepEqual(await places(), [[first[0], first[1] + 2], [second[0], second[1] - 2]]);
     await press('Control+z');
     assert.deepEqual(await places(), [[first[0], first[1] + 2], second]);
-    const undo = workspace().locator('.line-footer .ti-back-left');
+    const undo = page.locator('[data-wiring-undo]');
     while (await undo.isEnabled()) await undo.press('Enter');
     await inDrawing();
     assert.equal((await pieces()).length, 0);
@@ -394,7 +569,7 @@ test('the keyboard is enough to draw', async () => {
     // Tab goes round inside the workspace.
     await workspace().locator('[data-wiring-confirm]').focus();
     await press('Tab');
-    await expect(workspace().locator('.line-viewport')).toBeFocused();
+    await expect(workspace().locator('[data-wiring-add="board"]')).toBeFocused();
     await press('Shift+Tab');
     await expect(workspace().locator('[data-wiring-confirm]')).toBeFocused();
     await press('Enter');
@@ -405,26 +580,27 @@ test('the keyboard is enough to draw', async () => {
 
 test('on every side the hole opens level with it, and Unione digs just that', async () => {
     const box = {size: [120, 90, 100], at: [15, 65, -20]};
-    const sides = {Sopra: [15, 110, -20], Sotto: [15, 20, -20], Fronte: [15, 65, 30], Retro: [15, 65, -70], Sinistra: [-45, 65, -20], Destra: [75, 65, -20]};
+    const sides = {
+        top: ['Sopra', 90, [15, 110, -20]], bottom: ['Sotto', 90, [15, 20, -20]], front: ['Fronte', 100, [15, 65, 30]], back: ['Retro', 100, [15, 65, -70]],
+        left: ['Sinistra', 120, [-45, 65, -20]], right: ['Destra', 120, [75, 65, -20]]
+    };
     // The union that was tried while drawing is the one of the CAD, also on a solid far from the middle that is still chosen.
     await page.evaluate(() => {
         const engine = main.getBooleanEngine().backends.manifold, {run} = engine;
         engine.run = async (...given) => { const result = await run.apply(engine, given); window.lastRun = volume(result); return result; };
     });
-    for (const [name, centre] of Object.entries(sides)) {
+    for (const [side, [name, thickness, centre]] of Object.entries(sides)) {
         await page.evaluate(() => clear());
         await plate(box);
         await open();
-        await page.locator('#wiring-side').selectOption({label: name});
-        await expect(workspace().locator('.line-heading')).toContainText(name);
+        await sideButton(side).click();
+        await expect(workspace().locator('.wiring-place')).toContainText(name);
         await add('board');
         await write('x', -16);
         const {floors, notices} = await tried();
-        const thickness = {Sopra: 90, Sotto: 90, Fronte: 100, Retro: 100, Sinistra: 120, Destra: 120}[name];
         assert.deepEqual([floors.map(Math.round), notices], [[thickness - 9], []], name);
         await insert();
         const seen = await look();
-        const side = {Sopra: 'top', Sotto: 'bottom', Fronte: 'front', Retro: 'back', Sinistra: 'left', Destra: 'right'}[name];
         assert.deepEqual([seen.centre, seen.side, seen.hole, seen.matches], [centre, side, true, true]);
         const {dug, volume, trial, min, max} = await page.evaluate(async () => {
             const hole = volume(dug()), trial = 120 * 90 * 100 - lastRun, solid = await unite();
@@ -451,10 +627,10 @@ async function importBox() {
 }
 
 test('an imported file is dug from below and from the back, and Unione leaves no film on the hole', async () => {
-    for (const [name, side, size, middle, thickness] of [['Sotto', 'bottom', [120, 80], [0, 0, 0], 16], ['Retro', 'back', [120, 16], [0, 8, -40], 80]]) {
+    for (const [side, size, middle, thickness] of [['bottom', [120, 80], [0, 0, 0], 16], ['back', [120, 16], [0, 8, -40], 80]]) {
         await importBox();
         await open();
-        await page.locator('#wiring-side').selectOption({label: name});
+        await sideButton(side).click();
         await add('channel');
         for (const x of [-20, 20]) await page.mouse.click(...await spot(x, 0, {size}));
         await page.keyboard.press('Enter');
@@ -473,19 +649,19 @@ test('an imported file is dug from below and from the back, and Unione leaves no
                 .map(({point}) => Math.round(-10 * point.applyMatrix4(back).y)));
             solid.material = material;
             return seen;
-        }), [[25, 10 * thickness], []], name);
+        }), [[25, 10 * thickness], []], side);
     }
     assert.deepEqual(page.errors, []);
 });
 
 test('two drawings on two sides of an imported file, joined at once, are both open', async () => {
     await importBox();
-    for (const [name, y] of [['Sopra', 20], ['Sotto', 20], ['Retro', 0]]) {
+    for (const [side, y] of [['top', 20], ['bottom', 20], ['back', 0]]) {
         await page.evaluate(() => choose(whole().filter(solid => !solid.hole)));
         await open();
-        await page.locator('#wiring-side').selectOption({label: name});
+        await sideButton(side).click();
         await add('channel');
-        for (const x of [-20, 20]) await page.mouse.click(...await spot(x, y, {size: name === 'Retro' ? [120, 16] : [120, 80]}));
+        for (const x of [-20, 20]) await page.mouse.click(...await spot(x, y, {size: side === 'back' ? [120, 16] : [120, 80]}));
         await page.keyboard.press('Enter');
         await insert();
     }
@@ -510,7 +686,7 @@ test('two drawings on two sides of an imported file, joined at once, are both op
 test('the drawing opens again from Proprietà, wherever the hole has gone', async () => {
     await plate({size: [120, 80, 100]});
     await open();
-    await page.locator('#wiring-side').selectOption({label: 'Sotto'});
+    await sideButton('bottom').click();
     await add('board');
     await write('x', -20);
     await insert();
@@ -519,7 +695,7 @@ test('the drawing opens again from Proprietà, wherever the hole has gone', asyn
 
     // Nothing changed: nothing is written.
     await reopen();
-    assert.equal(await page.locator('#wiring-side').inputValue(), 'string:bottom');
+    await expect(sideButton('bottom')).toHaveAttribute('aria-pressed', 'true');
     await page.locator('[data-wiring-confirm]').click();
     await expect(workspace()).toBeHidden();
     await expect(page.locator('[data-edit-wiring]')).toBeFocused();
@@ -527,7 +703,7 @@ test('the drawing opens again from Proprietà, wherever the hole has gone', asyn
 
     // A change is one step, and the hole stays where it was.
     await reopen();
-    await workspace().locator('.wiring-pieces button').first().click();
+    await row(0).first().click();
     await write('depth', 12);
     await insert();
     assert.equal(await steps(), history + 1);
@@ -538,13 +714,13 @@ test('the drawing opens again from Proprietà, wherever the hole has gone', asyn
 
     // On another side and back to the first one, in the same place.
     await reopen();
-    await page.locator('#wiring-side').selectOption({label: 'Destra'});
-    await page.locator('#wiring-side').selectOption({label: 'Sotto'});
+    await sideButton('right').click();
+    await sideButton('bottom').click();
     await page.locator('[data-wiring-confirm]').click();
     await expect(workspace()).toBeHidden();
     assert.equal(await steps(), history + 1);
     await reopen();
-    await page.locator('#wiring-side').selectOption({label: 'Destra'});
+    await sideButton('right').click();
     await insert();
     const third = await look();
     assert.deepEqual([third.side, third.centre, third.pieces], ['right', [60, 40, 0], second.pieces]);
@@ -801,7 +977,7 @@ test('two drawings on two sides of a solid know about each other before the unio
     await insert();
     await page.evaluate(() => choose(main.sceneObjects.filter(object => !object.hole)));
     await open();
-    await page.locator('#wiring-side').selectOption({label: 'Sotto'});
+    await sideButton('bottom').click();
     await add('breadboard');
     assert.deepEqual((await tried()).floors.map(Math.round), [5]);
     await expect(workspace().locator('.line-controls')).toContainText('Resta uno spessore di 5 mm.');

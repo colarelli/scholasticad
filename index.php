@@ -324,6 +324,7 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php script_tag('js/version-check.js'); ?>
 <?php script_tag('js/helpers/SceneReferencePreview.js'); ?>
 <?php script_tag('js/helpers/PlanView.js'); ?>
+<?php script_tag('js/helpers/SidePreview.js'); ?>
 <?php script_tag('js/align-controllers.js'); ?>
 <?php script_tag('js/isometrie-controllers.js'); ?>
 <?php script_tag('js/vector-relief-raster.js'); ?>

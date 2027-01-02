@@ -3,12 +3,20 @@
 **Hi-Storia** scava in un modello il posto per l’elettronica: schede, breadboard e canaline per i fili. Si disegna su un lato del pezzo, in millimetri, e nella scena arriva un Vuoto solo. Si trova in **Disegno a mano**, dopo Linea.
 
 1. Scegli il pezzo pieno in cui scavare e premi **Hi-Storia**.
-2. Scegli il **Lato dello scavo**: Sopra, Sotto, Fronte, Retro, Sinistra o Destra. Il disegno mostra quel lato visto da fuori, con gli scavi e i fori che ci sono già. Sui bordi c’è scritto che cosa c’è da ogni parte.
-3. Aggiungi schede, breadboard e canaline e spostale trascinandole.
+2. Scegli il **Lato dello scavo**: fai clic su quel lato del pezzo, in alto a destra, o premi uno dei sei pulsanti. Il lato dove lavori è chiaro con il bordo rosa, sia sul pezzo sia nel disegno, e in alto a sinistra c’è scritto il suo nome. Nel disegno lo vedi da fuori, e sui bordi c’è scritto che cosa c’è da ogni parte.
+3. Aggiungi schede, breadboard e canaline con i pulsanti sopra il disegno, e spostale trascinandole. Sul pezzo vedi subito come viene lo scavo.
 4. Premi **Inserisci**. Lo scavo arriva al suo posto, a filo del lato.
-5. Scegli anche il pezzo e premi **Unione**.
+5. Scegli anche il pezzo e premi **Unione**. Solo adesso è scavato davvero.
 
-Un disegno sta su un lato solo. Per scavare anche da un’altra parte, premi di nuovo **Hi-Storia** e fanne un altro.
+Un disegno sta su un lato solo: se cambi lato, ci va tutto il disegno. Per scavare anche da un’altra parte premi **Inserisci**, poi di nuovo **Hi-Storia**, e fanne un altro. Gli scavi che hai già inserito si vedono in grigio anche dall’altra parte: così un foro per i fili arriva giusto nel posto della scheda.
+
+## Spostare, girare, eliminare
+
+Fai clic su un elemento, nel disegno, sul pezzo o nell’elenco **Nel disegno**. Accanto compaiono i suoi pulsanti.
+
+- **Elimina** lo toglie. Fanno lo stesso il cestino accanto al suo nome, nell’elenco, e il tasto Canc.
+- **Gira di 90°** gira una scheda o una breadboard. Per un altro angolo apri **Posizione** e scrivi la **Rotazione**.
+- La freccia curva in alto riporta indietro di un passo, anche dopo Elimina.
 
 ## Schede e breadboard
 
@@ -22,15 +30,15 @@ Accanto a ogni misura c’è scritto chi l’ha data.
 | **da controllare** | È un valore di partenza. Misura col calibro prima di stampare. |
 | **misura tua** | L’hai scritta tu. |
 
-- **Lunghezza e larghezza** sono quelle della scheda. Lo spazio in più lo aggiunge **Gioco attorno**, uguale su ogni lato.
+- **Lunghezza e larghezza**, in **Misure della scheda**, sono quelle della scheda. Lo spazio in più lo aggiunge **Gioco attorno**, uguale su ogni lato.
 - **Profondità** va dal lato del pezzo al fondo dello scavo. Deve contenere la scheda e i fili attaccati.
-- **Orizzontale e Verticale** si contano dal centro del lato.
+- **Orizzontale e Verticale**, in **Posizione**, si contano dal centro del lato.
 - **Perni.** Ogni perno sta su un piedino, che solleva la scheda dal fondo. I fori si misurano dall’angolo in basso a sinistra della scheda. Un piedino troppo vicino alla parete o a un altro piedino si stringe da solo.
 - **Uscite.** Da un’uscita passano la presa e la spina. La lunghezza dice fin dove si scava fuori dal posto della scheda: se non arriva al bordo del pezzo, la spina non entra.
 
 ## Canaline
 
-1. Premi **Canalina** e fai clic dove comincia, di solito dentro il posto di una scheda. Fai clic a ogni curva. Per finire premi Invio o fai clic di nuovo sull’ultimo punto.
+1. Premi **Canalina** e fai clic dove comincia, di solito dentro il posto di una scheda. Fai clic a ogni curva. Per finire premi Invio, **Fine canalina** o fai clic di nuovo sull’ultimo punto. **Interrompi** la lascia perdere.
 2. Misura il filo col calibro e scrivi il **Diametro del filo**. La canalina diventa 1 mm più larga e più profonda. Larghezza e profondità si possono poi cambiare, per esempio per far passare due fili insieme.
 3. Per correggere il percorso trascina i punti. Il pallino a metà di un tratto aggiunge una curva.
 4. **Foro all’inizio** e **Foro alla fine** bucano il pezzo da parte a parte: da lì il filo arriva dall’altro lato, per esempio a un bottone.
@@ -59,10 +67,10 @@ Con lo scavo in alto non servono supporti. Con lo scavo in basso sì, perché il
 
 ## Mouse, dito e tastiera
 
-- La rotellina ingrandisce. Il pulsante destro, o **Sposta vista**, sposta la vista.
-- Le frecce spostano l’elemento scelto di un passo della griglia, con Shift di dieci. Canc lo toglie.
+- La rotellina ingrandisce. Il pulsante destro, o **Sposta vista**, sposta la vista. Il pezzo in alto a destra si gira trascinandolo. **Home** rimette a posto tutti e due.
+- Le frecce spostano l’elemento scelto di un passo della griglia, con Shift di dieci. Canc lo elimina.
 - Disegnando una canalina, le frecce muovono il punto, Spazio lo fissa e Invio finisce. Con Shift il tratto resta orizzontale o verticale.
-- Le due frecce curve in basso, o Ctrl+Z e Ctrl+Y, annullano e ripristinano un passo del disegno. Fuori dalla finestra, tutto lo scavo è un passo solo.
+- Le due frecce curve in alto, o Ctrl+Z e Ctrl+Y, annullano e ripristinano un passo del disegno. Fuori dalla finestra, tutto lo scavo è un passo solo.
 - **Annulla**, accanto a Inserisci, chiude la finestra e lascia il progetto com’era.
 
 ## Che cosa non fa

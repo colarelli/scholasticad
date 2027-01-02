@@ -4,7 +4,8 @@
     'use strict';
 
     const Plan = THREE.WiringPlan, Room = THREE.BoardRoom;
-    const colors = {board: ['#26717d', 'rgba(38, 113, 125, .22)'], channel: ['#a04712', 'rgba(230, 126, 34, .32)'], wrong: '#b3261e', thin: '#8a6100'};
+    const colors = {board: ['#26717d', 'rgba(38, 113, 125, .22)'], channel: ['#a04712', 'rgba(230, 126, 34, .32)'], wrong: '#b3261e', thin: '#8a6100', side: '#f8448f'};
+    const inset = [44, 34, 64, 76]; // Around the side there are its names, the buttons of the view and the help.
     const arrows = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]};
     const attempts = 4; // How many times the union is tried. After the first, the plan is drawn a little differently.
 
@@ -17,10 +18,11 @@
 
     sugarcadApp.controller('wiringController', function ($scope, $element, $timeout, localStorageService) {
         const main = $scope.$parent, panel = $element[0];
-        const viewport = panel.querySelector('.line-viewport'), context = viewport.querySelector('canvas').getContext('2d');
+        const viewport = panel.querySelector('.line-viewport'), context = viewport.querySelector('canvas').getContext('2d'), tools = panel.querySelector('.wiring-tools');
         let session = null; // The solid, its sides and the steps of Undo, while the workspace is open.
+        let reminder = null; // What is left to do with the last hole. It would cover the solid, if another one is drawn at once.
 
-        Object.assign($scope, {sides: Object.keys(Plan.sides), limits: Plan.limits, room: Room.limits, outletSides: Room.sides, along: Room.along, isBreadboard, pieces: []});
+        Object.assign($scope, {limits: Plan.limits, room: Room.limits, outletSides: Room.sides, along: Room.along, isBreadboard, pieces: []});
 
         // ---- The solid and its sides
 
@@ -55,8 +57,9 @@
         }
 
         function placeOf(side) {
-            const {places, base} = session;
-            return places[side] ||= seenFrom(Plan.pose(side, Plan.opening(base, side)), session);
+            const {places, base} = session, place = places[side] ||= seenFrom(Plan.pose(side, Plan.opening(base, side)), session);
+            if (place.solid) place.sorted ||= THREE.SidePreview.sort(place.solid);
+            return place;
         }
 
         const reachOf = side => placeOf(side).solid?.reach ?? session.reach;
@@ -67,13 +70,23 @@
             const {side, pieces} = JSON.parse(session.steps[session.step]), turned = side !== $scope.side;
             if (pieces.length !== $scope.pieces.length || turned) $scope.check = null; // It was about other pieces.
             Object.assign($scope, {side, pieces});
-            $scope.picked.side = side;
             choose(pieces[chosen] ? chosen : -1);
             if (turned) {
-                session.view.place(placeOf(side).move);
+                placeViews();
                 fitView();
             }
             look();
+        }
+
+        // The two views look at the side where one works.
+        function placeViews(still) {
+            const {view, solid} = session, place = placeOf($scope.side);
+            view.place(place.move);
+            view.scene.remove(...session.looks || []);
+            place.looks ||= [place.sorted && THREE.SidePreview.faceOf(place.sorted), THREE.SidePreview.flatHollowsOf(place.others)].filter(Boolean);
+            view.scene.add(...session.looks = place.looks);
+            showHollows();
+            solid?.place(place, still);
         }
 
         // Every change of the drawing goes through here: it can be undone, and is checked against the solid.
@@ -89,18 +102,31 @@
 
         function choose(index) {
             if (index !== $scope.chosen) session.arrowed = null;
-            Object.assign($scope, {chosen: index, form: index < 0 ? null : copy($scope.pieces[index]), problem: null});
+            Object.assign($scope, {chosen: index, form: index < 0 ? null : copy($scope.pieces[index]), problem: null, turned: false});
             const model = $scope.form?.model;
             $scope.picked.model = model && (Room.boards[model] ? model : 'other'); // A newer version may know other boards.
+            $scope.$evalAsync(); // Also after a click in the drawing, the panel is up to date before what follows.
             keepKeys();
             paint();
+            $timeout(() => { // Now the buttons of the piece have their size, and the list its rows.
+                paint();
+                showRow();
+            }, 0, false);
         }
 
-        // The button that was pressed may be gone, or off. The keys go on from the drawing.
+        // The list is short when there are measures below it. The chosen piece stays in view, also when it was chosen in the drawing.
+        function showRow() {
+            const row = panel.querySelector('.wiring-chosen'), list = row?.parentElement;
+            if (!row) return;
+            const [own, seen] = [row, list].map(element => element.getBoundingClientRect());
+            list.scrollTop += Math.min(0, own.top - seen.top) + Math.max(0, own.bottom - seen.bottom);
+        }
+
+        // The button that was pressed may be gone, hidden or off. The keys go on from the drawing.
         function keepKeys() {
             $timeout(() => {
                 const {activeElement: held} = document;
-                if (session && (!panel.contains(held) || held.disabled)) viewport.focus({preventScroll: true});
+                if (session && (!panel.contains(held) || held.disabled || !held.getClientRects().length)) viewport.focus({preventScroll: true});
             }, 0, false);
         }
 
@@ -122,9 +148,11 @@
             session.step++;
             show($scope.chosen);
         };
-        $scope.changeSide = () => {
+        $scope.changeSide = side => {
+            const turned = side !== $scope.side && $scope.pieces.length > 0;
             leavePath();
-            change($scope.pieces, $scope.chosen, {side: $scope.picked.side});
+            change($scope.pieces, $scope.chosen, {side});
+            $scope.turned = turned; // All the drawing went with it: it is told until something else is done.
         };
 
         // ---- The pieces
@@ -132,8 +160,10 @@
         $scope.boardName = model => Room.boards[model]?.name || text(Room.boards[model] ? model : 'other');
         $scope.within = (size, edge) => ({min: edge, max: size - edge});
         $scope.models = piece => [...Object.keys(Room.boards), 'other'].filter(model => isBreadboard({...piece, model}) === isBreadboard(piece));
+        $scope.pictureOf = piece => isBreadboard(piece) ? 'breadboard' : piece.kind;
         $scope.nameOf = index => {
             const piece = $scope.pieces[index];
+            if (!piece) return '';
             if (isBoard(piece)) return $scope.boardName(piece.model);
             return text('channel', {index: $scope.pieces.slice(0, index + 1).filter(({kind}) => kind === 'channel').length});
         };
@@ -163,8 +193,10 @@
             piece.at = freePlace(piece);
             change([...$scope.pieces, piece], $scope.pieces.length);
         };
-        $scope.removePiece = () => {
-            if ($scope.chosen >= 0) change($scope.pieces.filter((_, index) => index !== $scope.chosen), -1);
+        $scope.removePiece = index => {
+            const {chosen} = $scope;
+            leavePath();
+            change($scope.pieces.filter((_, place) => place !== index), chosen === index ? -1 : chosen - (index < chosen));
         };
 
         // What cannot be dug goes back to what it was, and the reason is told.
@@ -218,6 +250,7 @@
             }
             paint();
         };
+        $scope.stopChannel = () => { leavePath(); paint(); };
         $scope.pathLength = () => session?.path?.length || 0;
         $scope.finishChannel = () => {
             const {path} = session;
@@ -262,11 +295,14 @@
             if (point >= 0) return {piece: chosen, point};
             const bend = points.findIndex((end, index) => index && apart(points[index - 1], end) * view.scale > 4 * reach && near(middleOf(points[index - 1], end)));
             if (bend > 0) return {piece: chosen, point: bend, bend: true};
-            const place = view.fromScreen(position), held = index => index >= 0 && Plan.holds(pieces[index], place, reach / view.scale);
-            // Channels are drawn over the boards, and the last piece over the others.
-            const order = pieces.map((_, index) => index).reverse().sort((a, b) => isBoard(pieces[a]) - isBoard(pieces[b]));
-            const piece = [chosen, ...order].find(held);
-            return piece === undefined ? null : {piece};
+            const piece = pieceAt(view.fromScreen(position), reach / view.scale);
+            return piece < 0 ? null : {piece};
+        }
+
+        // Channels are drawn over the boards, and the last piece over the others. The chosen one comes first.
+        function pieceAt(place, slack) {
+            const {pieces, chosen} = $scope, order = pieces.map((_, index) => index).reverse().sort((a, b) => isBoard(pieces[a]) - isBoard(pieces[b]));
+            return [chosen, ...order].find(index => index >= 0 && Plan.holds(pieces[index], place, slack)) ?? -1;
         }
 
         function drag({target, pieces, from}, position, level) {
@@ -354,7 +390,7 @@
         // ---- Keys
 
         // From where the keys move the point of a channel, when no pointer has aimed it.
-        const aimed = () => session.cursor || session.path[session.path.length - 1] || session.view.center;
+        const aimed = () => session.cursor || session.path[session.path.length - 1] || session.view.middle();
 
         function arrow([right, up], fast) {
             const step = session.grid * (fast ? 10 : 1), by = [right * step, up * step];
@@ -395,7 +431,7 @@
                 else $scope.undo();
             } else if ((key === 'Delete' || key === 'Backspace') && !session.path) {
                 done();
-                $scope.removePiece();
+                if ($scope.chosen >= 0) $scope.removePiece($scope.chosen);
             } else if (target === viewport && arrows[key]) {
                 done();
                 arrow(arrows[key], event.shiftKey);
@@ -420,8 +456,23 @@
         }
 
         $scope.zoom = factor => zoom(factor);
-        $scope.home = fitView;
-        $scope.toggleScene = () => session.view.toggle(session.scene, $scope.options.scene);
+        $scope.home = () => {
+            fitView();
+            session.solid?.turn();
+        };
+        const showHollows = () => { session.looks[session.looks.length - 1].visible = $scope.options.scene; };
+        $scope.toggleScene = () => {
+            showHollows();
+            session.view.toggle(session.scene, $scope.options.scene);
+        };
+
+        // What can be done now.
+        $scope.help = () => {
+            const {panMode, turned, side, drawing, form, pieces} = $scope;
+            if (panMode) return ScholastiCADI18n.t('line.panHelp');
+            if (turned) return text('help.side', {side: text('side.' + side)});
+            return text('help.' + (drawing ? $scope.pathLength() ? 'next' : 'first' : form?.kind || (pieces.length ? 'pick' : 'start')));
+        };
 
         // What is wrong with a piece, if anything is.
         $scope.stateOf = index => {
@@ -478,39 +529,100 @@
             return state === 'thin' ? colors.thin : state ? colors.wrong : colors[piece.kind][0];
         }
 
-        function paintPiece(piece, index) {
-            const {areas, pins, holes} = Plan.outline(piece), color = colorOf(piece, index);
-            for (const {rings} of areas) trace(rings, color, index === $scope.chosen ? 2.5 : 1.25, colors[piece.kind][1]);
+        function paintPiece(piece, {areas, pins, holes}, index, {left, low, right, high}) {
+            const color = colorOf(piece, index), chosen = index === $scope.chosen;
+            for (const {rings} of areas) trace(rings, color, chosen ? 3 : 1.25, colors[piece.kind][1]);
             for (const rings of holes) trace(rings, color, 1, color);
             for (const pin of pins) dot(pin, 3, color, '#fff', 1.5);
+            if (!isBoard(piece)) return;
+            label($scope.nameOf(index), session.view.toScreen(piece.at), color);
+            // An outlet has its own name, if there is room for it inside the side: beyond the edge there is the name of what is there.
+            areas.slice(1).forEach(({rings: [ring]}, place) => {
+                const corners = [ring[0], ring[2]].map(corner => session.view.toScreen(corner)), name = text('outlet', {index: place + 1});
+                const [[from, to], [top, foot]] = [[left, right], [high, low]].map(([least, most], axis) => {
+                    const own = corners.map(corner => corner[axis]);
+                    return [Math.max(least, Math.min(...own)), Math.min(most, Math.max(...own))];
+                });
+                if (to - from > context.measureText(name).width + 8 && foot - top > 18) label(name, [(from + to) / 2, (top + foot) / 2], color);
+            });
         }
 
-        // The middle of the side, where positions are measured from, and what there is beyond each edge of the view.
-        function paintAxes({width, height}) {
-            const [x, y] = session.view.toScreen([0, 0]), names = Plan.around(placeOf($scope.side).move).map(side => text('side.' + side));
+        // The box of the side in the view, or nearly all the view when there is no solid.
+        function boundsOf({width, height}) {
+            const {solid} = placeOf($scope.side), [low, high] = solid ? [solid.box.min, solid.box.max].map(({x, y}) => session.view.toScreen([x, y])) :
+                [[inset[3], height - inset[2] - 14], [width - inset[1], inset[0]]];
+            return {left: low[0], low: low[1], right: high[0], high: high[1]};
+        }
+
+        // The side where one works: its border, and its middle, where positions are measured from.
+        function paintSide({sorted}, {left, low, right, high}) {
+            const {view} = session, [x, y] = view.toScreen([0, 0]);
+            if (sorted) {
+                context.beginPath();
+                for (let i = 0; i < sorted.border.length; i += 6) {
+                    context.moveTo(...view.toScreen([sorted.border[i], sorted.border[i + 1]]));
+                    context.lineTo(...view.toScreen([sorted.border[i + 3], sorted.border[i + 4]]));
+                }
+                context.strokeStyle = colors.side;
+                context.lineWidth = 3;
+                context.stroke();
+            }
+            context.setLineDash([14, 4, 3, 4]);
             context.beginPath();
-            context.moveTo(0, y); context.lineTo(width, y);
-            context.moveTo(x, 0); context.lineTo(x, height);
-            context.strokeStyle = '#8fa9b3';
+            context.moveTo(left, y); context.lineTo(right, y);
+            context.moveTo(x, low); context.lineTo(x, high);
+            context.strokeStyle = '#6f8b96';
             context.lineWidth = 1;
             context.stroke();
-            const beside = Math.max(20, Math.min(height - 24, y)) - 7, above = Math.max(6, Math.min(width - 70, x)) + 7;
-            [['right', width - 7, beside], ['left', above, 17], ['left', 7, beside], ['left', above, height - 9]].forEach(([align, ...place], index) => {
-                context.textAlign = align;
-                label(names[index], place, '#4b626c');
+            context.setLineDash([]);
+        }
+
+        // What there is beyond each edge of the side.
+        function paintNames({move}, {left, low, right, high}, {width, height}) {
+            const within = (value, least, most) => Math.max(least, Math.min(most, value)), [across, along] = [(left + right) / 2, (low + high) / 2];
+            const places = [[right + 14, along, 1], [across, high - 14, 0], [left - 14, along, -1], [across, low + 15, 0]];
+            Plan.around(move).forEach((side, index) => {
+                const [right, down, turn] = places[index];
+                context.save();
+                context.translate(within(right, inset[3] - 8, width - 14), within(down, 14, height - 14));
+                context.rotate(turn * Math.PI / 2);
+                label(text('side.' + side).toLocaleUpperCase(ScholastiCADI18n.getLocale()), [0, 0], '#4b626c');
+                context.restore();
             });
-            context.textAlign = 'center';
+        }
+
+        // The buttons of the chosen piece are just above it, or below it if there is no room, and always in view.
+        // Until they have a size they stay hidden: in the wrong place they would take the next click away from the drawing.
+        function placeTools({width, height}, drawn) {
+            const {style, offsetWidth: wide, offsetHeight: high} = tools, points = drawn && wide && !session.gesture?.moved ? drawn.areas.flatMap(({rings}) => rings.flat()) : [];
+            style.visibility = points.length ? 'visible' : 'hidden';
+            if (!points.length) return;
+            const seen = points.map(point => session.view.toScreen(point)), [across, along] = [0, 1].map(axis => seen.map(point => point[axis]));
+            const above = Math.min(...along) - high - 14, below = Math.max(...along) + 14, last = height - high - inset[2];
+            const top = above >= 6 ? above : below <= last ? below : 6, left = (Math.min(...across) + Math.max(...across) - wide) / 2;
+            style.transform = `translate(${Math.round(Math.max(inset[3] - 8, Math.min(width - wide - 8, left)))}px, ${Math.round(Math.max(6, Math.min(last, top)))}px)`;
         }
 
         function paint() {
             if (!session?.view) return;
-            const {view, path, cursor} = session, {pieces, chosen, check} = $scope, {width, height} = view;
+            const {view, solid, path, cursor} = session, {pieces, chosen, check} = $scope, {width, height} = view, drawn = pieces.map(piece => Plan.outline(piece));
+            const place = placeOf($scope.side), bounds = boundsOf(view);
             context.clearRect(0, 0, width, height);
-            context.font = '600 13px sans-serif';
+            context.font = '700 13px Lato, sans-serif';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
             context.lineJoin = 'round';
-            paintAxes(view);
-            for (const board of [true, false]) pieces.forEach((piece, index) => { if (isBoard(piece) === board) paintPiece(piece, index); });
-            pieces.forEach((piece, index) => { if (isBoard(piece)) label($scope.nameOf(index), view.toScreen(piece.at), colorOf(piece, index)); });
+            paintSide(place, bounds);
+            for (const board of [true, false]) pieces.forEach((piece, index) => { if (isBoard(piece) === board) paintPiece(piece, drawn[index], index, bounds); });
+            paintNames(place, bounds, view);
+            placeTools(view, drawn[chosen]);
+            const last = path?.[path.length - 1], way = path && (cursor && !(last && apart(last, cursor) < 1e-3) ? [...path, cursor] : path);
+            const trail = way?.length ? Plan.outline(channelAlong(way)).areas[0].rings : null;
+            // In three dimensions the pieces are only outlines until they are dug, and a ring shows where the pointer is on the side.
+            const [across, along] = session.pointer || [], over = across >= bounds.left && across <= bounds.right && along >= bounds.high && along <= bounds.low;
+            solid?.mark(pieces.flatMap((piece, index) => index === chosen || $scope.checking || session.gesture ? drawn[index].areas.map(({rings}) => (
+                {rings, color: colorOf(piece, index), wide: index === chosen ? 2 : 1.25})) : []).concat(trail ? {rings: trail, color: colors.channel[0], wide: 2} : []),
+            over && view.fromScreen(session.pointer));
             for (const rings of check?.walls || []) trace(rings, colors.thin, 1.5, '#ffd84d');
             for (const point of check?.failed || []) dot(point, 11, colors.wrong, 'rgba(179, 38, 30, .15)', 3);
             const points = isBoard(pieces[chosen]) ? [] : pieces[chosen]?.points || [];
@@ -523,8 +635,7 @@
             });
 
             if (!path) return;
-            const last = path[path.length - 1], way = cursor && !(last && apart(last, cursor) < 1e-3) ? [...path, cursor] : path;
-            if (way.length) trace(Plan.outline(channelAlong(way)).areas[0].rings, colors.channel[0], 2, colors.channel[1]);
+            if (trail) trace(trail, colors.channel[0], 2, colors.channel[1]);
             path.forEach(point => dot(point, 5, colors.channel[0], '#fff'));
             if (way.length > 1 && way !== path) {
                 const [right, up] = view.toScreen(cursor);
@@ -552,10 +663,12 @@
                     while (active === session && active.examined !== active.drawn) {
                         const {drawn} = active, began = performance.now(), result = $scope.pieces.length ? await tryUnion(active) : null;
                         if (active !== session) return;
+                        if (drawn === active.drawn) {
+                            active.examined = drawn;
+                            $scope.check = result;
+                            active.solid?.show(result?.dug, $scope.pieces);
+                        }
                         active.cost = performance.now() - began;
-                        if (drawn !== active.drawn) continue;
-                        active.examined = drawn;
-                        $scope.check = result;
                     }
                     if (active === session) $scope.checking = false;
                     paint();
@@ -570,13 +683,16 @@
         async function tryUnion(active) {
             const {side, pieces} = $scope, {move, solid, others} = placeOf(side), plan = {pieces, reach: reachOf(side)}, {drawn, base} = active;
             const nozzle = localStorageService.get('printer')?.nozzle, wall = 2 * (nozzle > 0 ? nozzle : 0.4); // Two lines of plastic.
-            const check = {hole: null, wiring: null, floors: null, walls: [], wall, failed: null, broken: null}, {manifold} = main.getBooleanEngine().backends;
+            const check = {hole: null, wiring: null, dug: null, floors: null, walls: [], wall, failed: null, broken: null}, {manifold} = main.getBooleanEngine().backends;
             const number = value => { const [over, under = 1] = String(value).split('/'); return over / under; };
             try {
                 for (let attempt = 0; attempt < attempts && active === session && drawn === active.drawn; attempt++) {
                     const {floors, walls, ...made} = await Plan.join(manifold, plan, {move, solid, others, wall}, attempt);
                     Object.assign(check, made, attempt ? null : {floors, walls}); // What is left of the solid is told from the plan as it was drawn.
-                    if (!base) break;
+                    if (!base) {
+                        check.dug = Plan.seen(new THREE.Mesh(check.hole), new THREE.Matrix4());
+                        break;
+                    }
                     const tool = new THREE.Mesh(check.hole, new THREE.MeshBasicMaterial());
                     tool.userData.wiring = check.wiring;
                     tool.hole = true;
@@ -584,7 +700,9 @@
                     tool.updateMatrixWorld(true);
                     try {
                         // A chosen solid lies in the group of the selection: it is tried where it is in the scene.
-                        (await manifold.run('subtract', base, tool, {useWorldMatrix: true, inspectInput: true, autoRepair: true})).geometry.dispose();
+                        const {geometry} = await manifold.run('subtract', base, tool, {useWorldMatrix: true, inspectInput: true, autoRepair: true});
+                        check.dug = Plan.seen(new THREE.Mesh(geometry), move);
+                        geometry.dispose();
                         check.failed = check.broken = null;
                         break;
                     } catch (error) {
@@ -611,12 +729,21 @@
             const {mesh, base, grid} = active, frame = {u: new THREE.Vector3(1, 0, 0), v: new THREE.Vector3(0, 0, -1)};
             let view;
             try {
-                view = active.view = new THREE.PlanView(viewport, {frame, signs: [1, 1], step: grid, paint});
+                view = active.view = new THREE.PlanView(viewport, {frame, signs: [1, 1], step: grid, paint, inset});
             } catch (error) {
-                $scope.previewUnavailable = true;
+                $scope.previewUnavailable = $scope.solidUnavailable = true;
                 return;
             }
-            view.place(placeOf($scope.side).move);
+            try {
+                active.solid = new THREE.SidePreview(panel.querySelector('.wiring-solid'), {
+                    color: new THREE.Color(base?.originalHex ?? 0x8ad2e6), name: side => text('side.' + side), pick,
+                    plane: {gridSize: main.gridSize, gridStep: main.gridStep, font: main.loadedFonts['lato-regular']}
+                });
+            } catch (error) {
+                console.warn('Hi-Storia', error);
+                $scope.solidUnavailable = true;
+            }
+            placeViews(true);
             active.scene = view.addSolids(main.sceneObjects.filter(object => object !== mesh && object !== base && !main.isModifier(object)), 0.25);
             if (base) {
                 const outline = main.outlines[base.name]; // A rounded solid has none.
@@ -631,6 +758,13 @@
             if ($scope.pieces.length) look();
         }
 
+        // A click on the solid: another side to work on, or a piece of this one.
+        function pick({side, point}) {
+            if (side !== $scope.side) { if (!$scope.fixedSide) $scope.changeSide(side); }
+            else if (!session.path) choose(pieceAt(point, 1));
+            $scope.$evalAsync();
+        }
+
         $scope.$on('openWiring', (event, mesh, opener) => {
             const base = findBase(mesh), recipe = mesh && Plan.read(mesh.userData.wiring), place = recipe && Plan.place(recipe, mesh.geometry);
             if (mesh && !place?.matches) return;
@@ -638,6 +772,7 @@
                 $('[data-remodal-id=wiring-modal]').remodal().open();
                 return;
             }
+            if (reminder) toastr.clear(reminder, {force: true});
             const grid = main.gridStep > 0 ? main.gridStep : 1;
             const active = session = {
                 mesh, geometry: mesh?.geometry, place: place?.move, opener, base, grid, places: {}, step: 0, path: null, reach: recipe?.reach, events: new AbortController(),
@@ -653,8 +788,8 @@
             const pieces = recipe?.pieces || [];
             active.steps = [JSON.stringify({side, pieces})];
             Object.assign($scope, {
-                side, pieces, picked: {side}, chosen: -1, form: null, problem: null, check: null, checking: false, drawing: false, panMode: false, waiting: false, applyError: false,
-                previewUnavailable: false, editing: !!mesh, fixedSide: !base, options: {scene: true, snap: true, orthogonal: false}
+                side, pieces, picked: {}, chosen: -1, form: null, problem: null, turned: false, check: null, checking: false, drawing: false, panMode: false, waiting: false, applyError: false,
+                previewUnavailable: false, solidUnavailable: false, editing: !!mesh, fixedSide: !base, options: {scene: true, snap: true, orthogonal: false}
             });
             main.showWiringPanelFlag = true;
             main.disableRender = true;
@@ -703,7 +838,7 @@
             main.selectedObjects.push(target);
             main.selectObjects();
             main.initHistory(undefined, undefined, {commitImmediately: true});
-            toastr.info(text('inserted')); // Nothing is dug yet.
+            reminder = toastr.info(text('inserted'), null, {timeOut: 8000}); // Nothing is dug yet: it stays as long as it takes to read it.
         }
 
         $scope.full = () => $scope.pieces.length >= Plan.limits.pieces;
@@ -741,6 +876,7 @@
             previous.events.abort();
             previous.observer?.disconnect();
             previous.view?.dispose();
+            previous.solid?.dispose();
             main.showWiringPanelFlag = false;
             main.disableRender = false;
             if (previous.orbitEnabled) main.orbit?.enable();
