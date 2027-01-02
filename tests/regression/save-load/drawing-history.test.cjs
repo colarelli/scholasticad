@@ -1296,6 +1296,48 @@ test('a piece modified by hand has its own points, and nothing takes those of th
     assert.throws(() => open([records[0], {uuid: 'drawing', type: 'FreehandGeometry', curvePoints: '[]'}]));
 });
 
+test('an old drawing in a union, saved only as a recipe, takes no other piece away', () => {
+    const copy = value => JSON.parse(JSON.stringify(value));
+    const points = geometry => geometry.vertices.map(vertex => vertex.toArray());
+    // A reader that goes back to a piece already read would never end: here it has ten seconds.
+    const open = record => {
+        context.openUnion = () => replaceScene(record);
+        vm.runInContext('openUnion()', context, {timeout: 10_000});
+        return readBooleanScene()[0].children;
+    };
+    // The junction between two strokes has only two points, fewer than the pieces before it.
+    for (const junction of [false, true]) for (let place = 0; place < 5; place++) {
+        main.sceneObjects.slice().forEach(object => main.deleteObject(object));
+        const material = new THREE.MeshLambertMaterial(), geometry = new THREE.BooledGeometry('union');
+        geometry.importFromGeometry(new THREE.BoxGeometry(10, 12, 14));
+        const union = new THREE.Mesh(geometry, material), pieces = [4, 5, 6, 7].map(size =>
+            new THREE.Mesh(new THREE.BoxGeometry(size, 6, 8), material.clone()));
+        pieces.splice(place, 0, createDrawings(false, junction)[2]);
+        pieces.forEach((piece, index) => {
+            piece.name = 'piece-' + index;
+            piece.visible = false;
+            piece.position.set(index * 20, 3, 2);
+            union.add(piece);
+        });
+        main.addObject(union);
+        const before = readBooleanScene()[0].children, record = copy(main.getMeshesForSave()[0]);
+        const recipe = record.geometries.find(({type}) => type === 'FreehandGeometry');
+        delete recipe.data;
+        delete recipe.modifierGeometryRepresentation;
+
+        const opened = open(record), where = `${junction ? 'two strokes' : 'one stroke'}, place ${place}`;
+        // A recipe does not give back the same points as the first drawing. In a union it must give
+        // those that it gives to a drawing by itself.
+        const alone = new THREE.ObjectLoader().parseGeometries([copy(recipe)])[recipe.uuid];
+        assert.deepEqual(points(main.sceneObjects[0].children[place].geometry), points(alone), where);
+        const known = list => list.map(({vertices, faces, ...piece}, index) =>
+            index === place ? piece : {vertices, faces, ...piece});
+        assert.deepEqual(known(opened), known(before), where);
+        // Saved again, the drawing has its final shape too.
+        assert.deepEqual(open(copy(main.getMeshesForSave()[0])), opened, where);
+    }
+});
+
 test('polygonal prism operands keep the saved Boolean through reordered SPJ and History', () => {
     const fixture = name => JSON.parse(read(`tests/regression/save-load/fixtures/polygonal-prism/${name}.spj`));
     const publish = records => context.publishSPJProject(context.prepareSPJObjects(records));

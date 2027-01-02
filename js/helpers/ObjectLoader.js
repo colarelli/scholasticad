@@ -934,9 +934,10 @@ Object.assign( THREE.ObjectLoader.prototype, {
 						for(var p=0;p<curvePoints.length;p++){
 							//var curves.push(curvePoints[p]);
 							
-							for(var i = 0;i<curvePoints[p].points.length;i++){
-								var point = curvePoints[p].points[i];
-								curvePoints[p].points[i] = new THREE.Vector3(
+							// Not i: that one counts the records, and the pieces after the drawing would be lost.
+							for(var n = 0;n<curvePoints[p].points.length;n++){
+								var point = curvePoints[p].points[n];
+								curvePoints[p].points[n] = new THREE.Vector3(
 									point.x,
 									point.y,
 									point.z
