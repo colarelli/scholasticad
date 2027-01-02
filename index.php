@@ -312,7 +312,10 @@ $journalPrintMaterialsAvailability = journal_print_materials_availability();
 <?php script_tag('js/helpers/booleans/boolean-engine.js'); ?>
 <?php script_tag('js/helpers/booleans/legacy-threecsg-engine.js'); ?>
 <?php script_tag('js/helpers/booleans/boolean-design-tolerance.js'); ?>
-<?php script_tag('js/helpers/booleans/manifold-engine.js'); ?>
+<?php // The engine and the calculations it starts later, unions and Hi-Storia, always come from the same version. ?>
+<?php $unions = '?unions=' . content_hash(['js/helpers/booleans/manifold-engine.js', 'js/workers/manifold-boolean-worker.js', 'js/workers/print-check.js', 'js/workers/wiring.js',
+	'js/helpers/booleans/text-outline.js', 'js/helpers/booleans/boolean-design-tolerance.js', 'js/helpers/booleans/boolean-output-safety.js']); ?>
+<?php script_tag('js/helpers/booleans/manifold-engine.js' . $unions); ?>
 <?php script_tag('js/selection-outline.js'); ?>
 <?php script_tag('js/selection-bloom.js'); ?>
 <?php script_tag('js/libs/clipper.js'); ?>

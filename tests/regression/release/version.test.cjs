@@ -1,5 +1,5 @@
 'use strict';
-// Page, manifest and changelog declare the same version. The rules are in docs/versioni.md.
+// Page, manifest and changelog declare the same version, and the browser does not keep old files. The rules are in docs/versioni.md.
 
 const assert = require('node:assert/strict');
 const {createHash} = require('node:crypto');
@@ -24,6 +24,20 @@ test('the manifest is the one of this version', () => {
     const {version: number, date: written, hash} = JSON.parse(read('version-manifest.json'));
     const expected = createHash('md5').update(version + date + build).digest('hex').slice(0, 8);
     assert.deepEqual([number, written, hash], [version, date, expected], 'Esegui: php generate-manifest.php');
+});
+
+test('what is asked for after the page changes address together with its content', () => {
+    // Between two versions Ctrl+F5 renews the files of the page, not those that a worker asks for later.
+    const names = text => [...text.matchAll(/["']([^"']+\.js)["']/g)].map(([, name]) => name);
+    const fingerprints = [...read('index.php').matchAll(/content_hash\(\[([^\]]+)\]\)/g)].map(([, files]) => names(files));
+    for (const worker of ['js/workers/manifold-boolean-worker.js', 'js/workers/project-check-worker.js']) {
+        const files = fingerprints.find(files => files.includes(worker));
+        assert.ok(files, `no fingerprint for ${worker}`);
+        const asked = [...read(worker).matchAll(/importScripts\((.+?)\);/g)].flatMap(([, given]) => names(given))
+            .map(name => path.posix.join(path.posix.dirname(worker), name));
+        assert.ok(asked.length);
+        assert.deepEqual(asked.filter(file => !files.includes(file)), [], `missing from the fingerprint of ${worker}`);
+    }
 });
 
 test('the changelog opens with this version, and no number comes back', () => {

@@ -306,7 +306,7 @@ describe('texts in the app', () => {
             const before = await combine(page, command, hole), joined = await page.evaluate(() => describe());
             assert.deepEqual(joined.map(({type}) => type), ['BooledGeometry']);
             assert.ok(hole ? joined[0].volume < 7990 : joined[0].volume > 8010, `the text changes the cube: ${joined[0].volume}`);
-            assert.ok(page.workerUrls.some(url => /manifold-boolean-worker\.js\?v=\w+$/.test(url)), 'the worker follows the release');
+            assert.ok(page.workerUrls.some(url => /manifold-boolean-worker\.js\?unions=\w{12}&v=\w+$/.test(url)), 'the worker follows the release and the content of its files');
 
             await page.evaluate(() => main.recoverHistory('-'));
             await page.waitForFunction(() => solids().length === 2);
